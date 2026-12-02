@@ -5,8 +5,8 @@ import type { Journey, QuestNode, World } from '../content/schema';
  * Progress rules. Pure functions over content + a progress snapshot: no DOM,
  * no storage. The UI and the map only ever read what these return.
  *
- * Etapa 3 keeps progress as a plain snapshot of node statuses. Etapa 4 turns
- * it into an event log (with XP from evidence) that folds into this snapshot.
+ * Progress here is a snapshot of node statuses, folded from the journal
+ * (journal.ts), which holds what was actually done and the evidence for it.
  */
 export type NodeStatus = 'inProgress' | 'completed' | 'mastered';
 export type NodeState = 'locked' | 'available' | NodeStatus;
@@ -69,8 +69,9 @@ export function heroLocation(j: Journey, p: Progress): QuestNode {
   return completed[completed.length - 1] ?? j.nodes[0]!;
 }
 
+/** All XP a place can give: required plus mastery activities. */
 export function xpAvailable(n: QuestNode): number {
-  return n.activities.reduce((s, a) => s + ACTIVITY_XP[a], 0);
+  return [...n.activities.required, ...n.activities.mastery].reduce((s, a) => s + ACTIVITY_XP[a], 0);
 }
 
 export interface JourneySummary {

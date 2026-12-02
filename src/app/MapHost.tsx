@@ -30,10 +30,15 @@ export function MapHost() {
   const selected = useApp((s) => s.selected);
 
   useEffect(() => {
-    const { select, openWorld, backToOverworld } = useApp.getState();
+    const { select, openWorld, backToOverworld, openBossFight } = useApp.getState();
     map.current = createMapView(host.current!, {
       onSelect: select,
-      onActivate: (id) => (JOURNEY.worlds.some((w) => w.id === id) ? openWorld(id) : select(id)),
+      onActivate: (id) => {
+        if (JOURNEY.worlds.some((w) => w.id === id)) return openWorld(id);
+        select(id);
+        const n = JOURNEY.nodes.find((x) => x.id === id);
+        if (n?.kind === 'boss') openBossFight(id);
+      },
       onBack: backToOverworld,
     });
     return () => {

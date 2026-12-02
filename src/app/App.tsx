@@ -1,5 +1,7 @@
 import { JOURNEY } from '../content/journey';
 import { DEMO_LABEL, type DemoScenario } from './demo';
+import { BossFight } from './BossFight';
+import { Feedback } from './Feedback';
 import { Hud, WorldStrip } from './Hud';
 import { MapHost } from './MapHost';
 import { Panel } from './Panel';
@@ -12,6 +14,8 @@ export function App() {
       <WorldStrip />
       <MapHost />
       <Panel />
+      <Feedback />
+      <BossFight />
       {import.meta.env.DEV && <DemoBar />}
     </div>
   );
@@ -37,10 +41,10 @@ function DemoBar() {
           </option>
         ))}
       </select>
-      <button type="button" onClick={complete} title="Mark the explorer's current place completed. Awards no XP.">
+      <button type="button" onClick={complete} title="Record demo evidence for the explorer's current place. Its XP is tagged as demo data.">
         Complete current place
       </button>
-      {(demo || JOURNEY.demo) && <span className="muted">{demo ? 'Demo progress · no XP awarded' : 'Quest texts are demo content'}</span>}
+      {(demo || JOURNEY.demo) && <span className="muted">{demo ? 'Demo progress · demo XP' : 'Quest texts are demo content'}</span>}
     </section>
   );
 }

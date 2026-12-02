@@ -33,16 +33,30 @@ interface WorldPlan {
   challenge: Stop;
   discovery: Stop;
   bossStop: Stop;
+  rubric: Rubric;
 }
 
-const ACTIVITIES: Record<NodeKind, ActivityKind[]> = {
-  checkpoint: ['activeReview', 'explainWithoutNotes'],
-  main: ['guidedExercise', 'independentExercise', 'explainWithoutNotes'],
-  side: ['guidedExercise', 'activeReview'],
-  discovery: ['activeReview'],
-  challenge: ['practicalChallenge', 'englishPresentation'],
-  boss: ['bossPassed'],
+/** Required activities complete a place; mastery activities prove mastery. */
+const ACTIVITIES: Record<NodeKind, { required: ActivityKind[]; mastery: ActivityKind[] }> = {
+  checkpoint: { required: ['activeReview'], mastery: ['explainWithoutNotes'] },
+  main: { required: ['guidedExercise', 'independentExercise'], mastery: ['explainWithoutNotes'] },
+  side: { required: ['guidedExercise'], mastery: ['activeReview'] },
+  discovery: { required: ['activeReview'], mastery: ['explainWithoutNotes'] },
+  challenge: { required: ['practicalChallenge'], mastery: ['englishPresentation'] },
+  boss: { required: ['bossPassed'], mastery: [] },
 };
+
+type Rubric = NonNullable<QuestNode['rubric']>;
+
+/** The four things every boss checks (from the brief), worded per world. */
+function rubric(explain: string, solve: string, implement: string, justify: string): Rubric {
+  return [
+    { id: 'explain', label: 'Explain the concepts', description: explain },
+    { id: 'solve', label: 'Solve exercises', description: solve },
+    { id: 'implement', label: 'Implement a solution', description: implement },
+    { id: 'justify', label: 'Justify technical decisions', description: justify },
+  ];
+}
 
 const COMPLETION: Record<NodeKind, string> = {
   checkpoint: 'Review the previous stage and explain its key ideas without notes.',
@@ -68,6 +82,8 @@ const PLANS: WorldPlan[] = [
     challenge: { place: 'w1-yard', title: 'Regression from Scratch', summary: 'Fit linear and logistic regression with your own gradient descent.', topics: ['Regression', 'Classification', 'Gradient descent'], objectives: ['Implement linear regression without a library', 'Compare train and test error'] },
     discovery: { place: 'w1-stones', title: 'Overfitting and Generalisation', summary: 'Why a model that remembers everything learns nothing new.', topics: ['Overfitting', 'Generalisation', 'Regularisation'], objectives: ['Show overfitting on a toy dataset', 'Explain the bias–variance trade-off'] },
     bossStop: { place: 'w1-guardian', title: 'The Mathematical Guardian', summary: 'Final assessment of the foundations of machine learning.', topics: ['Linear algebra', 'Calculus', 'Probability', 'ML fundamentals'], objectives: ['Explain the concepts without notes', 'Solve the exercise set', 'Implement a model end to end', 'Justify your choices'] },
+    rubric: rubric(
+      'Without notes, explain vectors and matrices as transformations, what a gradient is, and why models overfit.', 'Solve a set of matrix products, derivatives and probability questions with no reference open.', 'Implement linear regression with your own gradient descent and show train versus test error.', 'Defend your choice of learning rate, features and how you checked for overfitting.'),
   },
   {
     id: 'w2',
@@ -83,6 +99,8 @@ const PLANS: WorldPlan[] = [
     challenge: { place: 'w2-trial', title: 'Attention by Hand', summary: 'Implement scaled dot-product attention and a transformer block.', topics: ['Attention', 'Transformers'], objectives: ['Implement attention in plain code', 'Present the transformer block in English'] },
     discovery: { place: 'w2-well', title: 'Pretraining and Fine-tuning', summary: 'What large models learn first, and how they are adapted.', topics: ['Pretraining', 'Fine-tuning'], objectives: ['Summarise how pretraining works', 'Compare full fine-tuning and adapters'] },
     bossStop: { place: 'w2-hydra', title: 'The Transformer Titan', summary: 'Final assessment of neural networks and transformers.', topics: ['Neural networks', 'Backpropagation', 'Attention', 'Transformers'], objectives: ['Explain the transformer without notes', 'Implement a small transformer', 'Justify design choices'] },
+    rubric: rubric(
+      'Explain backpropagation and attention without notes.', 'Derive gradients for a small network by hand.', 'Implement a small transformer block.', 'Justify your architecture and training choices.'),
   },
   {
     id: 'w3',
@@ -98,6 +116,8 @@ const PLANS: WorldPlan[] = [
     challenge: { place: 'w3-sphinx', title: 'A Question-Answering Service', summary: 'Ship a small RAG service with evaluation.', topics: ['RAG', 'Evaluation'], objectives: ['Build and evaluate the service', 'Present the design in English'] },
     discovery: { place: 'w3-archive', title: 'Fine-tuning an LLM', summary: 'When fine-tuning beats prompting, and when it does not.', topics: ['Fine-tuning'], objectives: ['Write a decision note: prompt, RAG or fine-tune'] },
     bossStop: { place: 'w3-spire', title: 'The Knowledge Devourer', summary: 'Final assessment of LLM engineering.', topics: ['Prompting', 'RAG', 'Vector databases', 'Fine-tuning'], objectives: ['Explain RAG trade-offs', 'Implement a robust pipeline', 'Defend your choices'] },
+    rubric: rubric(
+      'Explain RAG, prompting and fine-tuning trade-offs.', 'Diagnose failing retrieval cases.', 'Implement a robust RAG pipeline with evaluation.', 'Defend prompt versus RAG versus fine-tuning for a case.'),
   },
   {
     id: 'w4',
@@ -113,6 +133,8 @@ const PLANS: WorldPlan[] = [
     challenge: { place: 'w4-relay', title: 'A Multi-agent System', summary: 'Several agents passing work between them.', topics: ['Multi-agent systems'], objectives: ['Build two cooperating agents', 'Present the architecture in English'] },
     discovery: { place: 'w4-shrine', title: 'Autonomy and Decisions', summary: 'How much should an agent decide on its own?', topics: ['Autonomy', 'Decision making'], objectives: ['Write a note on autonomy levels'] },
     bossStop: { place: 'w4-kraken', title: 'The Autonomous Overlord', summary: 'Final assessment of agentic systems.', topics: ['Tools', 'Planning', 'Memory', 'Multi-agent systems'], objectives: ['Explain agent architectures', 'Implement a reliable agent', 'Justify autonomy limits'] },
+    rubric: rubric(
+      'Explain agent architectures and tool calling.', 'Design a plan for a long multi-step task.', 'Implement a reliable tool-using agent.', 'Justify where the agent may act alone and where a person approves.'),
   },
   {
     id: 'w5',
@@ -128,6 +150,8 @@ const PLANS: WorldPlan[] = [
     challenge: { place: 'w5-line', title: 'Deploy at Scale', summary: 'Ship an AI service and keep it up under load.', topics: ['Deploy', 'Scalability'], objectives: ['Deploy with monitoring', 'Present the runbook in English'] },
     discovery: { place: 'w5-scrap', title: 'Prompt Injection and Security', summary: 'Attacks on AI systems and how to defend.', topics: ['Prompt injection', 'Security'], objectives: ['Reproduce an injection', 'Write the mitigation'] },
     bossStop: { place: 'w5-colossus', title: 'The Production Colossus', summary: 'Final assessment of AI engineering in production.', topics: ['Evaluation', 'Observability', 'Security', 'Deploy'], objectives: ['Explain a production design', 'Operate it under failure', 'Justify trade-offs'] },
+    rubric: rubric(
+      'Explain evaluation, observability and security in production.', 'Find the cause of a regression from traces.', 'Operate a deployed service through a failure.', 'Justify cost, latency and quality trade-offs.'),
   },
   {
     id: 'w6',
@@ -143,6 +167,8 @@ const PLANS: WorldPlan[] = [
     challenge: { place: 'w6-stairs', title: 'Applied Research Project', summary: 'Ask a question, run the experiment, write it up.', topics: ['Applied research'], objectives: ['Run the experiment', 'Present the findings in English'] },
     discovery: { place: 'w6-monolith', title: 'Emerging Architectures', summary: 'What may come after the transformer.', topics: ['Emerging architectures', 'Advanced local models'], objectives: ['Write a note on one new architecture'] },
     bossStop: { place: 'w6-singularity', title: 'The Final Intelligence', summary: 'The last assessment of the journey.', topics: ['Research', 'Optimisation', 'Multimodal AI'], objectives: ['Explain your research', 'Defend it against questions'] },
+    rubric: rubric(
+      'Explain your research question and method.', 'Reproduce a published result.', 'Implement the experiment end to end.', 'Defend your findings against questions.'),
   },
 ];
 
@@ -160,6 +186,7 @@ function nodesOf(p: WorldPlan, previousBoss: string | undefined): QuestNode[] {
     requires,
     activities: ACTIVITIES[kind],
     completion: s.completion ?? COMPLETION[kind],
+    ...(kind === 'boss' ? { rubric: p.rubric } : {}),
   });
   const [m1, m2] = p.main;
   return [

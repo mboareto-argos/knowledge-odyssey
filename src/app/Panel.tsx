@@ -1,20 +1,23 @@
+import { useId, useState } from 'react';
+
+import { EVIDENCE_MIN_CHARS } from '../content/balance';
 import { JOURNEY } from '../content/journey';
 import { useApp } from './store';
-import { panelFor, type NodePanel, type WorldPanel } from './viewModel';
+import { formatDay, panelFor, type ActivityRow, type NodePanel, type WorldPanel } from './viewModel';
 
-/** Detail panel for the selected world (overworld) or place (region). Read-only in Etapa 3. */
+/** Detail panel for the selected world (overworld) or place (region). */
 export function Panel() {
-  const progress = useApp((s) => s.progress);
+  const ledger = useApp((s) => s.ledger);
   const selected = useApp((s) => s.selected);
   const select = useApp((s) => s.select);
-  const panel = panelFor(JOURNEY, progress, selected);
+  const panel = panelFor(JOURNEY, ledger, selected);
   if (!panel) return null;
   return (
     <aside className="panel" aria-labelledby="panel-title">
       <button type="button" className="close" onClick={() => select(null)} aria-label="Close panel">
         ×
       </button>
-      {panel.kind === 'world' ? <World p={panel} /> : <Node p={panel} />}
+      {panel.kind === 'world' ? <World p={panel} /> : <Node key={panel.id} p={panel} />}
     </aside>
   );
 }
@@ -43,16 +46,33 @@ function World({ p }: { p: WorldPanel }) {
 }
 
 function Node({ p }: { p: NodePanel }) {
-  const action = p.state === 'inProgress' ? 'Continue mission' : 'Start mission';
+  const start = useApp((s) => s.startMission);
+  const openBoss = useApp((s) => s.openBossFight);
+  const [open, setOpen] = useState<string | null>(null);
+  const locked = p.state === 'locked';
+  const missing = p.prerequisites.filter((r) => !r.done).length;
+
+  const act = () => {
+    if (p.action.kind === 'start') start(p.id);
+    else if (p.action.kind === 'continue') setOpen(p.activities.find((a) => !a.done)?.kind ?? null);
+    else if (p.action.kind === 'boss' || p.action.kind === 'review') openBoss(p.id);
+  };
+
   return (
     <>
       <span className={`kicker state-${p.state}`}>
         {p.kindLabel} · {p.stateLabel}
       </span>
       <h2 id="panel-title">{p.title}</h2>
-      {p.bossName && <p className="boss">{p.bossName}</p>}
+      {p.bossName && p.bossName !== p.title && <p className="boss">{p.bossName}</p>}
       <p className="world">{p.world}</p>
       <p>{p.summary}</p>
+
+      {p.action.kind !== 'none' && (
+        <button type="button" className="primary" disabled={!p.action.enabled} onClick={act}>
+          {p.action.label}
+        </button>
+      )}
 
       <h3>Objectives</h3>
       <ul>
@@ -68,40 +88,116 @@ function Node({ p }: { p: NodePanel }) {
         ))}
       </ul>
 
-      <h3>Prerequisites</h3>
+      <h3>Prerequisites{p.prerequisites.length > 0 && ` · ${p.prerequisites.length - missing}/${p.prerequisites.length}`}</h3>
       {p.prerequisites.length ? (
-        <ul className="prereqs">
-          {p.prerequisites.map((r) => (
-            <li key={r.title} className={r.done ? 'done' : 'missing'}>
-              <span className="sr">{r.done ? 'Done: ' : 'Missing: '}</span>
-              {r.title}
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="prereqs">
+            {p.prerequisites.map((r) => (
+              <li key={r.title} className={r.done ? 'done' : 'missing'}>
+                <span className="sr">{r.done ? 'Done: ' : 'Missing: '}</span>
+                {r.title}
+              </li>
+            ))}
+          </ul>
+          {locked && <p className="hint-line">{missing === 1 ? 'One place left to unlock this.' : `${missing} places left to unlock this.`}</p>}
+        </>
       ) : (
         <p className="muted">None — this is where the world begins.</p>
       )}
 
-      <h3>XP available · {p.xp}</h3>
-      <ul className="xp">
-        {p.activities.map((a) => (
-          <li key={a.label}>
-            {a.label} <b>+{a.xp}</b>
-          </li>
-        ))}
-      </ul>
-      <p className="muted">XP is earned only by recorded evidence of each activity, not by opening a lesson.</p>
+      <h3>
+        {p.nodeKind === 'boss' ? 'Reward' : 'Activities and evidence'} · {p.xpEarned}/{p.xp} XP
+      </h3>
+      {p.nodeKind === 'boss' ? (
+        <p>+{p.xp} XP when every criterion of the assessment meets the bar. XP alone never defeats a boss.</p>
+      ) : (
+        <ul className="activities">
+          {p.activities.map((a) => (
+            <Activity key={a.kind} node={p.id} a={a} locked={locked} open={open === a.kind} onOpen={() => setOpen(open === a.kind ? null : a.kind)} onDone={() => setOpen(null)} />
+          ))}
+        </ul>
+      )}
+      <p className="muted small">XP is earned only by recorded evidence of each activity, never by opening a lesson.</p>
 
       <h3>Completion criterion</h3>
       <p>{p.completion}</p>
 
       <h3>Attempt history</h3>
-      <p className="muted">No attempts yet.</p>
-
-      <button type="button" className="primary" disabled title="Missions are playable in the next build">
-        {p.state === 'locked' ? 'Locked' : action}
-      </button>
-      {p.state !== 'locked' && <p className="muted small">Missions become playable in the next build.</p>}
+      {p.attempts.length ? (
+        <ol className="history">
+          {p.attempts.map((h, i) => (
+            <li key={i}>
+              <time dateTime={h.at}>{formatDay(h.at)}</time> {h.text}
+              {h.xp > 0 && <b> +{h.xp} XP</b>}
+              {h.demo && <span className="demo-tag"> demo</span>}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="muted">No attempts yet.</p>
+      )}
     </>
+  );
+}
+
+function Activity(props: { node: string; a: ActivityRow; locked: boolean; open: boolean; onOpen(): void; onDone(): void }) {
+  const { node, a, locked, open } = props;
+  const record = useApp((s) => s.recordActivity);
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const id = useId();
+  const short = text.trim().length < EVIDENCE_MIN_CHARS;
+
+  return (
+    <li className={`activity ${a.done ? 'done' : ''}`}>
+      <div className="activity-head">
+        <span>
+          {a.label} <em className="req">{a.required ? 'required' : 'mastery'}</em>
+        </span>
+        <b>+{a.xp}</b>
+      </div>
+      {a.done ? (
+        <p className="evidence">
+          <time dateTime={a.done.at}>{formatDay(a.done.at)}</time> — {a.done.evidence}
+          {a.done.demo && <span className="demo-tag"> demo</span>}
+        </p>
+      ) : locked ? null : open ? (
+        <form
+          className="evidence-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const err = record(node, a.kind, text);
+            setError(err);
+            if (!err) {
+              setText('');
+              props.onDone();
+            }
+          }}
+        >
+          <label htmlFor={id}>{a.prompt}</label>
+          <textarea id={id} value={text} onChange={(e) => setText(e.target.value)} rows={4} autoFocus aria-describedby={`${id}-count`} />
+          <div className="form-row">
+            <span id={`${id}-count`} className={short ? 'muted small' : 'small ok'}>
+              {short ? `${EVIDENCE_MIN_CHARS - text.trim().length} more characters` : 'Ready to record'}
+            </span>
+            <button type="button" className="ghost" onClick={props.onOpen}>
+              Cancel
+            </button>
+            <button type="submit" className="small-primary" disabled={short}>
+              Record +{a.xp} XP
+            </button>
+          </div>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+        </form>
+      ) : (
+        <button type="button" className="ghost record" onClick={props.onOpen}>
+          Record evidence
+        </button>
+      )}
+    </li>
   );
 }

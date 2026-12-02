@@ -23,8 +23,13 @@ export const NodeSchema = z.object({
   topics: z.array(z.string()).min(1),
   /** Node ids that must be completed first. */
   requires: z.array(z.string()),
-  /** Activities that can earn XP here; their XP comes from balance.ts. */
-  activities: z.array(activity).min(1),
+  /**
+   * Activities that earn XP here (their XP comes from balance.ts). The
+   * required ones complete the place; the mastery ones prove mastery.
+   */
+  activities: z.object({ required: z.array(activity).min(1), mastery: z.array(activity) }),
+  /** Boss only: what the assessment checks. */
+  rubric: z.array(z.object({ id: z.string(), label: z.string(), description: z.string() })).optional(),
   /** What counts as done. */
   completion: z.string().min(1),
 });
@@ -60,6 +65,9 @@ export const JourneySchema = z
       if (!worlds.has(n.world)) ctx.addIssue({ code: 'custom', message: `${n.id}: unknown world ${n.world}` });
       for (const r of n.requires) if (!ids.has(r)) ctx.addIssue({ code: 'custom', message: `${n.id}: unknown prerequisite ${r}` });
       if (n.requires.includes(n.id)) ctx.addIssue({ code: 'custom', message: `${n.id} requires itself` });
+      if ((n.kind === 'boss') !== !!n.rubric?.length) ctx.addIssue({ code: 'custom', message: `${n.id}: a rubric belongs to bosses, and every boss needs one` });
+      const acts = [...n.activities.required, ...n.activities.mastery];
+      if (new Set(acts).size !== acts.length) ctx.addIssue({ code: 'custom', message: `${n.id}: activity listed twice` });
     }
     for (const w of j.worlds) {
       const mine = j.nodes.filter((n) => n.world === w.id);

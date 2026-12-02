@@ -10,8 +10,8 @@ foundations, deep learning, LLMs, agents, production and research.
 | 1. Discovery | ✅ Architecture agreed — `docs/adr/0001-stack-and-architecture.md` |
 | 2. Art Direction | ✅ v2 style approved; all six worlds + overworld + hero — `style.html`, `docs/ART_DIRECTION.md` (v1 Art Bible kept at `art.html`) |
 | 3. Overworld MVP | ✅ Map engine, six worlds, paths, node states, explorer, HUD, read-only panels — `docs/adr/0003-overworld-mvp.md` |
-| 4. Gameplay systems | next — missions, XP from evidence, levels, the W1 boss |
-| 5. Save system | — |
+| 4. Gameplay systems | ✅ Missions with evidence, XP, levels and titles, unlocks, boss fights (rubric) — `docs/adr/0004-journal-xp-and-bosses.md` |
+| 5. Save system | next — local persistence of the journal, JSON export/import |
 | 6. Polish | — |
 
 ## Commands
@@ -31,6 +31,13 @@ npx tsx scripts/export-v2.ts art-export/v2 2   # v2 maps as PNG (args: outDir sc
 Drag or swipe to pan · wheel or pinch to zoom · click/tap a place to select it, double-click/tap or Enter to open ·
 arrow keys move between places · W A S D pan · + / − zoom · C recentres on the explorer · Esc closes the panel, then goes back.
 
-In development a **DEMO** bar (bottom-left) switches between the real fresh start and a mid-journey demo, and can
-complete the current place to show the explorer walking on. It is never persisted, never the default, awards no XP,
-and is not in production builds.
+## Playing
+
+Select a place and **Start mission**, then **Record evidence** for each activity: a short written account of what you
+did (at least 30 characters). XP is paid once per activity; required activities complete the place, mastery activities
+master it. A boss opens when its required places are done; in the boss fight, rate each criterion and give evidence —
+every criterion must meet the bar. All XP numbers, levels and titles live in `src/content/balance.ts`.
+
+In development a **DEMO** bar switches between the real fresh start and a mid-journey demo, and can record placeholder
+evidence for the current place. Demo events are tagged and the HUD labels their XP "demo data"; the bar is not in
+production builds. Progress is not saved yet (Etapa 5).

@@ -63,6 +63,8 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
   let goal: Camera | null = null;
   let dragging = false;
   let covered = { right: 0, bottom: 0 };
+  /** The camera follows a walking explorer until the user selects or moves the map. */
+  let follow = false;
 
   const sceneSize = (): Size => ({ width: live?.width ?? 1, height: live?.height ?? 1 });
   const fix = (c: Camera) => clamp(c, sceneSize(), view);
@@ -123,6 +125,7 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
 
   function select(id: string | null, focus = true) {
     selected = id;
+    if (id) follow = false;
     const t = targets.find((m) => m.id === id);
     if (t && focus) keepVisible(t);
   }
@@ -131,6 +134,7 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
     if (!stops) return Promise.resolve();
     const route = routeBetween(stops, heroStop, id);
     heroStop = id;
+    follow = route.length > 1;
     if (!route.length) {
       const p = stopPoint(stops, id);
       if (p) hero.place(p);
@@ -195,7 +199,10 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
       cam = fix(panBy(zoomed, now.mid.x - pinch.mid.x, now.mid.y - pinch.mid.y));
       return;
     }
-    if (downAt && Math.hypot(p.x - downAt.x, p.y - downAt.y) > TAP_SLOP) dragging = true;
+    if (downAt && Math.hypot(p.x - downAt.x, p.y - downAt.y) > TAP_SLOP) {
+      dragging = true;
+      follow = false;
+    }
     if (dragging) cam = fix(panBy(cam, p.x - prev.x, p.y - prev.y));
   });
   const release = (e: PointerEvent) => {
@@ -228,6 +235,7 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
     }
     lastTap = { id: hit?.id ?? '', time: now };
     selected = hit?.id ?? null;
+    if (selected) follow = false;
     cb.onSelect(selected);
   }
 
@@ -235,6 +243,7 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
     'wheel',
     (e) => {
       e.preventDefault();
+      follow = false;
       const p = local(e);
       if (e.ctrlKey || Math.abs(e.deltaY) >= Math.abs(e.deltaX)) zoom(e.deltaY < 0 ? 1 : -1, p.x, p.y);
       else cam = fix(panBy(cam, -e.deltaX, 0));
@@ -274,7 +283,10 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
     const d = dirs[e.key];
     const p = wasd[e.key.toLowerCase()];
     if (d) moveSelection(d[0], d[1]);
-    else if (p) cam = fix(panBy(cam, -p[0] * pan, -p[1] * pan));
+    else if (p) {
+      follow = false;
+      cam = fix(panBy(cam, -p[0] * pan, -p[1] * pan));
+    }
     else if (e.key === '+' || e.key === '=') zoom(1);
     else if (e.key === '-' || e.key === '_') zoom(-1);
     else if ((e.key === 'Enter' || e.key === ' ') && selected) cb.onActivate(selected);
@@ -289,6 +301,7 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
   });
 
   function recentre() {
+    follow = true;
     const p = hero.pose();
     focusOn(p);
   }
@@ -304,7 +317,7 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
     if (!live) return;
     hero.update(dt);
     const pose = hero.pose();
-    if (pose.mode === 'walk' && !dragging && !pinch) keepVisible(pose, 0.25);
+    if (pose.mode === 'walk' && follow && !dragging && !pinch) keepVisible(pose, 0.25);
     if (goal) {
       const k = 1 - Math.exp(-dt / 110);
       cam = { x: cam.x + (goal.x - cam.x) * k, y: cam.y + (goal.y - cam.y) * k, zoom: cam.zoom + (goal.zoom - cam.zoom) * k };

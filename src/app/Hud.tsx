@@ -8,10 +8,18 @@ import { hud } from './viewModel';
 
 /** Top bar: who, how far, where. */
 export function Hud() {
-  const progress = useApp((s) => s.progress);
+  const ledger = useApp((s) => s.ledger);
   const name = useApp((s) => s.name);
   const rename = useApp((s) => s.rename);
-  const h = hud(JOURNEY, progress, name);
+  const openWorld = useApp((s) => s.openWorld);
+  const select = useApp((s) => s.select);
+  const h = hud(JOURNEY, ledger, name);
+  /** Go to the next boss's world and select it. */
+  const showBoss = (id: string) => {
+    const world = id.split('-')[0]!;
+    if (useApp.getState().view !== world) openWorld(world);
+    select(id);
+  };
   const [editing, setEditing] = useState(false);
   const pct = Math.round((h.completed / h.total) * 100);
 
@@ -48,13 +56,28 @@ export function Hud() {
         )}
       </div>
       <dl className="stats">
-        <div>
-          <dt>Level</dt>
-          <dd>{h.level}</dd>
+        <div className="lvl">
+          <dt>Level {h.level}</dt>
+          <dd>{h.title}</dd>
         </div>
-        <div>
-          <dt>XP</dt>
-          <dd>{h.xp}</dd>
+        <div className="xpbox">
+          <dt>XP{h.demo && <span className="demo-tag"> · demo data</span>}</dt>
+          <dd>
+            <span
+              className="bar xp"
+              role="progressbar"
+              aria-label="Progress to the next level"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(h.levelProgress * 100)}
+            >
+              <span style={{ width: `${Math.round(h.levelProgress * 100)}%` }} />
+            </span>
+            <span key={h.xp} className="xp-num">
+              {h.xp}
+              {h.xpNext !== null && <small>/{h.xpNext}</small>}
+            </span>
+          </dd>
         </div>
         <div className="journey">
           <dt>Journey</dt>
@@ -65,9 +88,19 @@ export function Hud() {
             {h.completed}/{h.total}
           </dd>
         </div>
+        {h.boss && (
+          <div className="next-boss">
+            <dt>Next boss</dt>
+            <dd>
+              <button type="button" onClick={() => showBoss(h.boss!.id)} title={`${h.boss.done} of ${h.boss.needed} required places done`}>
+                {h.boss.name} · {h.boss.open ? 'ready' : `${h.boss.done}/${h.boss.needed}`}
+              </button>
+            </dd>
+          </div>
+        )}
         <div className="where">
-          <dt>Now</dt>
-          <dd title={h.next}>{h.worldTitle}</dd>
+          <dt>{h.worldTitle}</dt>
+          <dd title="Current mission">{h.mission}</dd>
         </div>
       </dl>
     </header>

@@ -43,7 +43,6 @@ Five layers, each depending only on the ones above it:
 
 - Adding a world means content entries plus a region builder registered in
   `REGIONS`; no component changes.
-- Level and XP in the HUD are fixed at 1 / 0 until Etapa 4 defines how evidence
-  earns them.
-- The mission button and attempt history are present but inert until Etapa 4.
+- Level, XP, missions and the attempt history were filled in by Etapa 4
+  (ADR 0004); the snapshot is now folded from a journal of events.
 - A completed mission rebuilds that region (80–125 ms).
