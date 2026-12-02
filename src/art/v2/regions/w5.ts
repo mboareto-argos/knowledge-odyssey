@@ -16,6 +16,7 @@ import {
   type Emitter,
   type Rect,
   type RegionNode,
+  type NodeStates,
   type RegionScene,
 } from '../region';
 import { cliffStairs } from '../w1';
@@ -47,7 +48,7 @@ const CHANNEL: PathPoint[] = [
   { x: -1, y: 19 }, { x: 10, y: 17.5 }, { x: 18, y: 20 }, { x: 27, y: 17 }, { x: 34, y: 14.5 }, { x: 41, y: 15 }, { x: 49, y: 12.5 },
 ];
 
-export function buildW5Region(): RegionScene {
+export function buildW5Region(states: NodeStates = {}): RegionScene {
   const grid = new CornerGrid(COLS, ROWS, Layer.Ground, SEED);
   grid.rect(36, 0, 48, 9, Layer.High);
   grid.rect(2, 0, 15, 6, Layer.High);
@@ -69,7 +70,8 @@ export function buildW5Region(): RegionScene {
   const toHall: PathPoint[] = [{ x: 200, y: 244 }, { x: nwStair + 8, y: nwEdge + 20 }, { x: nwStair + 8, y: nwEdge - 8 }, { x: 110, y: 92 }];
   const toLine: PathPoint[] = [{ x: 420, y: 330 }, { x: 370, y: 380 }, { x: 330, y: 404 }];
   const toScrap: PathPoint[] = [{ x: 330, y: 240 }, { x: 300, y: 176 }, { x: 290, y: 150 }];
-  for (const p of [main, toHall, toLine, toScrap]) paintPath(ground, p, 5);
+  const paths = [main, toHall, toLine, toScrap];
+  for (const p of paths) paintPath(ground, p, 5);
   paintRail(ground, [{ x: -4, y: 452 }, { x: 300, y: 456 }, { x: 560, y: 448 }, { x: 772, y: 452 }]);
 
   const objects: SceneObject[] = [];
@@ -82,30 +84,44 @@ export function buildW5Region(): RegionScene {
     objects.push({ sprite, x, y: baseY - sprite.height, baseY, shadow });
     blocked.push({ x: x - 4, y: baseY - Math.min(sprite.height, 44), w: sprite.width + 8, h: Math.min(sprite.height, 44) + 10 });
   };
-  const node = (n: Omit<RegionNode, 'x' | 'y'>, sprite: PixelBuffer, x: number, baseY: number) => {
-    place(n.state === 'locked' ? dormant(sprite) : sprite, x, baseY);
-    nodes.push({ ...n, x: x + Math.floor(sprite.width / 2), y: baseY - sprite.height });
+  /** Place a quest structure; lit when open, dormant when locked. Returns whether it is open. */
+  const node = (n: Omit<RegionNode, 'x' | 'y'>, make: (lit: boolean) => PixelBuffer, x: number, baseY: number): boolean => {
+    const state = states[n.id] ?? n.state;
+    const on = state !== 'locked';
+    const sprite = make(on);
+    place(on ? sprite : dormant(sprite), x, baseY);
+    nodes.push({ ...n, state, x: x + Math.floor(sprite.width / 2), y: baseY - sprite.height, foot: { x: x + Math.floor(sprite.width / 2), y: baseY } });
+    return on;
+  };
+  /** Register a hand-placed node (camps, animated structures); returns whether it is open. */
+  const open = (n: RegionNode): boolean => {
+    const state = states[n.id] ?? n.state;
+    nodes.push({ ...n, state });
+    return state !== 'locked';
   };
 
   // Checkpoint: the maintenance post where the night shift starts.
   const post = { x: 22, base: 226 };
-  objects.push({ sprite: I.maintenancePost(true, 0), x: post.x, y: post.base - 44, baseY: post.base, shadow: true });
-  animated.push({ frames: [0, 1, 2].map((f) => I.maintenancePost(true, f)), x: post.x, y: post.base - 44, baseY: post.base, frameMs: 130 });
+  const postOn = open({ id: 'w5-post', kind: 'checkpoint', state: 'completed', label: 'Night-Shift Post', x: post.x + 25, y: post.base - 44, foot: { x: post.x + 25, y: post.base } });
+  objects.push({ sprite: postOn ? I.maintenancePost(true, 0) : dormant(I.maintenancePost(false, 0)), x: post.x, y: post.base - 44, baseY: post.base, shadow: true });
+  if (postOn) animated.push({ frames: [0, 1, 2].map((f) => I.maintenancePost(true, f)), x: post.x, y: post.base - 44, baseY: post.base, frameMs: 130 });
   blocked.push({ x: post.x - 4, y: post.base - 36, w: 58, h: 40 });
-  nodes.push({ id: 'w5-post', kind: 'checkpoint', state: 'completed', label: 'Night-Shift Post', x: post.x + 25, y: post.base - 44 });
-  lights.push({ x: post.x + 12, y: post.base - 18, radius: 44, intensity: 0.9, color: MOLTEN });
-  emitters.push({ kind: 'ember', x: post.x + 12, y: post.base - 26 });
+  if (postOn) lights.push({ x: post.x + 12, y: post.base - 18, radius: 44, intensity: 0.9, color: MOLTEN });
+  if (postOn) emitters.push({ kind: 'ember', x: post.x + 12, y: post.base - 26 });
 
-  node({ id: 'w5-foundry', kind: 'main', state: 'inProgress', label: 'The Inference Foundry' }, I.foundry(true), 290, 228);
-  lights.push({ x: 332, y: 214, radius: 60, intensity: 1, color: MOLTEN });
-  for (const x of [303, 357]) emitters.push({ kind: 'smoke', x: x + 1, y: 228 - 74 });
-  node({ id: 'w5-hall', kind: 'main', state: 'available', label: 'The Observability Hall' }, I.serverHall(true), 64, 94);
-  lights.push({ x: 102, y: 74, radius: 58, intensity: 0.7, color: COOL });
-  node({ id: 'w5-booth', kind: 'side', state: 'available', label: 'Dispatch: Model Routing' }, I.dispatchBooth(true), 500, 336);
-  lights.push({ x: 518, y: 318, radius: 34, intensity: 0.6, color: COOL });
-  node({ id: 'w5-line', kind: 'challenge', state: 'locked', label: 'The Caching Line' }, I.assemblyLine(false), 296, 418);
-  node({ id: 'w5-scrap', kind: 'discovery', state: 'locked', label: 'The Prompt-Injection Wreck' }, I.scrapHeap(false), 264, 150);
-  node({ id: 'w5-colossus', kind: 'boss', state: 'locked', label: 'The Production Colossus' }, I.colossus(false), 620, 132);
+  if (node({ id: 'w5-foundry', kind: 'main', state: 'inProgress', label: 'The Inference Foundry' }, (lit) => I.foundry(lit), 290, 228)) {
+    lights.push({ x: 332, y: 214, radius: 60, intensity: 1, color: MOLTEN });
+    for (const x of [303, 357]) emitters.push({ kind: 'smoke', x: x + 1, y: 228 - 74 });
+  }
+  if (node({ id: 'w5-hall', kind: 'main', state: 'available', label: 'The Observability Hall' }, (lit) => I.serverHall(lit), 64, 94)) {
+    lights.push({ x: 102, y: 74, radius: 58, intensity: 0.7, color: COOL });
+  }
+  if (node({ id: 'w5-booth', kind: 'side', state: 'available', label: 'Dispatch: Model Routing' }, (lit) => I.dispatchBooth(lit), 500, 336)) {
+    lights.push({ x: 518, y: 318, radius: 34, intensity: 0.6, color: COOL });
+  }
+  node({ id: 'w5-line', kind: 'challenge', state: 'locked', label: 'The Caching Line' }, (lit) => I.assemblyLine(lit), 296, 418);
+  node({ id: 'w5-scrap', kind: 'discovery', state: 'locked', label: 'The Prompt-Injection Wreck' }, (lit) => I.scrapHeap(lit), 264, 150);
+  node({ id: 'w5-colossus', kind: 'boss', state: 'locked', label: 'The Production Colossus' }, (lit) => I.colossus(lit), 620, 132);
 
   // Terrace stairs and the bridge over the channel.
   objects.push({ sprite: cliffStairs(14, 'metal'), x: nwStair, y: nwEdge - 1, baseY: nwEdge - 2, shadow: false });
@@ -167,6 +183,7 @@ export function buildW5Region(): RegionScene {
     emitters,
     nodes,
     route: main,
+    paths,
     grade: { ambient: -2, tint: [0.86, 0.9, 1.12], lightSteps: 3, glow: 0.3 },
     hero: heroV2(),
   };

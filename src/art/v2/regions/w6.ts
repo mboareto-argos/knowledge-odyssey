@@ -15,6 +15,7 @@ import {
   type Emitter,
   type Rect,
   type RegionNode,
+  type NodeStates,
   type RegionScene,
 } from '../region';
 import * as W1 from '../w1';
@@ -43,7 +44,7 @@ const COLS = 48;
 const ROWS = 30;
 const SEED = 6606;
 
-export function buildW6Region(): RegionScene {
+export function buildW6Region(states: NodeStates = {}): RegionScene {
   const grid = new CornerGrid(COLS, ROWS, Layer.Deep, SEED);
   const isles: [number, number, number, number][] = [
     [9, 21, 7, 4.5], [12, 8, 6, 4], [25, 16, 6.5, 4.2], [38, 23, 6, 3.5], [39, 8, 8, 4.8], [26, 4, 3, 2],
@@ -71,7 +72,8 @@ export function buildW6Region(): RegionScene {
   const toTree = [{ x: 150, y: 326 }, { x: 167, y: 390 }];
   const toStairs = [{ x: 600, y: 326 }, { x: 610, y: 404 }];
   const toMonolith = [{ x: 600, y: 180 }, { x: 552, y: 140 }, { x: b2b + 4, y: 76 }, { x: b2a - 4, y: 76 }, { x: 417, y: 84 }];
-  for (const p of [main, toLens, toTree, toStairs, toMonolith]) paintPath(ground, p, 2.6);
+  const paths = [main, toLens, toTree, toStairs, toMonolith];
+  for (const p of paths) paintPath(ground, p, 2.6);
 
   // ── Structures ──
   const objects: SceneObject[] = [];
@@ -84,34 +86,48 @@ export function buildW6Region(): RegionScene {
     objects.push({ sprite, x, y: baseY - sprite.height, baseY, shadow });
     blocked.push({ x: x - 4, y: baseY - Math.min(sprite.height, 40), w: sprite.width + 8, h: Math.min(sprite.height, 40) + 10 });
   };
-  const node = (n: Omit<RegionNode, 'x' | 'y'>, sprite: PixelBuffer, x: number, baseY: number) => {
-    place(n.state === 'locked' ? dormant(sprite) : sprite, x, baseY);
-    nodes.push({ ...n, x: x + Math.floor(sprite.width / 2), y: baseY - sprite.height });
+  /** Place a quest structure; lit when open, dormant when locked. Returns whether it is open. */
+  const node = (n: Omit<RegionNode, 'x' | 'y'>, make: (lit: boolean) => PixelBuffer, x: number, baseY: number): boolean => {
+    const state = states[n.id] ?? n.state;
+    const on = state !== 'locked';
+    const sprite = make(on);
+    place(on ? sprite : dormant(sprite), x, baseY);
+    nodes.push({ ...n, state, x: x + Math.floor(sprite.width / 2), y: baseY - sprite.height, foot: { x: x + Math.floor(sprite.width / 2), y: baseY } });
+    return on;
+  };
+  /** Register a hand-placed node (camps, animated structures); returns whether it is open. */
+  const open = (n: RegionNode): boolean => {
+    const state = states[n.id] ?? n.state;
+    nodes.push({ ...n, state });
+    return state !== 'locked';
   };
 
   const campX = 40;
   const campBase = 362;
-  nodes.push({ id: 'w6-camp', kind: 'checkpoint', state: 'completed', label: 'Starfall Camp', x: campX + 18, y: campBase - 48 });
-  animated.push({ frames: [0, 1, 2].map((f) => W.starfallCamp(f)), x: campX, y: campBase - 48, baseY: campBase, frameMs: 150 });
-  objects.push({ sprite: W.starfallCamp(0), x: campX, y: campBase - 48, baseY: campBase, shadow: true });
+  const campOn = open({ id: 'w6-camp', kind: 'checkpoint', state: 'completed', label: 'Starfall Camp', x: campX + 18, y: campBase - 48, foot: { x: campX + 18, y: campBase } });
+  if (campOn) animated.push({ frames: [0, 1, 2].map((f) => W.starfallCamp(f)), x: campX, y: campBase - 48, baseY: campBase, frameMs: 150 });
+  objects.push({ sprite: campOn ? W.starfallCamp(0) : dormant(W.starfallCamp(0)), x: campX, y: campBase - 48, baseY: campBase, shadow: true });
   blocked.push({ x: campX - 4, y: campBase - 36, w: 70, h: 42 });
-  lights.push({ x: campX + 33, y: campBase - 6, radius: 36, intensity: 0.7, color: TEAL });
+  if (campOn) lights.push({ x: campX + 33, y: campBase - 6, radius: 36, intensity: 0.7, color: TEAL });
 
-  node({ id: 'w6-lens', kind: 'main', state: 'inProgress', label: 'The Interpretability Lens' }, W.interpretabilityLens(true), 150, 172);
-  lights.push({ x: 187, y: 126, radius: 46, intensity: 0.6, color: TEAL });
+  if (node({ id: 'w6-lens', kind: 'main', state: 'inProgress', label: 'The Interpretability Lens' }, (lit) => W.interpretabilityLens(lit), 150, 172)) {
+    lights.push({ x: 187, y: 126, radius: 46, intensity: 0.6, color: TEAL });
+  }
   const cX = 362;
   const cBase = 292;
-  nodes.push({ id: 'w6-compass', kind: 'main', state: 'available', label: 'The Alignment Compass', x: cX + 38, y: cBase - 84 });
-  objects.push({ sprite: W.alignmentCompass(true, 0), x: cX, y: cBase - 84, baseY: cBase, shadow: true });
-  animated.push({ frames: [0, 1, 2, 3].map((f) => W.alignmentCompass(true, f)), x: cX, y: cBase - 84, baseY: cBase, frameMs: 260 });
+  const cOn = open({ id: 'w6-compass', kind: 'main', state: 'available', label: 'The Alignment Compass', x: cX + 38, y: cBase - 84, foot: { x: cX + 38, y: cBase } });
+  objects.push({ sprite: cOn ? W.alignmentCompass(true, 0) : dormant(W.alignmentCompass(false, 0)), x: cX, y: cBase - 84, baseY: cBase, shadow: true });
+  if (cOn) animated.push({ frames: [0, 1, 2, 3].map((f) => W.alignmentCompass(true, f)), x: cX, y: cBase - 84, baseY: cBase, frameMs: 260 });
   blocked.push({ x: cX, y: cBase - 40, w: 76, h: 46 });
-  lights.push({ x: cX + 38, y: cBase - 52, radius: 44, intensity: 0.6, color: ARCANE });
-  node({ id: 'w6-tree', kind: 'side', state: 'available', label: 'The Paper Tree' }, W.paperTree(true), 140, 388);
-  lights.push({ x: 167, y: 360, radius: 30, intensity: 0.4, color: [255, 230, 170] });
-  node({ id: 'w6-stairs', kind: 'challenge', state: 'locked', label: 'The Paradox Stairs' }, W.paradoxStairs(false), 570, 404);
-  node({ id: 'w6-monolith', kind: 'discovery', state: 'locked', label: 'The Silent Monolith' }, W.monolith(false), 404, 84);
-  node({ id: 'w6-singularity', kind: 'boss', state: 'locked', label: 'The Singularity' }, W.singularity(false), 600, 134);
-  lights.push({ x: 660, y: 80, radius: 60, intensity: 0.35, color: ARCANE });
+  if (cOn) lights.push({ x: cX + 38, y: cBase - 52, radius: 44, intensity: 0.6, color: ARCANE });
+  if (node({ id: 'w6-tree', kind: 'side', state: 'available', label: 'The Paper Tree' }, (lit) => W.paperTree(lit), 140, 388)) {
+    lights.push({ x: 167, y: 360, radius: 30, intensity: 0.4, color: [255, 230, 170] });
+  }
+  node({ id: 'w6-stairs', kind: 'challenge', state: 'locked', label: 'The Paradox Stairs' }, (lit) => W.paradoxStairs(lit), 570, 404);
+  node({ id: 'w6-monolith', kind: 'discovery', state: 'locked', label: 'The Silent Monolith' }, (lit) => W.monolith(lit), 404, 84);
+  if (node({ id: 'w6-singularity', kind: 'boss', state: 'locked', label: 'The Singularity' }, (lit) => W.singularity(lit), 600, 134)) {
+    lights.push({ x: 660, y: 80, radius: 60, intensity: 0.35, color: ARCANE });
+  }
 
   // Crossings: light bridges and floating steps.
   objects.push({ sprite: W.lightBridge(b1b - b1a + 9), x: b1a - 4, y: 300, baseY: 301, shadow: false });
@@ -169,6 +185,7 @@ export function buildW6Region(): RegionScene {
     emitters,
     nodes,
     route: main,
+    paths,
     grade: { ambient: -1, tint: [0.96, 0.9, 1.12], lightSteps: 3, glow: 0.34 },
     hero: heroV2(),
   };

@@ -15,6 +15,7 @@ import {
   type Emitter,
   type Rect,
   type RegionNode,
+  type NodeStates,
   type RegionScene,
 } from '../region';
 import * as W from '../w1';
@@ -42,7 +43,7 @@ const COLS = 48;
 const ROWS = 30;
 const SEED = 4242;
 
-export function buildW1Region(): RegionScene {
+export function buildW1Region(states: NodeStates = {}): RegionScene {
   const grid = new CornerGrid(COLS, ROWS, Layer.Ground, SEED);
   const notHigh = (c: number) => c !== Layer.High;
   grid.ellipse(4, 2, 9.5, 7.2, Layer.High).ellipse(11, 1, 5, 4, Layer.High);
@@ -67,7 +68,8 @@ export function buildW1Region(): RegionScene {
   const toYard = [{ x: 476, y: 228 }, { x: 470, y: 290 }, { x: 460, y: 346 }];
   const toStones = [{ x: 560, y: 232 }, { x: 610, y: 290 }, { x: 664, y: 336 }];
   const toCottage = [{ x: 206, y: 268 }, { x: 172, y: 252 }];
-  for (const p of [main, toObservatory, toYard, toStones, toCottage]) paintPath(ground, p);
+  const paths = [main, toObservatory, toYard, toStones, toCottage];
+  for (const p of paths) paintPath(ground, p);
   paintField(ground, 530, 168, 84, 36);
   paintField(ground, 530, 246, 72, 30);
 
@@ -82,31 +84,42 @@ export function buildW1Region(): RegionScene {
     objects.push({ sprite, x, y: baseY - sprite.height, baseY, shadow });
     blocked.push({ x: x - 4, y: baseY - Math.min(sprite.height, 40), w: sprite.width + 8, h: Math.min(sprite.height, 40) + 10 });
   };
-  const node = (n: Omit<RegionNode, 'x' | 'y'>, sprite: PixelBuffer, x: number, baseY: number) => {
-    const s = n.state === 'locked' ? dormant(sprite) : sprite;
-    place(s, x, baseY);
-    nodes.push({ ...n, x: x + Math.floor(sprite.width / 2), y: baseY - sprite.height });
+  /** Place a quest structure; lit when open, dormant when locked. Returns whether it is open. */
+  const node = (n: Omit<RegionNode, 'x' | 'y'>, make: (lit: boolean) => PixelBuffer, x: number, baseY: number): boolean => {
+    const state = states[n.id] ?? n.state;
+    const on = state !== 'locked';
+    const sprite = make(on);
+    place(on ? sprite : dormant(sprite), x, baseY);
+    nodes.push({ ...n, state, x: x + Math.floor(sprite.width / 2), y: baseY - sprite.height, foot: { x: x + Math.floor(sprite.width / 2), y: baseY } });
+    return on;
+  };
+  /** Register a hand-placed node (camps, animated structures); returns whether it is open. */
+  const open = (n: RegionNode): boolean => {
+    const state = states[n.id] ?? n.state;
+    nodes.push({ ...n, state });
+    return state !== 'locked';
   };
 
   // Camp — start of the journey.
   const campX = 18;
   const campBase = 348;
-  nodes.push({ id: 'w1-camp', kind: 'checkpoint', state: 'completed', label: 'Trailhead Camp', x: campX + 26, y: campBase - 42 });
-  animated.push({ frames: [0, 1, 2].map((f) => W.camp(true, f)), x: campX, y: campBase - 42, baseY: campBase, frameMs: 140 });
-  objects.push({ sprite: W.camp(true, 0), x: campX, y: campBase - 42, baseY: campBase, shadow: true });
+  const campOn = open({ id: 'w1-camp', kind: 'checkpoint', state: 'completed', label: 'Trailhead Camp', x: campX + 26, y: campBase - 42, foot: { x: campX + 26, y: campBase } });
+  if (campOn) animated.push({ frames: [0, 1, 2].map((f) => W.camp(true, f)), x: campX, y: campBase - 42, baseY: campBase, frameMs: 140 });
+  objects.push({ sprite: campOn ? W.camp(true, 0) : dormant(W.camp(false, 0)), x: campX, y: campBase - 42, baseY: campBase, shadow: true });
   blocked.push({ x: campX - 4, y: campBase - 30, w: 60, h: 36 });
-  lights.push({ x: campX + 32, y: campBase - 8, radius: 40, intensity: 0.8, color: WARM });
-  emitters.push({ kind: 'smoke', x: campX + 32, y: campBase - 16 });
+  if (campOn) lights.push({ x: campX + 32, y: campBase - 8, radius: 40, intensity: 0.8, color: WARM });
+  if (campOn) emitters.push({ kind: 'smoke', x: campX + 32, y: campBase - 16 });
 
-  node({ id: 'w1-library', kind: 'main', state: 'inProgress', label: 'The Great Library' }, W.library(true), 200, 202);
-  lights.push({ x: 238, y: 196, radius: 34, intensity: 0.5, color: WARM });
-  node({ id: 'w1-observatory', kind: 'main', state: 'available', label: 'The Observatory' }, W.observatory(false), 62, 120);
-  node({ id: 'w1-cottage', kind: 'side', state: 'available', label: "The Cartographer's Cottage" }, W.cottage(false), 112, 248);
+  if (node({ id: 'w1-library', kind: 'main', state: 'inProgress', label: 'The Great Library' }, (lit) => W.library(lit), 200, 202)) {
+    lights.push({ x: 238, y: 196, radius: 34, intensity: 0.5, color: WARM });
+  }
+  node({ id: 'w1-observatory', kind: 'main', state: 'available', label: 'The Observatory' }, (lit) => W.observatory(lit), 62, 120);
+  node({ id: 'w1-cottage', kind: 'side', state: 'available', label: "The Cartographer's Cottage" }, (lit) => W.cottage(lit), 112, 248);
   place(W.noticeBoard(), 160, 254);
   emitters.push({ kind: 'smoke', x: 145, y: 202 });
-  node({ id: 'w1-yard', kind: 'challenge', state: 'locked', label: 'Practice Pavilion' }, W.practiceYard(false), 432, 350);
-  node({ id: 'w1-stones', kind: 'discovery', state: 'locked', label: 'The Standing Stones' }, W.stoneCircle(false), 640, 352);
-  node({ id: 'w1-guardian', kind: 'boss', state: 'locked', label: 'Gate of the Mathematical Guardian' }, W.guardianGate(false), 610, 124);
+  node({ id: 'w1-yard', kind: 'challenge', state: 'locked', label: 'Practice Pavilion' }, (lit) => W.practiceYard(lit), 432, 350);
+  node({ id: 'w1-stones', kind: 'discovery', state: 'locked', label: 'The Standing Stones' }, (lit) => W.stoneCircle(lit), 640, 352);
+  node({ id: 'w1-guardian', kind: 'boss', state: 'locked', label: 'Gate of the Mathematical Guardian' }, (lit) => W.guardianGate(lit), 610, 124);
   for (const bx of [596, 716]) {
     place(W.brazier(false), bx, 122);
   }
@@ -174,6 +187,7 @@ export function buildW1Region(): RegionScene {
     emitters,
     nodes,
     route: main,
+    paths,
     grade: { ambient: 0, tint: [1.03, 1.0, 0.94], lightSteps: 2, glow: 0.16 },
     hero: heroV2(),
   };

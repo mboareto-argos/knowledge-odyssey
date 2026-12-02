@@ -15,6 +15,7 @@ import {
   type Emitter,
   type Rect,
   type RegionNode,
+  type NodeStates,
   type RegionScene,
 } from '../region';
 import * as W1 from '../w1';
@@ -43,7 +44,7 @@ const COLS = 48;
 const ROWS = 30;
 const SEED = 3303;
 
-export function buildW3Region(): RegionScene {
+export function buildW3Region(states: NodeStates = {}): RegionScene {
   const grid = new CornerGrid(COLS, ROWS, Layer.Ground, SEED);
   grid.ellipse(9, 1, 11, 6, Layer.High).ellipse(2, 6, 4, 3, Layer.High);
   grid.ellipse(38, 2, 12, 7, Layer.High).ellipse(47, 9, 3, 3, Layer.High);
@@ -70,7 +71,8 @@ export function buildW3Region(): RegionScene {
   const toSphinx = [{ x: 470, y: 284 }, { x: 540, y: 330 }, { x: 562, y: 394 }];
   const toArchive = [{ x: 150, y: 330 }, { x: 100, y: 250 }, { x: archiveX + 20, y: archiveEdge + 26 }];
   const toStall = [{ x: 120, y: 400 }, { x: 92, y: 340 }];
-  for (const p of [main, toMill, toSphinx, toArchive, toStall]) paintPath(ground, p, 4);
+  const paths = [main, toMill, toSphinx, toArchive, toStall];
+  for (const p of paths) paintPath(ground, p, 4);
 
   // ── Structures ──
   const objects: SceneObject[] = [];
@@ -83,29 +85,41 @@ export function buildW3Region(): RegionScene {
     objects.push({ sprite, x, y: baseY - sprite.height, baseY, shadow });
     blocked.push({ x: x - 4, y: baseY - Math.min(sprite.height, 40), w: sprite.width + 8, h: Math.min(sprite.height, 40) + 10 });
   };
-  const node = (n: Omit<RegionNode, 'x' | 'y'>, sprite: PixelBuffer, x: number, baseY: number) => {
-    place(n.state === 'locked' ? dormant(sprite) : sprite, x, baseY);
-    nodes.push({ ...n, x: x + Math.floor(sprite.width / 2), y: baseY - sprite.height });
+  /** Place a quest structure; lit when open, dormant when locked. Returns whether it is open. */
+  const node = (n: Omit<RegionNode, 'x' | 'y'>, make: (lit: boolean) => PixelBuffer, x: number, baseY: number): boolean => {
+    const state = states[n.id] ?? n.state;
+    const on = state !== 'locked';
+    const sprite = make(on);
+    place(on ? sprite : dormant(sprite), x, baseY);
+    nodes.push({ ...n, state, x: x + Math.floor(sprite.width / 2), y: baseY - sprite.height, foot: { x: x + Math.floor(sprite.width / 2), y: baseY } });
+    return on;
+  };
+  /** Register a hand-placed node (camps, animated structures); returns whether it is open. */
+  const open = (n: RegionNode): boolean => {
+    const state = states[n.id] ?? n.state;
+    nodes.push({ ...n, state });
+    return state !== 'locked';
   };
 
   const campX = 14;
   const campBase = 424;
-  nodes.push({ id: 'w3-camp', kind: 'checkpoint', state: 'completed', label: 'The Caravan Rest', x: campX + 22, y: campBase - 46 });
-  animated.push({ frames: [0, 1, 2].map((f) => W.caravanCamp(f)), x: campX, y: campBase - 46, baseY: campBase, frameMs: 180 });
-  objects.push({ sprite: W.caravanCamp(0), x: campX, y: campBase - 46, baseY: campBase, shadow: true });
+  const campOn = open({ id: 'w3-camp', kind: 'checkpoint', state: 'completed', label: 'The Caravan Rest', x: campX + 22, y: campBase - 46, foot: { x: campX + 22, y: campBase } });
+  if (campOn) animated.push({ frames: [0, 1, 2].map((f) => W.caravanCamp(f)), x: campX, y: campBase - 46, baseY: campBase, frameMs: 180 });
+  objects.push({ sprite: campOn ? W.caravanCamp(0) : dormant(W.caravanCamp(0)), x: campX, y: campBase - 46, baseY: campBase, shadow: true });
   blocked.push({ x: campX - 4, y: campBase - 36, w: 70, h: 42 });
-  lights.push({ x: campX + 40, y: campBase - 22, radius: 28, intensity: 0.5, color: WARM });
+  if (campOn) lights.push({ x: campX + 40, y: campBase - 22, radius: 28, intensity: 0.5, color: WARM });
 
-  node({ id: 'w3-scriptorium', kind: 'main', state: 'inProgress', label: 'The Scriptorium of Tokens' }, W.scriptorium(true), 150, 270);
-  lights.push({ x: 196, y: 248, radius: 44, intensity: 0.5, color: WARM });
-  node({ id: 'w3-mill', kind: 'main', state: 'available', label: 'The Tokenizer Mill' }, W.tokenMill(true), 412, 208);
+  if (node({ id: 'w3-scriptorium', kind: 'main', state: 'inProgress', label: 'The Scriptorium of Tokens' }, (lit) => W.scriptorium(lit), 150, 270)) {
+    lights.push({ x: 196, y: 248, radius: 44, intensity: 0.5, color: WARM });
+  }
+  node({ id: 'w3-mill', kind: 'main', state: 'available', label: 'The Tokenizer Mill' }, (lit) => W.tokenMill(lit), 412, 208);
   animated.push({ frames: [0, 1, 2, 3].map((f) => W.millWheel(f)), x: 382, y: 168, baseY: 209, frameMs: 150 });
   emitters.push({ kind: 'steam', x: 398, y: 200, count: 3 });
   lights.push({ x: 440, y: 180, radius: 30, intensity: 0.4, color: WARM });
-  node({ id: 'w3-stall', kind: 'side', state: 'available', label: "The Scribe's Stall" }, W.scribeStall(true), 70, 336);
-  node({ id: 'w3-sphinx', kind: 'challenge', state: 'locked', label: 'The Prompt Sphinx' }, W.promptSphinx(false), 520, 394);
-  node({ id: 'w3-archive', kind: 'discovery', state: 'locked', label: 'The Hidden Archive' }, W.archiveDoor(false), archiveX, archiveEdge + 22);
-  node({ id: 'w3-spire', kind: 'boss', state: 'locked', label: 'The Attention Spire' }, W.attentionSpire(false), 620, 130);
+  node({ id: 'w3-stall', kind: 'side', state: 'available', label: "The Scribe's Stall" }, (lit) => W.scribeStall(lit), 70, 336);
+  node({ id: 'w3-sphinx', kind: 'challenge', state: 'locked', label: 'The Prompt Sphinx' }, (lit) => W.promptSphinx(lit), 520, 394);
+  node({ id: 'w3-archive', kind: 'discovery', state: 'locked', label: 'The Hidden Archive' }, (lit) => W.archiveDoor(lit), archiveX, archiveEdge + 22);
+  node({ id: 'w3-spire', kind: 'boss', state: 'locked', label: 'The Attention Spire' }, (lit) => W.attentionSpire(lit), 620, 130);
 
   objects.push({ sprite: W1.cliffStairs(17, 'brick'), x: neStairX, y: neEdge - 2, baseY: neEdge - 3, shadow: false });
   objects.push({ sprite: W.stoneBridge(84), x: 340, y: 270, baseY: 271, shadow: false });
@@ -155,6 +169,7 @@ export function buildW3Region(): RegionScene {
     emitters,
     nodes,
     route: main,
+    paths,
     grade: { ambient: 0, tint: [1.1, 0.97, 0.85], lightSteps: 2, glow: 0.18 },
     hero: heroV2(),
   };

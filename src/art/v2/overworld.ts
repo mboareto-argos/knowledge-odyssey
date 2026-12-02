@@ -200,7 +200,7 @@ function plaque(n: number, unlocked: boolean): PixelBuffer {
 }
 
 /** Dotted road between worlds, Super-Mario-World style but in our palette. */
-function dots(buf: PixelBuffer, g: GroundRaster, pts: readonly PathPoint[]): void {
+function dots(buf: PixelBuffer, g: GroundRaster, pts: readonly PathPoint[], open = true): void {
   let carry = 0;
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i]!;
@@ -210,20 +210,33 @@ function dots(buf: PixelBuffer, g: GroundRaster, pts: readonly PathPoint[]): voi
       const x = Math.round(a.x + ((b.x - a.x) * t) / len);
       const y = Math.round(a.y + ((b.y - a.y) * t) / len);
       const wet = g.layers[y * g.width + x]! <= Layer.Water;
-      const c = wet ? R('water', 8) : R('sand', 5);
-      buf.rect(x - 2, y - 1, 4, 3, wet ? R('water', 1) : R('dirt', 1));
+      const c = !open ? (wet ? R('water', 4) : R('dirt', 3)) : wet ? R('water', 8) : R('sand', 5);
+      if (open) buf.rect(x - 2, y - 1, 4, 3, wet ? R('water', 1) : R('dirt', 1));
       buf.rect(x - 1, y - 1, 2, 2, c);
       carry = t + 7 - len;
     }
   }
 }
 
+/** Index in the overworld route where each world's marker sits (same order as WORLDS). */
+export const WORLD_STOPS: readonly number[] = [0, 3, 5, 8, 10, 12];
+
+/** Worlds open in the art preview when no progress is given. */
+const DEMO_UNLOCKED: ReadonlySet<string> = new Set(WORLDS.filter((w) => w.unlocked).map((w) => w.id));
+
 export interface OverworldScene extends RegionScene {
   readonly worlds: readonly WorldMarker[];
+  /** Route index of each world's marker, in WORLDS order. */
+  readonly stops: readonly number[];
   readonly clouds: { sprite: PixelBuffer; x: number; y: number; speed: number }[];
 }
 
-export function buildOverworld(): OverworldScene {
+/**
+ * Build the overworld for a set of unlocked worlds. Locked worlds keep their
+ * landmark but dormant; the road beyond the furthest open world is faint.
+ */
+export function buildOverworld(unlocked: ReadonlySet<string> = DEMO_UNLOCKED): OverworldScene {
+  const worlds = WORLDS.map((w) => ({ ...w, unlocked: unlocked.has(w.id) }));
   const grid = new CornerGrid(COLS, ROWS, Layer.Deep, SEED);
   const notHigh = (c: number) => c !== Layer.High;
   grid.ellipse(17, 13, 16, 10.5, Layer.Sand).ellipse(17, 13, 15, 9.6, Layer.Ground);
@@ -257,7 +270,9 @@ export function buildOverworld(): OverworldScene {
     { x: 300, y: 210 }, { x: 386, y: 250 }, { x: 470, y: 300 }, { x: 540, y: 340 }, { x: 520, y: 250 },
     { x: 456, y: 178 }, { x: 520, y: 110 }, { x: 572, y: 72 },
   ];
-  dots(ground.pixels, ground, route);
+  const reach = worlds.reduce((r, w, i) => (w.unlocked ? WORLD_STOPS[i]! : r), 0);
+  dots(ground.pixels, ground, route.slice(0, reach + 1));
+  dots(ground.pixels, ground, route.slice(reach), false);
 
   const objects: SceneObject[] = [];
   const animated: AnimatedObject[] = [];
@@ -267,16 +282,16 @@ export function buildOverworld(): OverworldScene {
     const s = w.unlocked ? sprite : dormant(sprite);
     objects.push({ sprite: s, x: Math.round(w.x - s.width / 2 + dx), y: w.y - s.height, baseY: w.y });
   };
-  const [w1, w2, w3, w4, w5, w6] = WORLDS as [WorldMarker, WorldMarker, WorldMarker, WorldMarker, WorldMarker, WorldMarker];
+  const [w1, w2, w3, w4, w5, w6] = worlds as [WorldMarker, WorldMarker, WorldMarker, WorldMarker, WorldMarker, WorldMarker];
   landmark(w1, W1.observatory(true), -22);
   landmark(w1, W1.cottage(true), 26);
-  lights.push({ x: w1.x, y: w1.y - 20, radius: 30, intensity: 0.3, color: WARM });
+  if (w1.unlocked) lights.push({ x: w1.x, y: w1.y - 20, radius: 30, intensity: 0.3, color: WARM });
   landmark(w2, neuralTree());
   landmark(w3, sandstoneCity());
   landmark(w4, smallLighthouse());
   landmark(w5, W5.coolingTower(), 26);
   landmark(w5, W5.foundry(true), -26);
-  emitters.push({ kind: 'steam', x: w5.x + 26, y: w5.y - 60 });
+  if (w5.unlocked) emitters.push({ kind: 'steam', x: w5.x + 26, y: w5.y - 60 });
   landmark(w6, floatingIsle());
 
   // Forests and hills to fill the land between worlds.
@@ -286,15 +301,15 @@ export function buildOverworld(): OverworldScene {
     const k = biomeAt(x, y);
     const L = ground.layers[y * ground.width + x]!;
     if (L !== Layer.Ground || ground.layers[Math.min(ground.height - 1, y + 10) * ground.width + x] !== Layer.Ground) continue;
-    if (WORLDS.some((w) => Math.abs(x - w.x) < 50 && y > w.y - 90 && y < w.y + 12)) continue;
+    if (worlds.some((w) => Math.abs(x - w.x) < 50 && y > w.y - 90 && y < w.y + 12)) continue;
     if (route.some((p, j) => j < route.length - 1 && Math.hypot(p.x - x, p.y - y) < 16)) continue;
     const sprite = k === 1 ? F.pine(i) : k === 4 ? W5.pylon() : k === 5 ? F.rock(i, 'violet') : k === 2 || k === 3 ? W3.palm(i) : F.oak(i);
     if (k === 4 && i % 3) continue;
     if (k === 2 && i % 2) continue; // the desert is sparse
-    objects.push({ sprite: WORLDS[k]!.unlocked ? sprite : dormant(sprite), x: x - Math.floor(sprite.width / 2), y: y - sprite.height, baseY: y });
+    objects.push({ sprite: worlds[k]!.unlocked ? sprite : dormant(sprite), x: x - Math.floor(sprite.width / 2), y: y - sprite.height, baseY: y });
   }
 
-  for (const w of WORLDS) objects.push({ sprite: plaque(w.n, w.unlocked), x: w.x - 8, y: w.y + 4, baseY: w.y + 16, shadow: false });
+  for (const w of worlds) objects.push({ sprite: plaque(w.n, w.unlocked), x: w.x - 8, y: w.y + 4, baseY: w.y + 16, shadow: false });
 
   const clouds = [
     { x: 250, y: 150, v: 0 }, { x: 330, y: 220, v: 1 }, { x: 420, y: 120, v: 2 }, { x: 500, y: 190, v: 0 },
@@ -313,7 +328,8 @@ export function buildOverworld(): OverworldScene {
     route,
     grade: { ambient: 0, tint: [1.02, 1.0, 0.97], lightSteps: 2, glow: 0.2 },
     hero: heroV2(),
-    worlds: WORLDS,
+    worlds,
+    stops: WORLD_STOPS,
     clouds,
   };
 }

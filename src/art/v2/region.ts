@@ -42,7 +42,12 @@ export interface RegionNode {
   /** Badge anchor (top-centre of the structure). */
   readonly x: number;
   readonly y: number;
+  /** Where the structure meets the ground (for finding its stop on the paths). */
+  readonly foot?: PathPoint;
 }
+
+/** Visual state per node id, as derived by the domain. Missing ids keep the builder's demo state. */
+export type NodeStates = Readonly<Record<string, NodeVisualState>>;
 
 export interface RegionScene {
   readonly id: string;
@@ -55,6 +60,8 @@ export interface RegionScene {
   readonly nodes: RegionNode[];
   /** The explorer's demo walk. */
   readonly route: PathPoint[];
+  /** Every walkable polyline; junctions share exact points. */
+  readonly paths?: PathPoint[][];
   readonly grade: Grade;
   readonly hero: CharacterSheet;
 }

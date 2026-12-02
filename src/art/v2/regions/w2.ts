@@ -17,6 +17,7 @@ import {
   type Emitter,
   type Rect,
   type RegionNode,
+  type NodeStates,
   type RegionScene,
 } from '../region';
 import * as W1 from '../w1';
@@ -69,7 +70,7 @@ function paintAxon(g: GroundRaster, a: PathPoint, b: PathPoint, seed: number): v
   }
 }
 
-export function buildW2Region(): RegionScene {
+export function buildW2Region(states: NodeStates = {}): RegionScene {
   const grid = new CornerGrid(COLS, ROWS, Layer.Ground, SEED);
   grid.ellipse(18, 2, 13, 6.5, Layer.High).ellipse(8, 1, 5, 4, Layer.High);
   grid.ellipse(43, 3, 7.5, 6, Layer.High).ellipse(47, 1, 3, 3, Layer.High);
@@ -99,7 +100,8 @@ export function buildW2Region(): RegionScene {
   ];
   const links: [number, number][] = [[0, 1], [1, 2], [1, 6], [0, 10], [10, 5], [10, 3], [3, 4], [3, 7], [1, 9], [9, 8], [8, 4], [5, 7], [2, 9]];
   links.forEach(([a, b], i) => paintAxon(ground, anchors[a]!, anchors[b]!, 100 + i));
-  for (const p of [main, toTree, toHut, toTrial]) paintPath(ground, p, 3);
+  const paths = [main, toTree, toHut, toTrial];
+  for (const p of paths) paintPath(ground, p, 3);
 
   // ── Structures ──
   const objects: SceneObject[] = [];
@@ -112,32 +114,46 @@ export function buildW2Region(): RegionScene {
     objects.push({ sprite, x, y: baseY - sprite.height, baseY, shadow });
     blocked.push({ x: x - 4, y: baseY - Math.min(sprite.height, 40), w: sprite.width + 8, h: Math.min(sprite.height, 40) + 10 });
   };
-  const node = (n: Omit<RegionNode, 'x' | 'y'>, sprite: PixelBuffer, x: number, baseY: number) => {
-    place(n.state === 'locked' ? dormant(sprite) : sprite, x, baseY);
-    nodes.push({ ...n, x: x + Math.floor(sprite.width / 2), y: baseY - sprite.height });
+  /** Place a quest structure; lit when open, dormant when locked. Returns whether it is open. */
+  const node = (n: Omit<RegionNode, 'x' | 'y'>, make: (lit: boolean) => PixelBuffer, x: number, baseY: number): boolean => {
+    const state = states[n.id] ?? n.state;
+    const on = state !== 'locked';
+    const sprite = make(on);
+    place(on ? sprite : dormant(sprite), x, baseY);
+    nodes.push({ ...n, state, x: x + Math.floor(sprite.width / 2), y: baseY - sprite.height, foot: { x: x + Math.floor(sprite.width / 2), y: baseY } });
+    return on;
+  };
+  /** Register a hand-placed node (camps, animated structures); returns whether it is open. */
+  const open = (n: RegionNode): boolean => {
+    const state = states[n.id] ?? n.state;
+    nodes.push({ ...n, state });
+    return state !== 'locked';
   };
 
   // Checkpoint: the lantern grove.
   const campX = 16;
   const campBase = 394;
-  nodes.push({ id: 'w2-camp', kind: 'checkpoint', state: 'completed', label: 'Lantern Grove', x: campX + 30, y: campBase - 46 });
-  animated.push({ frames: [0, 1, 2].map((f) => W.lanternCamp(f)), x: campX, y: campBase - 46, baseY: campBase, frameMs: 160 });
-  objects.push({ sprite: W.lanternCamp(0), x: campX, y: campBase - 46, baseY: campBase, shadow: true });
+  const campOn = open({ id: 'w2-camp', kind: 'checkpoint', state: 'completed', label: 'Lantern Grove', x: campX + 30, y: campBase - 46, foot: { x: campX + 30, y: campBase } });
+  if (campOn) animated.push({ frames: [0, 1, 2].map((f) => W.lanternCamp(f)), x: campX, y: campBase - 46, baseY: campBase, frameMs: 160 });
+  objects.push({ sprite: campOn ? W.lanternCamp(0) : dormant(W.lanternCamp(0)), x: campX, y: campBase - 46, baseY: campBase, shadow: true });
   blocked.push({ x: campX - 4, y: campBase - 36, w: 68, h: 42 });
-  lights.push({ x: campX + 42, y: campBase - 6, radius: 44, intensity: 0.85, color: WARM });
-  lights.push({ x: campX + 28, y: campBase - 36, radius: 30, intensity: 0.35, color: WARM });
-  emitters.push({ kind: 'smoke', x: campX + 42, y: campBase - 12 });
+  if (campOn) lights.push({ x: campX + 42, y: campBase - 6, radius: 44, intensity: 0.85, color: WARM });
+  if (campOn) lights.push({ x: campX + 28, y: campBase - 36, radius: 30, intensity: 0.35, color: WARM });
+  if (campOn) emitters.push({ kind: 'smoke', x: campX + 42, y: campBase - 12 });
 
-  node({ id: 'w2-shrine', kind: 'main', state: 'inProgress', label: 'The Perceptron Shrine' }, W.perceptronShrine(true), 120, 300);
-  lights.push({ x: 158, y: 268, radius: 46, intensity: 0.7, color: TEAL });
-  node({ id: 'w2-tree', kind: 'main', state: 'available', label: 'The Great Neuron Tree' }, W.neuronTree(true), 240, 118);
-  lights.push({ x: 288, y: 90, radius: 40, intensity: 0.6, color: TEAL });
-  lights.push({ x: 300, y: 62, radius: 26, intensity: 0.4, color: WARM });
-  node({ id: 'w2-hut', kind: 'side', state: 'available', label: "The Hermit's Toadstool" }, W.mushroomHut(true), 40, 238);
-  lights.push({ x: 66, y: 216, radius: 24, intensity: 0.45, color: WARM });
-  node({ id: 'w2-trial', kind: 'challenge', state: 'locked', label: 'The Trial of Gradients' }, W.trialDais(false), 540, 330);
-  node({ id: 'w2-well', kind: 'discovery', state: 'locked', label: 'The Moonwell' }, W.moonwell(false), 640, 444);
-  node({ id: 'w2-hydra', kind: 'boss', state: 'locked', label: 'Lair of the Many-Layered Hydra' }, W.hydraLair(false), 632, 126);
+  if (node({ id: 'w2-shrine', kind: 'main', state: 'inProgress', label: 'The Perceptron Shrine' }, (lit) => W.perceptronShrine(lit), 120, 300)) {
+    lights.push({ x: 158, y: 268, radius: 46, intensity: 0.7, color: TEAL });
+  }
+  if (node({ id: 'w2-tree', kind: 'main', state: 'available', label: 'The Great Neuron Tree' }, (lit) => W.neuronTree(lit), 240, 118)) {
+    lights.push({ x: 288, y: 90, radius: 40, intensity: 0.6, color: TEAL });
+    lights.push({ x: 300, y: 62, radius: 26, intensity: 0.4, color: WARM });
+  }
+  if (node({ id: 'w2-hut', kind: 'side', state: 'available', label: "The Hermit's Toadstool" }, (lit) => W.mushroomHut(lit), 40, 238)) {
+    lights.push({ x: 66, y: 216, radius: 24, intensity: 0.45, color: WARM });
+  }
+  node({ id: 'w2-trial', kind: 'challenge', state: 'locked', label: 'The Trial of Gradients' }, (lit) => W.trialDais(lit), 540, 330);
+  node({ id: 'w2-well', kind: 'discovery', state: 'locked', label: 'The Moonwell' }, (lit) => W.moonwell(lit), 640, 444);
+  node({ id: 'w2-hydra', kind: 'boss', state: 'locked', label: 'Lair of the Many-Layered Hydra' }, (lit) => W.hydraLair(lit), 632, 126);
 
   // Waterfall off the western ridge.
   const fallX = 27 * 16 - 10;
@@ -210,6 +226,7 @@ export function buildW2Region(): RegionScene {
     emitters,
     nodes,
     route: main,
+    paths,
     grade: { ambient: -1, tint: [0.9, 0.98, 1.1], lightSteps: 3, glow: 0.3 },
     hero: heroV2(),
   };

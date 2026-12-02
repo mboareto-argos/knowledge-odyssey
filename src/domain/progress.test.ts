@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+
+import { JOURNEY } from '../content/journey';
+import { JourneySchema } from '../content/schema';
+import { EMPTY_PROGRESS, heroLocation, missingPrerequisites, nodeState, nodeStates, summarize, worldUnlocked, xpAvailable, type Progress } from './progress';
+
+const J = JOURNEY;
+
+describe('content', () => {
+  it('is valid demo content with six worlds of seven places', () => {
+    expect(J.demo).toBe(true);
+    expect(J.worlds).toHaveLength(6);
+    for (const w of J.worlds) expect(J.nodes.filter((n) => n.world === w.id)).toHaveLength(7);
+  });
+
+  it('rejects prerequisite cycles and unknown ids', () => {
+    const bad = structuredClone(J);
+    bad.nodes[0]!.requires = [bad.nodes[1]!.id];
+    expect(() => JourneySchema.parse(bad)).toThrow(/cycle/);
+    bad.nodes[0]!.requires = ['w1-nowhere'];
+    expect(() => JourneySchema.parse(bad)).toThrow(/unknown prerequisite/);
+  });
+
+  it('uses the boss names from the brief', () => {
+    expect(J.worlds.map((w) => w.boss.name)).toEqual([
+      'The Mathematical Guardian', 'The Transformer Titan', 'The Knowledge Devourer',
+      'The Autonomous Overlord', 'The Production Colossus', 'The Final Intelligence',
+    ]);
+  });
+});
+
+describe('a fresh start', () => {
+  const states = nodeStates(J, EMPTY_PROGRESS);
+
+  it('claims nothing: only the first checkpoint is open', () => {
+    expect(Object.entries(states).filter(([, s]) => s !== 'locked')).toEqual([['w1-camp', 'available']]);
+    expect(summarize(J, EMPTY_PROGRESS)).toMatchObject({ completed: 0, worldsCleared: 0 });
+  });
+
+  it('opens only World 1 and puts the explorer at its camp', () => {
+    expect(J.worlds.filter((w) => worldUnlocked(J, EMPTY_PROGRESS, w.id)).map((w) => w.id)).toEqual(['w1']);
+    expect(heroLocation(J, EMPTY_PROGRESS).id).toBe('w1-camp');
+  });
+});
+
+describe('unlocking', () => {
+  const p = (nodes: Progress['nodes']): Progress => ({ nodes });
+
+  it('opens the next places as prerequisites complete', () => {
+    const after = p({ 'w1-camp': 'completed', 'w1-library': 'completed' });
+    expect(nodeState(J, after, 'w1-observatory')).toBe('available');
+    expect(nodeState(J, after, 'w1-cottage')).toBe('available');
+    expect(nodeState(J, after, 'w1-yard')).toBe('locked');
+    expect(heroLocation(J, after).id).toBe('w1-observatory');
+  });
+
+  it('keeps the boss locked until both mains and the challenge are done, whatever else is done', () => {
+    const lots = p({ 'w1-camp': 'mastered', 'w1-library': 'completed', 'w1-observatory': 'completed', 'w1-cottage': 'completed', 'w1-stones': 'completed' });
+    expect(nodeState(J, lots, 'w1-guardian')).toBe('locked');
+    expect(missingPrerequisites(J, lots, 'w1-guardian').map((n) => n.id)).toEqual(['w1-yard']);
+    expect(nodeState(J, p({ ...lots.nodes, 'w1-yard': 'completed' }), 'w1-guardian')).toBe('available');
+  });
+
+  it('opens World 2 only when the World 1 boss falls', () => {
+    expect(worldUnlocked(J, p({ 'w1-guardian': 'inProgress' }), 'w2')).toBe(false);
+    expect(worldUnlocked(J, p({ 'w1-guardian': 'completed' }), 'w2')).toBe(true);
+  });
+
+  it('stands the explorer on the quest in progress', () => {
+    expect(heroLocation(J, p({ 'w1-camp': 'completed', 'w1-library': 'inProgress' })).id).toBe('w1-library');
+  });
+});
+
+describe('xp', () => {
+  it('comes from the balance table, and a boss is worth 100', () => {
+    expect(xpAvailable(J.nodes.find((n) => n.kind === 'boss')!)).toBe(100);
+    expect(xpAvailable(J.nodes.find((n) => n.id === 'w1-library')!)).toBe(60);
+  });
+});

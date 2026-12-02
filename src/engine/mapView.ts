@@ -1,0 +1,345 @@
+import type { OverworldScene } from '../art/v2/overworld';
+import { createLiveView, type LiveView } from '../art/v2/preview/live';
+import type { RegionScene } from '../art/v2/region';
+import { clamp, crisp, framing, panBy, step, toScene, toView, zoomAt, type Camera, type Size } from './camera';
+import { HeroController, type HeroMode } from './hero';
+import type { Pt } from './pathGraph';
+import { isOverworld, routeBetween, stopPoint, stopsFor, type MapStops } from './stops';
+
+/**
+ * The interactive map: a live scene drawn through a camera, with the explorer
+ * walking the path graph. Knows nothing about quests or XP — the shell tells
+ * it which scene to show, where the explorer stands, and what to select.
+ */
+export interface MapCallbacks {
+  /** A node (region) or world (overworld) was selected, or the selection cleared. */
+  onSelect(id: string | null): void;
+  /** Enter / double-tap on the selection: open a world, start a mission. */
+  onActivate(id: string): void;
+  /** Escape: leave the region for the overworld. */
+  onBack(): void;
+}
+
+export interface MapController {
+  show(scene: RegionScene | OverworldScene, heroAt: string, selected?: string | null): void;
+  select(id: string | null, focus?: boolean): void;
+  /** Walk the explorer to a stop; resolves when it arrives. */
+  walkTo(id: string, then?: HeroMode): Promise<void>;
+  zoom(dir: 1 | -1): void;
+  /** View area covered by overlays (a side panel, a bottom sheet), in CSS px. */
+  setCovered(covered: { right: number; bottom: number }): void;
+  /** Centre the camera on the explorer. */
+  recentre(): void;
+  destroy(): void;
+}
+
+interface Target extends Pt {
+  readonly id: string;
+}
+
+const TAP_SLOP = 8;
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export function createMapView(host: HTMLElement, cb: MapCallbacks): MapController {
+  const canvas = document.createElement('canvas');
+  canvas.tabIndex = 0;
+  canvas.className = 'map-canvas';
+  canvas.setAttribute('role', 'application');
+  canvas.setAttribute('aria-roledescription', 'map');
+  canvas.setAttribute('aria-label', 'Journey map. Arrow keys move between places, Enter opens, plus and minus zoom, Escape goes back.');
+  host.appendChild(canvas);
+  const ctx = canvas.getContext('2d')!;
+
+  let scene: RegionScene | OverworldScene | null = null;
+  let live: LiveView | null = null;
+  let stops: MapStops | null = null;
+  let targets: Target[] = [];
+  let hero = new HeroController({ x: 0, y: 0 });
+  let heroStop = '';
+  let selected: string | null = null;
+  let view: Size = { width: 1, height: 1 };
+  let dpr = 1;
+  let cam: Camera = { x: 0, y: 0, zoom: 2 };
+  let goal: Camera | null = null;
+  let dragging = false;
+  let covered = { right: 0, bottom: 0 };
+
+  const sceneSize = (): Size => ({ width: live?.width ?? 1, height: live?.height ?? 1 });
+  const fix = (c: Camera) => clamp(c, sceneSize(), view);
+
+  function resize() {
+    const r = host.getBoundingClientRect();
+    view = { width: Math.max(1, r.width), height: Math.max(1, r.height) };
+    dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(view.width * dpr);
+    canvas.height = Math.round(view.height * dpr);
+    canvas.style.width = `${view.width}px`;
+    canvas.style.height = `${view.height}px`;
+    cam = fix({ ...cam, zoom: crisp(cam.zoom, dpr) });
+    goal = null;
+  }
+  const ro = new ResizeObserver(resize);
+  ro.observe(host);
+  resize();
+
+  function focusOn(p: Pt, instant = false) {
+    const next = fix({ ...cam, x: p.x, y: p.y });
+    if (instant || reducedMotion()) {
+      cam = next;
+      goal = null;
+    } else goal = next;
+  }
+
+  /** Bring a point on screen if it is near the edge. */
+  function keepVisible(p: Pt, margin = 0.18) {
+    const v = toView(cam, view, p.x, p.y);
+    const w = Math.max(80, view.width - covered.right);
+    const h = Math.max(80, view.height - covered.bottom);
+    const mx = w * margin;
+    const my = h * margin;
+    if (v.x >= mx && v.x <= w - mx && v.y >= my && v.y <= h - my) return;
+    // Centre it in the uncovered part of the view.
+    const dx = (view.width - w) / 2 / cam.zoom;
+    const dy = (view.height - h) / 2 / cam.zoom;
+    focusOn({ x: p.x + dx, y: p.y + dy });
+  }
+
+  function show(next: RegionScene | OverworldScene, heroAt: string, sel: string | null = null) {
+    const sameMap = scene?.id === next.id;
+    scene = next;
+    stops = stopsFor(next);
+    targets = isOverworld(next)
+      ? next.worlds.map((w) => ({ id: w.id, x: w.x, y: w.y }))
+      : next.nodes.map((n) => ({ id: n.id, ...(n.foot ?? { x: n.x, y: n.y }) }));
+    heroStop = heroAt;
+    const at = stopPoint(stops, heroAt) ?? targets[0] ?? { x: 0, y: 0 };
+    if (!sameMap || !hero.busy) hero = new HeroController(at);
+    live = createLiveView(next, { hero: () => hero.pose(), selected: () => selected });
+    selected = sel;
+    if (!sameMap) cam = framing(sceneSize(), view, sel ? (targets.find((t) => t.id === sel) ?? at) : at, dpr);
+    else cam = fix(cam);
+    goal = null;
+  }
+
+  function select(id: string | null, focus = true) {
+    selected = id;
+    const t = targets.find((m) => m.id === id);
+    if (t && focus) keepVisible(t);
+  }
+
+  function walkTo(id: string, then: HeroMode = 'celebrate'): Promise<void> {
+    if (!stops) return Promise.resolve();
+    const route = routeBetween(stops, heroStop, id);
+    heroStop = id;
+    if (!route.length) {
+      const p = stopPoint(stops, id);
+      if (p) hero.place(p);
+      return Promise.resolve();
+    }
+    if (reducedMotion()) {
+      hero.place(route.at(-1)!);
+      hero.walk([route.at(-1)!], then);
+      return Promise.resolve();
+    }
+    return new Promise((done) => hero.walk(route, then, done));
+  }
+
+  function zoom(dir: 1 | -1, px = view.width / 2, py = view.height / 2) {
+    const base = goal ?? cam;
+    const z = step(base.zoom, dpr, dir);
+    const next = fix(zoomAt(base, view, z, px, py));
+    if (reducedMotion()) cam = next;
+    else goal = next;
+  }
+
+  // ── Pointer: drag to pan, pinch to zoom, tap to select ──
+  const pointers = new Map<number, { x: number; y: number }>();
+  let downAt: { x: number; y: number; time: number } | null = null;
+  let pinch: { d: number; mid: Pt; cam: Camera } | null = null;
+  let lastTap = { id: '', time: 0 };
+
+  const local = (e: PointerEvent | WheelEvent) => {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const pinchState = () => {
+    const [a, b] = [...pointers.values()] as [Pt, Pt];
+    return { d: Math.hypot(a.x - b.x, a.y - b.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+  };
+
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.focus({ preventScroll: true });
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      /* synthetic events have no active pointer */
+    }
+    const p = local(e);
+    pointers.set(e.pointerId, p);
+    goal = null;
+    if (pointers.size === 1) downAt = { ...p, time: performance.now() };
+    if (pointers.size === 2) {
+      downAt = null;
+      pinch = { ...pinchState(), cam };
+    }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    const p = local(e);
+    pointers.set(e.pointerId, p);
+    if (pinch && pointers.size === 2) {
+      const now = pinchState();
+      const z = pinch.cam.zoom * (now.d / Math.max(1, pinch.d));
+      const zoomed = zoomAt(pinch.cam, view, z, pinch.mid.x, pinch.mid.y);
+      cam = fix(panBy(zoomed, now.mid.x - pinch.mid.x, now.mid.y - pinch.mid.y));
+      return;
+    }
+    if (downAt && Math.hypot(p.x - downAt.x, p.y - downAt.y) > TAP_SLOP) dragging = true;
+    if (dragging) cam = fix(panBy(cam, p.x - prev.x, p.y - prev.y));
+  });
+  const release = (e: PointerEvent) => {
+    if (!pointers.has(e.pointerId)) return;
+    const p = local(e);
+    pointers.delete(e.pointerId);
+    if (pinch) {
+      if (pointers.size < 2) {
+        pinch = null;
+        cam = fix({ ...cam, zoom: crisp(cam.zoom, dpr) });
+      }
+      return;
+    }
+    if (!dragging && downAt && e.type === 'pointerup') tap(p);
+    dragging = false;
+    downAt = null;
+  };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+
+  function tap(p: Pt) {
+    if (!live) return;
+    const s = toScene(cam, view, p.x, p.y);
+    const hit = live.pick(s.x, s.y);
+    const now = performance.now();
+    if (hit && hit.id === lastTap.id && now - lastTap.time < 400) {
+      cb.onActivate(hit.id);
+      lastTap = { id: '', time: 0 };
+      return;
+    }
+    lastTap = { id: hit?.id ?? '', time: now };
+    selected = hit?.id ?? null;
+    cb.onSelect(selected);
+  }
+
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      const p = local(e);
+      if (e.ctrlKey || Math.abs(e.deltaY) >= Math.abs(e.deltaX)) zoom(e.deltaY < 0 ? 1 : -1, p.x, p.y);
+      else cam = fix(panBy(cam, -e.deltaX, 0));
+    },
+    { passive: false },
+  );
+
+  // ── Keyboard ──
+  function moveSelection(dx: number, dy: number) {
+    const from = targets.find((t) => t.id === selected) ?? stopPoint(stops!, heroStop) ?? targets[0];
+    if (!from) return;
+    let best: Target | null = null;
+    let bestScore = Infinity;
+    for (const t of targets) {
+      if (t.id === selected) continue;
+      const vx = t.x - from.x;
+      const vy = t.y - from.y;
+      const along = vx * dx + vy * dy;
+      if (along <= 0) continue;
+      const across = Math.abs(vx * dy - vy * dx);
+      const score = along + across * 2;
+      if (score < bestScore) {
+        bestScore = score;
+        best = t;
+      }
+    }
+    if (!selected && !best) best = targets[0] ?? null;
+    if (best) {
+      select(best.id);
+      cb.onSelect(best.id);
+    }
+  }
+  canvas.addEventListener('keydown', (e) => {
+    const pan = 48;
+    const dirs: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const wasd: Record<string, [number, number]> = { a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1] };
+    const d = dirs[e.key];
+    const p = wasd[e.key.toLowerCase()];
+    if (d) moveSelection(d[0], d[1]);
+    else if (p) cam = fix(panBy(cam, -p[0] * pan, -p[1] * pan));
+    else if (e.key === '+' || e.key === '=') zoom(1);
+    else if (e.key === '-' || e.key === '_') zoom(-1);
+    else if ((e.key === 'Enter' || e.key === ' ') && selected) cb.onActivate(selected);
+    else if (e.key === 'Escape') {
+      if (selected) {
+        selected = null;
+        cb.onSelect(null);
+      } else cb.onBack();
+    } else if (e.key === 'c' || e.key === 'Home') recentre();
+    else return;
+    e.preventDefault();
+  });
+
+  function recentre() {
+    const p = hero.pose();
+    focusOn(p);
+  }
+
+  // ── Frame loop ──
+  let raf = 0;
+  let last = performance.now();
+  const BG = '#120f1c';
+  function frame(now: number) {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(64, now - last);
+    last = now;
+    if (!live) return;
+    hero.update(dt);
+    const pose = hero.pose();
+    if (pose.mode === 'walk' && !dragging && !pinch) keepVisible(pose, 0.25);
+    if (goal) {
+      const k = 1 - Math.exp(-dt / 110);
+      cam = { x: cam.x + (goal.x - cam.x) * k, y: cam.y + (goal.y - cam.y) * k, zoom: cam.zoom + (goal.zoom - cam.zoom) * k };
+      if (Math.abs(goal.x - cam.x) < 0.2 && Math.abs(goal.y - cam.y) < 0.2 && Math.abs(goal.zoom - cam.zoom) < 0.002) {
+        cam = goal;
+        goal = null;
+      }
+    }
+    live.tick(now);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = BG;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingEnabled = false;
+    const s = cam.zoom * dpr;
+    const ox = Math.round((view.width / 2 - cam.x * cam.zoom) * dpr);
+    const oy = Math.round((view.height / 2 - cam.y * cam.zoom) * dpr);
+    ctx.drawImage(live.canvas, ox, oy, Math.round(live.width * s), Math.round(live.height * s));
+  }
+  raf = requestAnimationFrame(frame);
+
+  return {
+    show,
+    select,
+    walkTo,
+    zoom: (dir) => zoom(dir),
+    setCovered(c) {
+      covered = c;
+      const t = targets.find((m) => m.id === selected);
+      if (t) keepVisible(t);
+    },
+    recentre,
+    destroy() {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      canvas.remove();
+    },
+  };
+}

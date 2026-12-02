@@ -7,6 +7,7 @@ import { gradeSprite, lightScene } from '../compose';
 import type { OverworldScene } from '../overworld';
 import { BADGES, type RegionScene } from '../region';
 import { bakeRegion } from '../renderRegion';
+import type { HeroPose } from '../../../engine/hero';
 
 /**
  * Live view of a region or the overworld: a baked, lit base layer plus a
@@ -57,7 +58,14 @@ function routeAt(route: readonly PathPoint[], dist: number): { x: number; y: num
   return { x: last.x, y: last.y, facing: 'down' };
 }
 
-export function createLiveView(scene: RegionScene | OverworldScene): LiveView {
+export interface LiveOptions {
+  /** Where the explorer is and what it is doing; without it the preview demo walk plays. */
+  readonly hero?: () => HeroPose;
+  /** Node or world id to ring as selected. */
+  readonly selected?: () => string | null;
+}
+
+export function createLiveView(scene: RegionScene | OverworldScene, opts: LiveOptions = {}): LiveView {
   const W = scene.ground.width;
   const H = scene.ground.height;
   const canvas = document.createElement('canvas');
@@ -75,7 +83,10 @@ export function createLiveView(scene: RegionScene | OverworldScene): LiveView {
 
   const ambient = scene.grade.ambient;
   const animFrames = scene.animated.map((a) => a.frames.map((f) => gradeSprite(f, ambient)));
+  const heroGrade = (f: PixelBuffer) => gradeSprite(f, Math.max(ambient, -1));
   const hero = {
+    still: Object.fromEntries(Object.entries(scene.hero.idle).map(([k, v]) => [k, v.map(heroGrade)])) as Record<Facing, PixelBuffer[]>,
+    victory: scene.hero.victory.map(heroGrade),
     walk: Object.fromEntries(Object.entries(scene.hero.walk).map(([k, v]) => [k, v.map((f) => gradeSprite(f, Math.max(ambient, -1)))])) as Record<Facing, PixelBuffer[]>,
     idle: scene.hero.idle.down.map((f) => gradeSprite(f, Math.max(ambient, -1))),
     cheer: scene.hero.celebrate.map((f) => gradeSprite(f, Math.max(ambient, -1))),
@@ -255,7 +266,18 @@ export function createLiveView(scene: RegionScene | OverworldScene): LiveView {
     const cyc = t % (leg * 2 + 3000);
     let pos: { x: number; y: number; facing: Facing };
     let frame: PixelBuffer;
-    if (isOverworld) {
+    const live = opts.hero?.();
+    if (live) {
+      pos = live;
+      frame =
+        live.mode === 'walk'
+          ? hero.walk[live.facing][Math.floor(live.t / 130) % 4]!
+          : live.mode === 'celebrate'
+            ? hero.cheer[Math.floor(live.t / 220) % 4]!
+            : live.mode === 'victory'
+              ? hero.victory[Math.floor(live.t / 300) % hero.victory.length]!
+              : hero.still[live.facing][Math.floor(t / 520) % 2]!;
+    } else if (isOverworld) {
       pos = routeAt(route, 0);
       frame = hero.idle[Math.floor(t / 520) % 2]!;
     } else if (cyc < leg) {
@@ -273,6 +295,8 @@ export function createLiveView(scene: RegionScene | OverworldScene): LiveView {
       pos = routeAt(route, 0);
       frame = hero.idle[Math.floor(t / 520) % 2]!;
     }
+    const sel = opts.selected?.();
+    if (sel) ring(sel, t);
     ctx.globalAlpha = 0.35;
     ctx.fillStyle = rgb(idxOf('ink', 0));
     ctx.beginPath();
@@ -316,9 +340,35 @@ export function createLiveView(scene: RegionScene | OverworldScene): LiveView {
     }
   }
 
+  /** A pulsing gold ring on the ground at the selected node's door or world marker. */
+  function ring(id: string, t: number) {
+    const w = isOverworld ? ow.worlds.find((m) => m.id === id) : undefined;
+    const n = w ? undefined : scene.nodes.find((m) => m.id === id);
+    const at = w ? { x: w.x, y: w.y + 4 } : n ? (n.foot ?? { x: n.x, y: n.y }) : null;
+    if (!at) return;
+    const pulse = Math.sin(t / 220) * 0.5 + 0.5;
+    const rx = (w ? 26 : 16) + pulse * 2;
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.55 + pulse * 0.4;
+    ctx.strokeStyle = rgb(idxOf('gold', 6));
+    ctx.setLineDash([3, 2]);
+    ctx.lineDashOffset = -Math.floor(t / 90);
+    ctx.beginPath();
+    ctx.ellipse(Math.round(at.x) + 0.5, Math.round(at.y) + 0.5, rx, rx * 0.4, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    if (n) {
+      // Chevron above the badge.
+      const y = Math.round(n.y - 26 + Math.sin(t / 200) * 1.5);
+      ctx.fillStyle = rgb(idxOf('gold', 6));
+      for (let i = 0; i < 3; i++) ctx.fillRect(Math.round(n.x) - 2 + i, y + i, 5 - i * 2, 1);
+    }
+  }
+
   function pick(x: number, y: number) {
     if (isOverworld) {
-      const w = ow.worlds.find((m) => Math.abs(x - m.x) < 40 && y > m.y - 80 && y < m.y + 16);
+      const w = ow.worlds.find((m) => Math.abs(x - m.x) < 40 && y > m.y - 80 && y < m.y + 26);
       return w ? { id: w.id, label: `World 0${w.n} — ${w.name}`, state: w.unlocked ? 'unlocked' : 'locked' } : null;
     }
     const n = scene.nodes.find((m) => Math.abs(x - m.x) < 30 && y > m.y - 10 && y < m.y + 60);
