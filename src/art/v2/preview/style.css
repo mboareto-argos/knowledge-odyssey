@@ -1,0 +1,25 @@
+:root { --ink: #0b0912; --night: #151120; --dusk: #211b30; --mist: #c4c0c6; --bone: #eeeae2; --gold: #f4c653; --neon: #3fd1c3;
+  --title: 'Pixelify Sans', system-ui, sans-serif; --mono: 'Silkscreen', ui-monospace, monospace; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--ink); color: var(--mist); font: 14px/1.5 system-ui, sans-serif; overflow: hidden; }
+.bar { position: fixed; inset: 0 0 auto 0; z-index: 3; display: flex; align-items: center; gap: 20px; padding: 10px 16px;
+  background: linear-gradient(var(--ink), #0b0912cc 70%, transparent); flex-wrap: wrap; }
+.brand h1 { font-family: var(--title); font-size: 22px; margin: 0; color: var(--bone); text-shadow: 2px 2px 0 #372268; }
+.kicker { font-family: var(--mono); font-size: 10px; color: var(--neon); letter-spacing: .08em; text-transform: uppercase; }
+.tabs, .zoom { display: flex; gap: 6px; align-items: center; }
+.tabs button, .zoom button { font-family: var(--mono); font-size: 11px; color: var(--mist); background: var(--night); border: 2px solid var(--dusk);
+  padding: 7px 10px; cursor: pointer; }
+.tabs button.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+.tabs button:focus-visible, .zoom button:focus-visible, .stage:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+.zoom { margin-left: auto; font-family: var(--mono); font-size: 11px; }
+.stage { position: fixed; inset: 0; overflow: hidden; cursor: grab; touch-action: none; }
+.stage.dragging { cursor: grabbing; }
+.stage canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; transform-origin: 0 0; transition: opacity .35s ease; }
+.stage canvas.diving { transition: transform .6s cubic-bezier(.6,0,.3,1), opacity .6s ease; opacity: 0; }
+.stage canvas.entering { opacity: 0; }
+.tip { position: fixed; z-index: 4; pointer-events: none; background: var(--night); border: 2px solid var(--dusk); padding: 6px 10px;
+  font-family: var(--mono); font-size: 11px; color: var(--bone); box-shadow: 4px 4px 0 #000; }
+.tip small { display: block; color: var(--gold); text-transform: uppercase; }
+.hint { position: fixed; bottom: 0; left: 0; right: 0; z-index: 3; text-align: center; padding: 8px; font-family: var(--mono); font-size: 10px; color: #a3a0ae;
+  background: linear-gradient(transparent, #0b0912dd); pointer-events: none; }
+@media (max-width: 640px) { .brand h1 { font-size: 18px; } .bar { gap: 8px; } }

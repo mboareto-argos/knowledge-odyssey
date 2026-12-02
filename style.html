@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Knowledge Odyssey — Style Sample v2</title>
+  </head>
+  <body>
+    <header class="bar">
+      <div class="brand">
+        <span class="kicker">Style sample · v2</span>
+        <h1>The Knowledge Odyssey</h1>
+      </div>
+      <nav class="tabs" aria-label="Map level">
+        <button data-view="overworld" class="active">Overworld</button>
+        <button data-view="w1">W01 · Foundations</button>
+        <button data-view="w2">W02 · Neural Universe</button>
+        <button data-view="w3">W03 · LLM Frontier</button>
+        <button data-view="w4">W04 · Agentic Realms</button>
+        <button data-view="w5">W05 · Production Empire</button>
+        <button data-view="w6">W06 · Beyond Intelligence</button>
+      </nav>
+      <div class="zoom" aria-label="Zoom">
+        <button data-zoom="-1" aria-label="Zoom out">−</button>
+        <span id="zoom-label">2×</span>
+        <button data-zoom="1" aria-label="Zoom in">+</button>
+      </div>
+    </header>
+    <main id="stage" class="stage" tabindex="0" aria-label="Map — drag to pan"></main>
+    <aside id="tip" class="tip" hidden></aside>
+    <footer class="hint">Drag to pan · scroll or +/− to zoom · click a world to enter it · Esc returns to the Overworld</footer>
+    <script type="module" src="/src/art/v2/preview/main.ts"></script>
+  </body>
+</html>
