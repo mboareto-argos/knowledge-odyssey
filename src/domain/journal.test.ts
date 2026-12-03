@@ -14,7 +14,7 @@ const now = () => new Date((clock += 60_000));
 function run(journal: Journal, ...cmds: Command[]): Journal {
   for (const c of cmds) {
     const r = apply(J, journal, c, now());
-    if (!r.ok) throw new Error(`${c.type} ${c.node}: ${r.error}`);
+    if (!r.ok) throw new Error(`${c.type} ${"node" in c ? c.node : c.skill}: ${r.error}`);
     journal = r.journal;
   }
   return journal;

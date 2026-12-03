@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 
 import { EVIDENCE_MIN_CHARS } from '../content/balance';
 import { JOURNEY } from '../content/journey';
+import { ItemIcon } from './PixelArt';
 import { useApp } from './store';
 import { formatDay, panelFor, type ActivityRow, type NodePanel, type WorldPanel } from './viewModel';
 
@@ -99,10 +100,27 @@ function Node({ p }: { p: NodePanel }) {
               </li>
             ))}
           </ul>
-          {locked && <p className="hint-line">{missing === 1 ? 'One place left to unlock this.' : `${missing} places left to unlock this.`}</p>}
+          {locked && missing > 0 && <p className="hint-line">{missing === 1 ? 'One place left to unlock this.' : `${missing} places left to unlock this.`}</p>}
         </>
       ) : (
         <p className="muted">None — this is where the world begins.</p>
+      )}
+
+      {p.gear.length > 0 && (
+        <>
+          <h3>Gear needed</h3>
+          <ul className="gear-needs">
+            {p.gear.map((g) => (
+              <li key={g.id} className={g.held ? 'done' : 'missing'}>
+                <ItemIcon look={g.look} held={g.held} scale={2} />
+                <span>
+                  <b>{g.name}</b> {g.held ? <span className="small ok">· in your pack</span> : <span className="small muted">— {g.how}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {locked && missing === 0 && <p className="hint-line">This is an optional place: earn the gear above to enter. The main path never needs it.</p>}
+        </>
       )}
 
       <h3>

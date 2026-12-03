@@ -1,11 +1,16 @@
 import { ACTIVITY_LABEL, ACTIVITY_PROMPT, ACTIVITY_XP, RUBRIC_LABEL, type ActivityKind } from '../content/balance';
-import type { Journey, NodeKind } from '../content/schema';
-import type { Ledger, NodeRecord, Outcome } from '../domain/journal';
+import { GEAR_SLOTS, SLOT_LABEL, type GearSlot } from '../content/items';
+import type { Item, Journey, NodeKind } from '../content/schema';
+import { MASTERY, SKILL_LEVELS, type SkillLevel } from '../content/skills';
+import type { Ledger, NodeRecord, Outcome, SkillAssessment } from '../domain/journal';
+import { hasItem, itemSourceText, wornGear, type Equipped } from '../domain/items';
+import { nextLevel, skillGate } from '../domain/skills';
 import {
   heroLocation,
   missingPrerequisites,
   nodeById,
   nodeState,
+  nodeStates,
   summarize,
   worldCleared,
   worldUnlocked,
@@ -103,6 +108,8 @@ export interface AttemptRow {
 
 export interface NodePanel {
   readonly kind: 'node';
+  /** Gear this optional place needs: held or not, and how to earn it. */
+  readonly gear: readonly { readonly id: string; readonly name: string; readonly look: string; readonly held: boolean; readonly how: string }[];
   readonly id: string;
   readonly nodeKind: NodeKind;
   readonly title: string;
@@ -165,6 +172,7 @@ export function nodePanel(j: Journey, l: Ledger, id: string): NodePanel {
             : { label: state === 'mastered' ? 'Mastered' : 'Completed', kind: 'review', enabled: false };
   return {
     kind: 'node',
+    gear: j.items.filter((i) => i.opens.includes(id)).map((i) => ({ id: i.id, name: i.name, look: i.look, held: hasItem(j, p, i), how: itemSourceText(j, i) })),
     id,
     nodeKind: n.kind,
     title: n.title,
@@ -227,9 +235,11 @@ export function panelFor(j: Journey, l: Ledger, id: string | null): NodePanel | 
 }
 
 /** Feedback lines for an outcome, in the order they should appear. */
-export function feedbackLines(j: Journey, o: Outcome): { kind: 'xp' | 'level' | 'done' | 'unlock' | 'world' | 'boss'; text: string }[] {
+export type FeedbackKind = 'xp' | 'level' | 'done' | 'unlock' | 'world' | 'boss' | 'skill' | 'item';
+export function feedbackLines(j: Journey, o: Outcome): { kind: FeedbackKind; text: string }[] {
   const title = (id: string) => nodeById(j, id).title;
-  const out: { kind: 'xp' | 'level' | 'done' | 'unlock' | 'world' | 'boss'; text: string }[] = [];
+  const out: { kind: FeedbackKind; text: string }[] = [];
+  if (o.skill) out.push({ kind: 'skill', text: `${MASTERY[o.skill.level].name} mastery — ${j.skills.find((s) => s.id === o.skill!.id)?.name ?? o.skill.id}` });
   if (o.boss) out.push({ kind: 'boss', text: o.boss.passed ? (o.boss.mastered ? 'Boss mastered!' : 'Boss defeated!') : 'Not yet — the boss holds. Review and try again.' });
   if (o.xp) out.push({ kind: 'xp', text: `+${o.xp} XP` });
   if (o.levelUp) out.push({ kind: 'level', text: `Level ${o.levelUp.level} — ${o.levelUp.title}` });
@@ -239,6 +249,180 @@ export function feedbackLines(j: Journey, o: Outcome): { kind: 'xp' | 'level' | 
     const world = j.worlds.find((x) => x.id === w)!;
     out.push({ kind: 'world', text: `World ${pad(world.n)} opened — ${world.name}` });
   }
+  for (const id of o.items) out.push({ kind: 'item', text: `New item: ${j.items.find((i) => i.id === id)?.name ?? id}` });
   for (const id of o.unlocked) out.push({ kind: 'unlock', text: `Unlocked: ${title(id)}` });
   return out;
+}
+
+// ── Skill tree ──
+
+export interface SkillPlaceView {
+  readonly id: string;
+  readonly title: string;
+  readonly world: string;
+  readonly state: NodeState;
+}
+
+export interface SkillView {
+  readonly id: string;
+  readonly name: string;
+  readonly summary: string;
+  readonly group: string;
+  readonly level: SkillLevel | null;
+  /** The level to record next, or null at Gold. */
+  readonly next: SkillLevel | null;
+  /** Why the next level cannot be recorded yet, or null when it can. */
+  readonly gate: string | null;
+  readonly places: readonly SkillPlaceView[];
+  readonly builds: readonly { readonly id: string; readonly name: string; readonly level: SkillLevel | null }[];
+  readonly assessments: readonly SkillAssessment[];
+}
+
+export interface SkillGroupView {
+  readonly id: string;
+  readonly name: string;
+  readonly summary: string;
+  readonly skills: readonly SkillView[];
+}
+
+export interface SkillTreeView {
+  readonly groups: readonly SkillGroupView[];
+  readonly total: number;
+  /** Skills at or above each level. */
+  readonly reached: Readonly<Record<SkillLevel, number>>;
+}
+
+/** The skill tree as the screen shows it: groups, each skill's medal, and what its next level needs. */
+export function skillTree(j: Journey, ledger: Ledger): SkillTreeView {
+  const states = nodeStates(j, ledger.progress);
+  const levels = Object.fromEntries(Object.entries(ledger.skills).map(([id, r]) => [id, r.level]));
+  const view = (id: string): SkillView => {
+    const s = j.skills.find((x) => x.id === id)!;
+    const level = ledger.skills[id]?.level ?? null;
+    const next = nextLevel(level);
+    return {
+      id,
+      name: s.name,
+      summary: s.summary,
+      group: s.group,
+      level,
+      next,
+      gate: next ? skillGate(j, ledger.progress, levels, id) : null,
+      places: s.places.map((p) => {
+        const n = nodeById(j, p);
+        return { id: p, title: n.title, world: n.world, state: states[p]! };
+      }),
+      builds: s.builds.map((b) => ({ id: b, name: j.skills.find((x) => x.id === b)!.name, level: ledger.skills[b]?.level ?? null })),
+      assessments: ledger.skills[id]?.assessments ?? [],
+    };
+  };
+  const all = j.skills.map((s) => view(s.id));
+  const reached = Object.fromEntries(SKILL_LEVELS.map((l, i) => [l, all.filter((v) => v.level && SKILL_LEVELS.indexOf(v.level) >= i).length])) as Record<SkillLevel, number>;
+  return {
+    groups: j.groups.map((g) => ({ id: g.id, name: g.name, summary: g.summary, skills: all.filter((v) => v.group === g.id) })),
+    total: all.length,
+    reached,
+  };
+}
+
+/** One line on where a skill stands, for the tree. */
+export function skillStatusLine(s: SkillView): string {
+  if (!s.next) return 'Gold — fully mastered';
+  if (s.gate) return s.level ? `${MASTERY[s.level].name} · next needs prerequisites` : 'Not open yet';
+  return s.level ? `${MASTERY[s.level].name} · ${MASTERY[s.next].name} can be recorded` : `${MASTERY[s.next].name} can be recorded`;
+}
+
+// ── Inventory and character ──
+
+export interface ItemView {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: Item['kind'];
+  readonly slot: GearSlot | null;
+  readonly slotLabel: string | null;
+  readonly summary: string;
+  readonly purpose: string;
+  readonly look: string;
+  readonly held: boolean;
+  /** How it is earned. */
+  readonly how: string;
+  /** Earned with demo data. */
+  readonly demo: boolean;
+  readonly worn: boolean;
+  /** Optional places it opens (gear), or the world it opens (relics). */
+  readonly opens: readonly SkillPlaceView[];
+  readonly opensWorld: string | null;
+}
+
+export interface SlotView {
+  readonly slot: GearSlot;
+  readonly label: string;
+  readonly worn: ItemView | null;
+  /** Gear held for this slot. */
+  readonly choices: readonly ItemView[];
+}
+
+export interface InventoryView {
+  readonly relics: readonly ItemView[];
+  readonly gear: readonly ItemView[];
+  readonly slots: readonly SlotView[];
+  readonly held: number;
+  readonly total: number;
+  /** Art keys of the gear worn, for the explorer's look. */
+  readonly looks: readonly string[];
+}
+
+/** Everything the explorer can carry: what is held, worn, and how the rest is earned. */
+export function inventory(j: Journey, ledger: Ledger, equipped: Equipped): InventoryView {
+  const p = ledger.progress;
+  const states = nodeStates(j, p);
+  const worn = wornGear(j, p, equipped);
+  const wornIds = new Set(Object.values(worn).map((i) => i.id));
+  const demoOf = (i: Item): boolean => {
+    const s = i.source;
+    if (s.type === 'boss') {
+      const w = j.worlds.find((x) => x.id === s.world)!;
+      return !!ledger.records[w.boss.node]?.activities.bossPassed?.demo;
+    }
+    return !!ledger.skills[s.skill]?.assessments.find((a) => a.level === s.level)?.demo;
+  };
+  const view = (i: Item): ItemView => {
+    const held = hasItem(j, p, i);
+    const src = i.source;
+    const next = src.type === 'boss' ? j.worlds.find((w) => w.n === (j.worlds.find((x) => x.id === src.world)?.n ?? 0) + 1) : undefined;
+    return {
+      id: i.id,
+      name: i.name,
+      kind: i.kind,
+      slot: i.slot ?? null,
+      slotLabel: i.slot ? SLOT_LABEL[i.slot] : null,
+      summary: i.summary,
+      purpose: i.purpose,
+      look: i.look,
+      held,
+      how: itemSourceText(j, i),
+      demo: held && demoOf(i),
+      worn: wornIds.has(i.id),
+      opens: i.opens.map((id) => {
+        const n = nodeById(j, id);
+        return { id, title: n.title, world: n.world, state: states[id]! };
+      }),
+      opensWorld: next ? `World ${pad(next.n)} — ${next.name}` : null,
+    };
+  };
+  const all = j.items.map(view);
+  const gear = all.filter((i) => i.kind === 'gear');
+  return {
+    relics: all.filter((i) => i.kind === 'relic'),
+    gear,
+    slots: GEAR_SLOTS.map((slot) => ({
+      slot,
+      label: SLOT_LABEL[slot],
+      worn: gear.find((g) => g.slot === slot && g.worn) ?? null,
+      choices: gear.filter((g) => g.slot === slot && g.held),
+    })),
+    held: all.filter((i) => i.held).length,
+    total: all.length,
+    looks: Object.values(worn).map((i) => i.look),
+  };
 }

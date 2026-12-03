@@ -21,7 +21,7 @@ export function connectPersistence(store: KeyValue | null, opts: { now?: () => D
   if (loaded.save) app().replaceProgress(loaded.save);
   app().setSaveStatus({ status: 'saved', savedAt: loaded.save?.savedAt ?? null, notice: loaded.notice });
   // A save recovered from the backup goes straight back into the main slot.
-  if (loaded.from === 'backup') write({ name: app().name, journal: app().journal });
+  if (loaded.from === 'backup') write({ name: app().name, journal: app().journal, equipped: app().equipped });
 
   function write(data: SaveData) {
     const r = writeSave(store!, data, now());
@@ -35,11 +35,11 @@ export function connectPersistence(store: KeyValue | null, opts: { now?: () => D
       return;
     }
     // Leaving a demo for the set-aside progress restores what is already saved.
-    if (prev.demo && s.journal === prev.real?.journal && s.name === prev.real.name) {
+    if (prev.demo && s.journal === prev.real?.journal && s.name === prev.real.name && s.equipped === prev.real.equipped) {
       app().setSaveStatus({ status: 'saved' });
       return;
     }
-    if (s.journal !== prev.journal || s.name !== prev.name) write({ name: s.name, journal: s.journal });
+    if (s.journal !== prev.journal || s.name !== prev.name || s.equipped !== prev.equipped) write({ name: s.name, journal: s.journal, equipped: s.equipped });
   });
 
   const same = (a: SaveData['journal'], b: SaveData['journal']) =>
@@ -51,11 +51,11 @@ export function connectPersistence(store: KeyValue | null, opts: { now?: () => D
     const theirs = parseSave(e.newValue);
     if (!theirs.ok) return;
     const s = app();
-    const mine = s.demo ? s.real : { name: s.name, journal: s.journal };
+    const mine = s.demo ? s.real : { name: s.name, journal: s.journal, equipped: s.equipped };
     if (!mine) return;
     const merged = mergeJournals(mine.journal, theirs.save.journal);
-    if (same(merged, mine.journal) && mine.name === theirs.save.name) return;
-    const next = { name: theirs.save.name, journal: merged };
+    if (same(merged, mine.journal) && mine.name === theirs.save.name && JSON.stringify(mine.equipped ?? {}) === JSON.stringify(theirs.save.equipped ?? {})) return;
+    const next = { name: theirs.save.name, journal: merged, equipped: theirs.save.equipped ?? mine.equipped };
     if (s.demo) useApp.setState({ real: next });
     else s.syncProgress(next);
   };

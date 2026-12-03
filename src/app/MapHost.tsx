@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
 
+import { heroWearing } from '../art/v2/gear';
 import { prepareLiveView } from '../art/v2/preview/live';
 import { JOURNEY } from '../content/journey';
+import { wornGear } from '../domain/items';
 import { nodeStates, worldUnlocked, type Progress } from '../domain/progress';
 import { CELEBRATE_MS } from '../engine/hero';
 import { createMapView, type MapController } from '../engine/mapView';
@@ -42,6 +44,12 @@ export function MapHost() {
   const progress = useApp((s) => s.progress);
   const selected = useApp((s) => s.selected);
   const covered = useApp((s) => s.bossFight !== null || s.overlays.length > 0);
+  /** The gear the explorer wears, as art keys ("+"-joined so the selector stays stable). */
+  const looks = useApp((s) =>
+    Object.values(wornGear(JOURNEY, s.progress, s.equipped))
+      .map((i) => i.look)
+      .join('+'),
+  );
 
   useEffect(() => {
     const { select, openWorld, backToOverworld, openBossFight } = useApp.getState();
@@ -126,6 +134,7 @@ export function MapHost() {
   }, [selected]);
 
   useEffect(() => map.current?.setPaused(covered), [covered]);
+  useEffect(() => map.current?.setHero(heroWearing(looks ? looks.split('+') : [])), [looks]);
 
   return (
     <div className="map" ref={host}>

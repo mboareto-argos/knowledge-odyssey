@@ -1,5 +1,7 @@
 import { ACTIVITY_XP } from '../content/balance';
-import type { Journey, QuestNode, World } from '../content/schema';
+import type { Item, Journey, QuestNode, World } from '../content/schema';
+import type { SkillLevel } from '../content/skills';
+import { missingItems } from './items';
 
 /**
  * Progress rules. Pure functions over content + a progress snapshot: no DOM,
@@ -13,6 +15,8 @@ export type NodeState = 'locked' | 'available' | NodeStatus;
 
 export interface Progress {
   readonly nodes: Readonly<Record<string, NodeStatus>>;
+  /** Mastery level per skill (only skills with one); gear depends on it. */
+  readonly skills?: Readonly<Record<string, SkillLevel>>;
 }
 
 export const EMPTY_PROGRESS: Progress = { nodes: {} };
@@ -30,10 +34,15 @@ export function missingPrerequisites(j: Journey, p: Progress, id: string): Quest
   return nodeById(j, id).requires.filter((r) => !done(p.nodes[r])).map((r) => nodeById(j, r));
 }
 
+/** Items an optional place needs that are not held yet (see items.ts). */
+export function missingGear(j: Journey, p: Progress, id: string): Item[] {
+  return missingItems(j, p, id);
+}
+
 export function nodeState(j: Journey, p: Progress, id: string): NodeState {
   const s = p.nodes[id];
   if (s) return s;
-  return missingPrerequisites(j, p, id).length ? 'locked' : 'available';
+  return missingPrerequisites(j, p, id).length || missingGear(j, p, id).length ? 'locked' : 'available';
 }
 
 export function nodeStates(j: Journey, p: Progress): Record<string, NodeState> {

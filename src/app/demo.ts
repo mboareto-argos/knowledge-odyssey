@@ -1,4 +1,5 @@
 import type { Journey } from '../content/schema';
+import { MASTERY, SKILL_LEVELS, type SkillLevel } from '../content/skills';
 import { apply, EMPTY_JOURNAL, fold, type Command, type Journal } from '../domain/journal';
 import { heroLocation } from '../domain/progress';
 
@@ -42,15 +43,32 @@ function finish(j: Journey, id: string, withMastery: boolean): Command[] {
   return acts.map((activity) => ({ type: 'record', node: id, activity, evidence: DEMO_EVIDENCE }));
 }
 
+/** Assessments up to a level for each skill, Bronze first (demo evidence). */
+function mastery(...skills: [string, SkillLevel][]): Command[] {
+  return skills.flatMap(([skill, upTo]) =>
+    SKILL_LEVELS.slice(0, SKILL_LEVELS.indexOf(upTo) + 1).map((level) => ({
+      type: 'assessSkill' as const,
+      skill,
+      level,
+      evidence: Object.fromEntries(MASTERY[level].criteria.map((c) => [c.id, DEMO_EVIDENCE])),
+    })),
+  );
+}
+
 export function demoJournal(j: Journey, s: DemoScenario): Journal {
   if (s === 'fresh') return EMPTY_JOURNAL;
   const w1 = j.nodes.filter((n) => n.world === 'w1');
   const cmds: Command[] = [
-    ...w1.filter((n) => n.kind !== 'boss').flatMap((n) => finish(j, n.id, n.kind === 'main')),
+    ...w1.filter((n) => n.kind !== 'boss' && n.id !== 'w1-stones').flatMap((n) => finish(j, n.id, n.kind === 'main')),
+    // Some skill mastery, so the skill tree shows each level (demo evidence, tagged like the rest).
+    // Silver in Linear Algebra earns the Vector Lens, which opens the standing stones.
+    ...mastery(['linear-algebra', 'silver'], ['calculus', 'bronze'], ['probability', 'bronze'], ['machine-learning', 'bronze']),
+    ...finish(j, 'w1-stones', false),
     ...finish(j, 'w1-guardian', false),
     ...finish(j, 'w2-camp', false),
     { type: 'start', node: 'w2-shrine' },
     { type: 'record', node: 'w2-shrine', activity: 'guidedExercise', evidence: DEMO_EVIDENCE },
+    ...mastery(['neural-networks', 'bronze']),
   ];
   return run(j, EMPTY_JOURNAL, cmds, 0);
 }

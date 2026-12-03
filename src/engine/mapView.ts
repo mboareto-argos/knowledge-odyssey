@@ -1,6 +1,7 @@
 import type { OverworldScene } from '../art/v2/overworld';
 import { createLiveView, type LiveView } from '../art/v2/preview/live';
 import type { NodeStates, RegionScene } from '../art/v2/region';
+import type { CharacterSheet } from '../art/sprites/character';
 import { clamp, crisp, framing, panBy, step, toScene, toView, zoomAt, type Camera, type Size } from './camera';
 import { HeroController, type HeroMode } from './hero';
 import type { Pt } from './pathGraph';
@@ -30,6 +31,8 @@ export interface MapController {
   setStates(states: NodeStates): void;
   /** Stop drawing while something covers the whole map (a full-screen dialog). */
   setPaused(paused: boolean): void;
+  /** The explorer's frames, with the gear worn. */
+  setHero(sheet: CharacterSheet): void;
   select(id: string | null, focus?: boolean): void;
   /** Walk the explorer to a stop; resolves when it arrives. */
   walkTo(id: string, then?: HeroMode): Promise<void>;
@@ -64,6 +67,7 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
   const ctx = canvas.getContext('2d')!;
 
   let scene: RegionScene | OverworldScene | null = null;
+  let heroSheet: CharacterSheet | undefined;
   let live: LiveView | null = null;
   let stops: MapStops | null = null;
   let targets: Target[] = [];
@@ -137,7 +141,7 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
     const at = stopPoint(stops, heroAt) ?? targets[0] ?? { x: 0, y: 0 };
     if (!sameMap || !hero.busy) hero = new HeroController(at);
     if (next !== prevScene || !live) {
-      live = createLiveView(next, { hero: () => hero.pose(), selected: () => selected, still: reducedMotion });
+      live = createLiveView(next, { hero: () => hero.pose(), selected: () => selected, still: reducedMotion, heroSheet: () => heroSheet });
       // On the same map, start from the states already shown so the next change flashes.
       if (sameMap && states) live.setStates(states, true);
       else states = null;
@@ -389,6 +393,9 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
     setStates(next) {
       live?.setStates(next);
       states = next;
+    },
+    setHero(sheet) {
+      heroSheet = sheet;
     },
     setPaused(p) {
       paused = p;

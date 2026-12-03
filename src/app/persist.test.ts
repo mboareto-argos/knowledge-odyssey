@@ -43,6 +43,17 @@ describe('persistence', () => {
     expect(useApp.getState().save).toMatchObject({ status: 'saved', savedAt: expect.any(String) });
   });
 
+  it('saves the gear chosen and restores it on the next visit', () => {
+    const s = new MemoryStore();
+    disconnect = connectPersistence(s);
+    useApp.getState().equip('tool', null);
+    expect(saved(s).equipped).toEqual({ tool: null });
+    disconnect();
+    useApp.setState(initial, true);
+    disconnect = connectPersistence(s);
+    expect(useApp.getState().equipped).toEqual({ tool: null });
+  });
+
   it('restores the saved journey on the next visit', () => {
     const s = new MemoryStore();
     disconnect = connectPersistence(s);
