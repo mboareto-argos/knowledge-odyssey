@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { JOURNEY } from '../content/journey';
 import { PLAYER_DEFAULTS } from '../content/player';
 import { worldUnlocked } from '../domain/progress';
+import { MenuButton } from './PlayerMenu';
 import { SaveMenu } from './SaveMenu';
 import { useApp } from './store';
 import { hud } from './viewModel';
@@ -104,7 +105,10 @@ export function Hud() {
           <dd title="Current mission">{h.mission}</dd>
         </div>
       </dl>
-      <SaveMenu />
+      <div className="hud-actions">
+        <MenuButton />
+        <SaveMenu />
+      </div>
     </header>
   );
 }

@@ -1,9 +1,12 @@
 import type { OverworldScene } from '../art/v2/overworld';
-import { createLiveView, type LiveView } from '../art/v2/preview/live';
+import { createLiveView, spriteCanvas, type LiveView } from '../art/v2/preview/live';
 import type { NodeStates, RegionScene } from '../art/v2/region';
+import type { PixelBuffer } from '../art/pixel';
+import type { CharacterSheet } from '../art/sprites/character';
 import { clamp, crisp, framing, panBy, step, toScene, toView, zoomAt, type Camera, type Size } from './camera';
 import { HeroController, type HeroMode } from './hero';
 import type { Pt } from './pathGraph';
+import { pathLength, pointAlong, revealAt, revealTimeline } from './reveal';
 import { isOverworld, routeBetween, stopPoint, stopsFor, type MapStops } from './stops';
 
 /**
@@ -30,6 +33,14 @@ export interface MapController {
   setStates(states: NodeStates): void;
   /** Stop drawing while something covers the whole map (a full-screen dialog). */
   setPaused(paused: boolean): void;
+  /** The explorer's frames, with the gear worn. */
+  setHero(sheet: CharacterSheet): void;
+  /**
+   * Use an item: the explorer raises its icon, a trail of light runs along the
+   * route to `to` (a place or world on this map) and rings burst there.
+   * Resolves when it ends (at once with reduced motion).
+   */
+  reveal(opts: { icon: PixelBuffer; to: string; tone: 'relic' | 'gear' }): Promise<void>;
   select(id: string | null, focus?: boolean): void;
   /** Walk the explorer to a stop; resolves when it arrives. */
   walkTo(id: string, then?: HeroMode): Promise<void>;
@@ -64,6 +75,7 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
   const ctx = canvas.getContext('2d')!;
 
   let scene: RegionScene | OverworldScene | null = null;
+  let heroSheet: CharacterSheet | undefined;
   let live: LiveView | null = null;
   let stops: MapStops | null = null;
   let targets: Target[] = [];
@@ -82,6 +94,8 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
   let paused = false;
   /** When the last scene change started (fades the new map in). */
   let fadeFrom = -Infinity;
+  /** An item reveal playing over the map (see reveal.ts). */
+  let reveal: { start: number; icon: HTMLCanvasElement; path: Pt[]; len: number; tone: 'relic' | 'gear'; end: number; done(): void } | null = null;
 
   const sceneSize = (): Size => ({ width: live?.width ?? 1, height: live?.height ?? 1 });
   const fix = (c: Camera) => clamp(c, sceneSize(), view);
@@ -137,7 +151,7 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
     const at = stopPoint(stops, heroAt) ?? targets[0] ?? { x: 0, y: 0 };
     if (!sameMap || !hero.busy) hero = new HeroController(at);
     if (next !== prevScene || !live) {
-      live = createLiveView(next, { hero: () => hero.pose(), selected: () => selected, still: reducedMotion });
+      live = createLiveView(next, { hero: () => hero.pose(), selected: () => selected, still: reducedMotion, heroSheet: () => heroSheet });
       // On the same map, start from the states already shown so the next change flashes.
       if (sameMap && states) live.setStates(states, true);
       else states = null;
@@ -337,7 +351,7 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
   let last = performance.now();
   const BG = '#120f1c';
   /** Something is moving that needs every frame: the camera, a gesture, a walk, a flash, a fade. */
-  const moving = (now: number) => goal !== null || dragging || pinch !== null || hero.pose().mode === 'walk' || (live?.busy ?? false) || now - fadeFrom < FADE_MS;
+  const moving = (now: number) => reveal !== null || goal !== null || dragging || pinch !== null || hero.pose().mode === 'walk' || (live?.busy ?? false) || now - fadeFrom < FADE_MS;
   function frame(now: number) {
     raf = requestAnimationFrame(frame);
     if (!live || paused) {
@@ -351,6 +365,15 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
     hero.update(dt);
     const pose = hero.pose();
     if (pose.mode === 'walk' && follow && !dragging && !pinch) keepVisible(pose, 0.25);
+    if (reveal) {
+      const f = revealAt(now - reveal.start, reveal.len);
+      if (f.phase === 'trail' && !dragging && !pinch) keepVisible(pointAlong(reveal.path, f.head), 0.2);
+      if (now >= reveal.end) {
+        const done = reveal.done;
+        reveal = null;
+        done();
+      }
+    }
     if (goal) {
       const k = 1 - Math.exp(-dt / 110);
       cam = { x: cam.x + (goal.x - cam.x) * k, y: cam.y + (goal.y - cam.y) * k, zoom: cam.zoom + (goal.zoom - cam.zoom) * k };
@@ -374,6 +397,7 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
     const ox = Math.round((view.width / 2 - cam.x * cam.zoom) * dpr);
     const oy = Math.round((view.height / 2 - cam.y * cam.zoom) * dpr);
     ctx.drawImage(live.canvas, ox, oy, Math.round(live.width * s), Math.round(live.height * s));
+    if (reveal) drawReveal(now, s, ox, oy);
     const fade = (now - fadeFrom) / FADE_MS;
     if (fade < 1) {
       // The new map comes up out of the night.
@@ -384,12 +408,114 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
   }
   raf = requestAnimationFrame(frame);
 
+  const TONES = {
+    relic: { core: '#fff7d6', glow: '#ffd774', deep: '#da9e33' },
+    gear: { core: '#dffff7', glow: '#7ff0d8', deep: '#19a2a2' },
+  } as const;
+
+  /** The reveal, in scene pixels drawn as crisp squares over the map. */
+  function drawReveal(now: number, s: number, ox: number, oy: number) {
+    const r = reveal!;
+    const f = revealAt(now - r.start, r.len);
+    const tone = TONES[r.tone];
+    const px = (x: number, y: number, size = 1) => ctx.fillRect(Math.round(ox + (x - size / 2) * s), Math.round(oy + (y - size / 2) * s), Math.ceil(size * s), Math.ceil(size * s));
+    const hero0 = r.path[0]!;
+    const lift = scene && isOverworld(scene) ? 8 : 0;
+
+    // The trail: sparkles every 4 px up to the head, twinkling; it fades out during the burst.
+    if (f.phase !== 'rise') {
+      const fade = 1 - f.burst;
+      // A soft glow under the whole trail, then twinkling sparkles on top.
+      ctx.globalAlpha = fade * 0.22;
+      ctx.fillStyle = tone.glow;
+      for (let d = 0; d <= f.head; d += 2) {
+        const p = pointAlong(r.path, d);
+        px(p.x, p.y, 4);
+      }
+      for (let d = 0; d <= f.head; d += 3) {
+        const p = pointAlong(r.path, d);
+        const tw = (Math.sin(now / 90 + d * 0.7) + 1) / 2;
+        const near = Math.max(0, 1 - (f.head - d) / 40);
+        ctx.globalAlpha = fade * (0.5 + 0.4 * tw + 0.1 * near);
+        ctx.fillStyle = near > 0.5 || tw > 0.85 ? tone.core : Math.round(d / 3) % 2 ? tone.glow : tone.deep;
+        px(p.x, p.y - 1, near > 0.7 ? 3 : 2);
+      }
+      if (f.phase === 'trail') {
+        // The head: a bright wisp with a halo.
+        const h = pointAlong(r.path, f.head);
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = tone.glow;
+        px(h.x, h.y, 6);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = tone.core;
+        px(h.x, h.y, 3);
+      }
+    }
+
+    // The burst: two rings and eight sparks at the target.
+    if (f.phase === 'burst') {
+      const t = r.path[r.path.length - 1]!;
+      for (const [k, size] of [[1, 1], [0.6, 2]] as const) {
+        const rad = 4 + f.burst * 22 * k;
+        ctx.globalAlpha = (1 - f.burst) * (size === 2 ? 0.5 : 0.9);
+        ctx.fillStyle = size === 2 ? tone.glow : tone.core;
+        const steps = Math.max(12, Math.round(rad * 1.6));
+        for (let i = 0; i < steps; i++) {
+          const a = (i / steps) * Math.PI * 2;
+          px(t.x + Math.cos(a) * rad, t.y - 6 + Math.sin(a) * rad * 0.6, size);
+        }
+      }
+      ctx.globalAlpha = 1 - f.burst;
+      ctx.fillStyle = tone.core;
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + 0.4;
+        const rad = 6 + f.burst * 16;
+        px(t.x + Math.cos(a) * rad, t.y - 6 + Math.sin(a) * rad * 0.6, 1);
+      }
+    }
+
+    // The item held up above the explorer's head, with a pulsing halo; it fades as the burst ends.
+    const end = f.phase === 'burst' ? 1 - f.burst : 1;
+    const ix = hero0.x;
+    const iy = hero0.y - 30 - lift - 8 * f.rise;
+    const pulse = (Math.sin(now / 160) + 1) / 2;
+    ctx.globalAlpha = end * f.rise * (0.25 + 0.2 * pulse);
+    ctx.fillStyle = tone.glow;
+    px(ix, iy, 16 + 2 * pulse);
+    ctx.globalAlpha = end * Math.min(1, f.rise * 1.5);
+    ctx.drawImage(r.icon, Math.round(ox + (ix - r.icon.width / 2) * s), Math.round(oy + (iy - r.icon.height / 2) * s), Math.round(r.icon.width * s), Math.round(r.icon.height * s));
+    ctx.globalAlpha = 1;
+  }
+
+  function playReveal(opts: { icon: PixelBuffer; to: string; tone: 'relic' | 'gear' }): Promise<void> {
+    if (!stops || reducedMotion()) return Promise.resolve();
+    const from = stopPoint(stops, heroStop) ?? hero.pose();
+    const route = routeBetween(stops, heroStop, opts.to);
+    const target = targets.find((t) => t.id === opts.to);
+    const path = route.length > 1 ? route : target ? [from, target] : [];
+    if (path.length < 2) return Promise.resolve();
+    // Cheer with the item held up.
+    hero.walk([], 'celebrate');
+    focusOn(from);
+    follow = false;
+    const len = pathLength(path);
+    const start = performance.now();
+    return new Promise((done) => {
+      reveal?.done();
+      reveal = { start, icon: spriteCanvas(opts.icon), path, len, tone: opts.tone, end: start + revealTimeline(len).total, done };
+    });
+  }
+
   return {
     show,
     setStates(next) {
       live?.setStates(next);
       states = next;
     },
+    setHero(sheet) {
+      heroSheet = sheet;
+    },
+    reveal: playReveal,
     setPaused(p) {
       paused = p;
     },

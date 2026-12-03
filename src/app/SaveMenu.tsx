@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { JOURNEY } from '../content/journey';
 import { fold } from '../domain/journal';
@@ -51,7 +52,8 @@ export function SaveMenu() {
         <i aria-hidden="true" />
         Save
       </button>
-      {open && <SaveDialog onClose={() => setOpen(false)} />}
+      {/* At the top of the page, above the HUD and world strip (the HUD has its own stacking level). */}
+      {open && createPortal(<SaveDialog onClose={() => setOpen(false)} />, document.body)}
     </>
   );
 }

@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 
 import type { ActivityKind, RubricLevel } from '../content/balance';
+import type { GearSlot } from '../content/items';
+import type { SkillLevel } from '../content/skills';
+import type { Equipped } from '../domain/items';
 import { JOURNEY } from '../content/journey';
 import { PLAYER_DEFAULTS } from '../content/player';
 import { apply, EMPTY_JOURNAL, fold, type Command, type Journal, type Ledger, type Outcome } from '../domain/journal';
@@ -19,6 +22,23 @@ export type ViewId = 'overworld' | string;
 export interface Feedback {
   readonly id: number;
   readonly outcome: Outcome;
+}
+
+/**
+ * An item being used on the map (see engine/reveal.ts): the explorer raises it
+ * and a trail runs to what it opens. `before` is the progress to show while it
+ * plays, so the target still looks locked until the trail reaches it.
+ */
+export interface Reveal {
+  readonly id: number;
+  readonly item: string;
+  /** The map it plays on: 'overworld' for relics, the place's world for gear. */
+  readonly view: string;
+  /** A world (relics) or place (gear) on that map. */
+  readonly target: string;
+  readonly before: Progress;
+  /** Go to its map on its own (gear just earned, or the learner pressed Use); a relic waits for the overworld. */
+  readonly travel: boolean;
 }
 
 /** How saving is going, for the HUD and the save menu. */
@@ -40,6 +60,8 @@ interface AppState {
   /** Boss whose fight screen is open. */
   readonly bossFight: string | null;
   readonly name: string;
+  /** Gear chosen per slot (what is held comes from the journal). */
+  readonly equipped: Equipped;
   readonly demo: DemoState | null;
   /** The real progress, set aside while a demo runs. */
   readonly real: SaveData | null;
@@ -47,13 +69,23 @@ interface AppState {
   readonly feedback: readonly Feedback[];
   /** Dialogs open over the map (the map stops drawing while any is open). */
   readonly overlays: readonly string[];
+  /** Item reveals waiting to play on the map, first first. */
+  readonly reveals: readonly Reveal[];
+  /** Use an item again from the inventory: play its reveal. */
+  useItem(item: string): void;
+  /** The map finished (or skipped) a reveal. */
+  finishReveal(id: number): void;
   select(id: string | null): void;
   setOverlay(id: string, open: boolean): void;
   openWorld(id: string): void;
   backToOverworld(): void;
   rename(name: string): void;
+  /** Wear a piece of gear in its slot, or nothing (null). */
+  equip(slot: GearSlot, item: string | null): void;
   startMission(node: string): string | null;
   recordActivity(node: string, activity: ActivityKind, evidence: string): string | null;
+  /** Record a level of skill mastery with evidence per criterion. */
+  assessSkill(skill: string, level: SkillLevel, evidence: Record<string, string>): string | null;
   fightBoss(node: string, scores: Record<string, RubricLevel>, notes: Record<string, string>): { error: string } | { outcome: Outcome };
   openBossFight(node: string | null): void;
   dismissFeedback(id: number): void;
@@ -70,6 +102,20 @@ interface AppState {
 }
 
 let feedbackId = 0;
+let revealId = 0;
+
+/** The reveals an item plays: one per place gear opens, or the next world for a relic (none after the last). */
+export function revealsFor(item: string, before: Progress, travel: boolean): Reveal[] {
+  const it = JOURNEY.items.find((i) => i.id === item);
+  if (!it) return [];
+  const src = it.source;
+  if (src.type === 'boss') {
+    const n = JOURNEY.worlds.find((w) => w.id === src.world)?.n ?? 0;
+    const next = JOURNEY.worlds.find((w) => w.n === n + 1);
+    return next ? [{ id: ++revealId, item, view: 'overworld', target: next.id, before, travel }] : [];
+  }
+  return it.opens.map((place) => ({ id: ++revealId, item, view: JOURNEY.nodes.find((x) => x.id === place)!.world, target: place, before, travel }));
+}
 const withJournal = (journal: Journal) => {
   const ledger = fold(JOURNEY, journal);
   return { journal, ledger, progress: ledger.progress };
@@ -80,12 +126,19 @@ export const useApp = create<AppState>((set, get) => {
   const exec = (cmd: Command): ReturnType<typeof apply> => {
     const r = apply(JOURNEY, get().journal, cmd, new Date());
     if (r.ok) {
-      const show = r.outcome.xp || r.outcome.completed.length || r.outcome.unlocked.length || r.outcome.boss;
+      const before = get().progress;
+      // Gear travels to its place's world when that world is open; relics wait for the overworld.
+      const travels = (id: string) => JOURNEY.items.find((i) => i.id === id)?.kind === 'gear';
+      const reveals = r.outcome.items
+        .flatMap((id) => revealsFor(id, before, travels(id)))
+        .map((v) => (v.view !== 'overworld' && !worldUnlocked(JOURNEY, r.ledger.progress, v.view) ? { ...v, travel: false } : v));
+      const show = r.outcome.xp || r.outcome.completed.length || r.outcome.unlocked.length || r.outcome.boss || r.outcome.skill || r.outcome.items.length;
       set({
         journal: r.journal,
         ledger: r.ledger,
         progress: r.ledger.progress,
         feedback: show ? [...get().feedback, { id: ++feedbackId, outcome: r.outcome }] : get().feedback,
+        reveals: reveals.length ? [...get().reveals, ...reveals] : get().reveals,
       });
     }
     return r;
@@ -97,11 +150,19 @@ export const useApp = create<AppState>((set, get) => {
     selected: null,
     bossFight: null,
     name: PLAYER_DEFAULTS.name,
+    equipped: {},
     demo: null,
     real: null,
     save: { status: 'saved', savedAt: null, notice: null },
     feedback: [],
     overlays: [],
+    reveals: [],
+    useItem: (item) => {
+      const p = get().progress;
+      const open = revealsFor(item, p, true).filter((r) => r.view === 'overworld' || worldUnlocked(JOURNEY, p, r.view));
+      set({ reveals: [...get().reveals, ...open] });
+    },
+    finishReveal: (id) => set({ reveals: get().reveals.filter((r) => r.id !== id) }),
     setOverlay: (id, open) => {
       const rest = get().overlays.filter((o) => o !== id);
       set({ overlays: open ? [...rest, id] : rest });
@@ -119,12 +180,17 @@ export const useApp = create<AppState>((set, get) => {
       const clean = name.replace(/\s+/g, ' ').trim().slice(0, PLAYER_DEFAULTS.maxNameLength);
       set({ name: clean || PLAYER_DEFAULTS.name });
     },
+    equip: (slot, item) => set({ equipped: { ...get().equipped, [slot]: item } }),
     startMission: (node) => {
       const r = exec({ type: 'start', node });
       return r.ok ? null : r.error;
     },
     recordActivity: (node, activity, evidence) => {
       const r = exec({ type: 'record', node, activity, evidence });
+      return r.ok ? null : r.error;
+    },
+    assessSkill: (skill, level, evidence) => {
+      const r = exec({ type: 'assessSkill', skill, level, evidence });
       return r.ok ? null : r.error;
     },
     fightBoss: (node, scores, notes) => {
@@ -134,23 +200,23 @@ export const useApp = create<AppState>((set, get) => {
     openBossFight: (node) => set({ bossFight: node }),
     dismissFeedback: (id) => set({ feedback: get().feedback.filter((f) => f.id !== id) }),
     loadDemo: (s) => {
-      const { demo, real, journal, name } = get();
-      const reset = { selected: null, bossFight: null, feedback: [] };
+      const { demo, real, journal, name, equipped } = get();
+      const reset = { selected: null, bossFight: null, feedback: [], reveals: [] };
       if (s === 'real') {
-        if (demo && real) set({ ...withJournal(real.journal), name: real.name, demo: null, real: null, ...reset });
+        if (demo && real) set({ ...withJournal(real.journal), name: real.name, equipped: real.equipped ?? {}, demo: null, real: null, ...reset });
         return;
       }
-      set({ ...withJournal(demoJournal(JOURNEY, s)), demo: s, real: demo ? real : { journal, name }, ...reset });
+      set({ ...withJournal(demoJournal(JOURNEY, s)), equipped: {}, demo: s, real: demo ? real : { journal, name, equipped }, ...reset });
     },
     demoComplete: () => {
-      const { demo, real, journal, name } = get();
-      set({ ...withJournal(demoCompleteCurrent(JOURNEY, journal)), demo: 'edited', real: demo ? real : { journal, name } });
+      const { demo, real, journal, name, equipped } = get();
+      set({ ...withJournal(demoCompleteCurrent(JOURNEY, journal)), demo: 'edited', real: demo ? real : { journal, name, equipped } });
     },
     replaceProgress: (data) =>
-      set({ ...withJournal(data.journal), name: data.name, demo: null, real: null, selected: null, bossFight: null, feedback: [], view: 'overworld' }),
-    syncProgress: (data) => set({ ...withJournal(data.journal), name: data.name }),
+      set({ ...withJournal(data.journal), name: data.name, equipped: data.equipped ?? {}, demo: null, real: null, selected: null, bossFight: null, feedback: [], reveals: [], view: 'overworld' }),
+    syncProgress: (data) => set({ ...withJournal(data.journal), name: data.name, equipped: data.equipped ?? get().equipped }),
     resetProgress: () =>
-      set({ ...withJournal(EMPTY_JOURNAL), demo: null, real: null, selected: null, bossFight: null, feedback: [], view: 'overworld' }),
+      set({ ...withJournal(EMPTY_JOURNAL), equipped: {}, demo: null, real: null, selected: null, bossFight: null, feedback: [], reveals: [], view: 'overworld' }),
     setSaveStatus: (s) => set({ save: { ...get().save, ...s } }),
   };
 });

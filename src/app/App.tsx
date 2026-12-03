@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
 import { JOURNEY } from '../content/journey';
 import { DEMO_LABEL, type DemoScenario } from './demo';
@@ -16,7 +17,8 @@ export function App() {
   useLayoutEffect(() => {
     const el = root.current!;
     const strip = el.querySelector('.worlds')!;
-    const update = () => el.style.setProperty('--chrome', `${Math.round(strip.getBoundingClientRect().bottom)}px`);
+    // On the root, so overlays rendered outside the app (toasts, dialogs) see it too.
+    const update = () => document.documentElement.style.setProperty('--chrome', `${Math.round(strip.getBoundingClientRect().bottom)}px`);
     const ro = new ResizeObserver(update);
     ro.observe(el.querySelector('.hud')!);
     ro.observe(strip);
@@ -29,8 +31,14 @@ export function App() {
       <WorldStrip />
       <MapHost />
       <Panel />
-      <SaveNotice />
-      <Feedback />
+      {/* Above full-screen dialogs (the skill tree records mastery and shows its toast over itself). */}
+      {createPortal(
+        <>
+          <SaveNotice />
+          <Feedback />
+        </>,
+        document.body,
+      )}
       <BossFight />
       {import.meta.env.DEV && <DemoBar />}
     </div>

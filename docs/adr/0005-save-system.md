@@ -17,7 +17,9 @@ save file — local or imported — must not be a way around the rules.
 `localStorage`. XP, levels and states are always re-folded, and `fold()`
 re-checks every rule, so a hand-edited save cannot award what the app would
 refuse; rule-breaking events are counted as ignored. The same format is used
-for the local save and for exports.
+for the local save and for exports. (Later additions: skill mastery events in
+format 2, ADR 0007; the optional `equipped` gear choice, ADR 0008. Items held
+are still folded from the journal, never stored.)
 
 **Validation and versioning.** `parseSave` never throws: it checks JSON, the
 app id and the version, runs the migration chain (`MIGRATIONS`, keyed by the

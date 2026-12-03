@@ -1,7 +1,7 @@
 import { hash2 } from '../../noise';
 import { rampIdx, RGBA } from '../../palette';
 import type { PixelBuffer } from '../../pixel';
-import type { Facing } from '../../sprites/character';
+import type { CharacterSheet, Facing } from '../../sprites/character';
 import type { PathPoint } from '../../terrain';
 import { gradeSprite, lightScene } from '../compose';
 import type { OverworldScene } from '../overworld';
@@ -34,7 +34,7 @@ export interface LiveView {
 }
 
 const sprites = new WeakMap<PixelBuffer, HTMLCanvasElement>();
-function spriteCanvas(buf: PixelBuffer): HTMLCanvasElement {
+export function spriteCanvas(buf: PixelBuffer): HTMLCanvasElement {
   let c = sprites.get(buf);
   if (c) return c;
   c = document.createElement('canvas');
@@ -110,6 +110,8 @@ export interface LiveOptions {
   readonly selected?: () => string | null;
   /** Hold ambient motion still (prefers-reduced-motion): water, particles, clouds, bobbing badges. */
   readonly still?: () => boolean;
+  /** The explorer's frames (gear worn); the scene's plain explorer without it. */
+  readonly heroSheet?: () => CharacterSheet | undefined;
 }
 
 interface Prepared {
@@ -148,13 +150,15 @@ export function createLiveView(scene: RegionScene | OverworldScene, opts: LiveOp
   const { base, animFrames } = prepareLiveView(scene);
   const ambient = scene.grade.ambient;
   const heroGrade = (f: PixelBuffer) => gradeSprite(f, Math.max(ambient, -1));
-  const hero = {
-    still: Object.fromEntries(Object.entries(scene.hero.idle).map(([k, v]) => [k, v.map(heroGrade)])) as Record<Facing, PixelBuffer[]>,
-    victory: scene.hero.victory.map(heroGrade),
-    walk: Object.fromEntries(Object.entries(scene.hero.walk).map(([k, v]) => [k, v.map((f) => gradeSprite(f, Math.max(ambient, -1)))])) as Record<Facing, PixelBuffer[]>,
-    idle: scene.hero.idle.down.map((f) => gradeSprite(f, Math.max(ambient, -1))),
-    cheer: scene.hero.celebrate.map((f) => gradeSprite(f, Math.max(ambient, -1))),
-  };
+  const gradeHero = (sheet: CharacterSheet) => ({
+    still: Object.fromEntries(Object.entries(sheet.idle).map(([k, v]) => [k, v.map(heroGrade)])) as Record<Facing, PixelBuffer[]>,
+    victory: sheet.victory.map(heroGrade),
+    walk: Object.fromEntries(Object.entries(sheet.walk).map(([k, v]) => [k, v.map(heroGrade)])) as Record<Facing, PixelBuffer[]>,
+    idle: sheet.idle.down.map(heroGrade),
+    cheer: sheet.celebrate.map(heroGrade),
+  });
+  let heroSheet = opts.heroSheet?.() ?? scene.hero;
+  let hero = gradeHero(heroSheet);
   const route = scene.route;
   const routeLen = route.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - route[i]!.x, p.y - route[i]!.y), 0);
   const isOverworld = scene.id === 'overworld';
@@ -367,6 +371,12 @@ export function createLiveView(scene: RegionScene | OverworldScene, opts: LiveOp
       ctx.drawImage(spriteCanvas(frames[Math.floor(t / a.frameMs) % frames.length]!), a.x, a.y);
     });
 
+    // Gear changed: grade the new frames (cheap, a few small sprites).
+    const wanted = opts.heroSheet?.() ?? scene.hero;
+    if (wanted !== heroSheet) {
+      heroSheet = wanted;
+      hero = gradeHero(wanted);
+    }
     // The explorer walks the route, celebrates, and walks back.
     const speed = isOverworld ? 0.03 : 0.024;
     const leg = routeLen / speed;

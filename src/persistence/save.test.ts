@@ -18,7 +18,15 @@ describe('save format', () => {
     const raw = serialize({ name: 'Ana', journal: ONE }, T0);
     expect(JSON.parse(raw)).toMatchObject({ app: APP_ID, version: SAVE_VERSION, savedAt: T0.toISOString(), name: 'Ana' });
     const r = parseSave(raw);
-    expect(r.ok && r.save).toEqual({ name: 'Ana', journal: ONE, savedAt: T0.toISOString() });
+    expect(r.ok && r.save).toEqual({ name: 'Ana', journal: ONE, equipped: {}, savedAt: T0.toISOString() });
+  });
+
+  it('round-trips the gear chosen and rejects unknown slots', () => {
+    const r = parseSave(serialize({ name: 'Ana', journal: ONE, equipped: { body: 'tide-suit', head: null } }, T0));
+    expect(r.ok && r.save.equipped).toEqual({ body: 'tide-suit', head: null });
+    const bad = JSON.parse(serialize({ name: 'Ana', journal: ONE }, T0));
+    bad.equipped = { cape: 'red' };
+    expect(parseSave(JSON.stringify(bad))).toMatchObject({ ok: false, error: expect.stringContaining('damaged') });
   });
 
   it('rejects files that are not saves, are damaged or come from the future', () => {
@@ -37,6 +45,21 @@ describe('save format', () => {
     const r = parseSave(JSON.stringify(v1), migrations, 2);
     expect(r.ok && r.save).toMatchObject({ name: 'Ana', journal: ONE });
     expect(parseSave(JSON.stringify({ ...v1, version: 0 }))).toMatchObject({ ok: false, error: expect.stringContaining('version') });
+  });
+
+  it('loads a version-1 save (before skill mastery) unchanged', () => {
+    const v1 = { app: APP_ID, version: 1, savedAt: T0.toISOString(), name: 'Ana', journal: ONE };
+    const r = parseSave(JSON.stringify(v1));
+    expect(r.ok && r.save).toEqual({ name: 'Ana', journal: ONE, equipped: {}, savedAt: T0.toISOString() });
+  });
+
+  it('round-trips skill mastery events and rejects unknown levels', () => {
+    const withSkill: Journal = { events: [...ONE.events, { type: 'skillAssessment', skill: 'linear-algebra', level: 'bronze', evidence: { explain: EVIDENCE }, at: '2026-12-01T10:00:00.000Z' }] };
+    const r = parseSave(serialize({ name: 'Ana', journal: withSkill }, T0));
+    expect(r.ok && r.save.journal).toEqual(withSkill);
+    const bad = JSON.parse(serialize({ name: 'Ana', journal: withSkill }, T0));
+    bad.journal.events[1].level = 'platinum';
+    expect(parseSave(JSON.stringify(bad))).toMatchObject({ ok: false, error: expect.stringContaining('damaged') });
   });
 
   it('refuses to upgrade when a migration step is missing', () => {

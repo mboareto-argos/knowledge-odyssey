@@ -13,6 +13,9 @@ foundations, deep learning, LLMs, agents, production and research.
 | 4. Gameplay systems | ✅ Missions with evidence, XP, levels and titles, unlocks, boss fights (rubric) — `docs/adr/0004-journal-xp-and-bosses.md` |
 | 5. Save system | ✅ Local save with backup and recovery, demo isolation, multi-tab merge, JSON export/import, reset — `docs/adr/0005-save-system.md` |
 | 6. Polish | ✅ Scene cache and idle pre-building (state changes 3–11 ms instead of ~140 ms), lighter render loop, reduced motion on the map, state-change flashes and map fades, phone portrait/landscape layouts, safe areas — `docs/adr/0006-polish-performance-and-responsiveness.md` |
+| Post-MVP: Skill tree | ✅ Bronze/Silver/Gold mastery with its own evidence, 22 skills in 4 groups — `docs/adr/0007-skill-tree-and-mastery.md` |
+| Post-MVP: Player menu and gear | ✅ Character, Inventory and Skills tabs; 6 relics and 6 pieces of gear earned by bosses and Silver mastery, opening optional places and worn on the explorer — `docs/adr/0008-player-menu-items-and-gear.md` |
+| Post-MVP: Item reveals | ✅ Using a relic or gear plays on the map: item raised, trail of light to what it opens, burst, then the unlock — `docs/adr/0009-item-reveal-animations.md` |
 
 ## Commands
 
@@ -41,6 +44,36 @@ every criterion must meet the bar. All XP numbers, levels and titles live in `sr
 In development a **DEMO** bar switches between the real fresh start and a mid-journey demo, and can record placeholder
 evidence for the current place. Demo events are tagged and the HUD labels their XP "demo data"; the bar is not in
 production builds. Demo progress is never saved: choose **Your progress (saved)** to return to the real journey.
+
+## Player menu, items and gear
+
+**Menu** in the HUD opens the player menu, with three tabs:
+- **Character:** your explorer with the gear worn, your level, XP and totals, and a select per equipment slot.
+- **Inventory:** every item. One you have not found yet shows as a silhouette, with how to earn it.
+- **Skills:** the skill tree (below).
+
+Items are never bought or dropped at random:
+- **Relics** come from defeating each world's guardian and are the key to the next world.
+- **Gear** (Vector Lens, Gradient Gauntlets, Prompt Climbers, Tide Suit, Thermal Coat, Star Visor) comes from Silver
+  mastery in a skill. Each piece opens one optional place, and it shows on your explorer on the map.
+
+The main path never needs gear. Items are worked out from the journal, never stored; only the gear you chose to wear
+is saved. Items are data in `src/content/items.ts`. See ADR 0008.
+
+Using an item plays on the map: the explorer raises it and a trail of light runs along the road to what it opens, which
+lights up when the trail arrives. This happens on its own when you earn the item:
+- **gear:** when you close the menu;
+- **relic:** when you return to the overworld; the explorer then walks to the new world.
+
+**Use** in the Inventory plays it again. See ADR 0009.
+
+## Skill tree
+
+The **Skills** tab of the player menu shows the skill tree: four groups, 22 skills, each with a medal for its mastery. A skill opens once
+you start a mission that teaches it and the skills it builds on have Bronze. Then record each level with written evidence:
+**Bronze** — explain the basics; **Silver** — solve problems and implement a solution; **Gold** — teach it, compare
+approaches and defend a decision. Mastery is never granted by completing places and earns no XP. Skills are data in
+`src/content/skills.ts` — see ADR 0007.
 
 ## Saving
 

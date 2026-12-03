@@ -1,17 +1,20 @@
 import { z } from 'zod';
 
 import { ACTIVITY_XP, RUBRIC_LEVELS, type ActivityKind } from '../content/balance';
+import { GEAR_SLOTS } from '../content/items';
 import { PLAYER_DEFAULTS } from '../content/player';
+import { SKILL_LEVELS } from '../content/skills';
+import type { Equipped } from '../domain/items';
 import type { Journal, JournalEvent } from '../domain/journal';
 
 /**
- * The save file. Only the journal (the learner's events) and the character's
- * name are stored — everything else is folded from the journal, and folding
+ * The save file. Only the journal (the learner's events), the character's
+ * name and the gear they chose to wear are stored — everything else is folded from the journal, and folding
  * re-checks every rule, so a hand-edited save or backup cannot award what the
  * app would refuse. The same format is used for local saves and JSON exports.
  */
 export const APP_ID = 'knowledge-odyssey';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export const KEYS = {
   save: `${APP_ID}:save`,
@@ -34,6 +37,14 @@ const EventSchema = z.discriminatedUnion('type', [
     at: iso,
     demo,
   }),
+  z.object({
+    type: z.literal('skillAssessment'),
+    skill: z.string(),
+    level: z.enum(SKILL_LEVELS),
+    evidence: z.record(z.string(), z.string()),
+    at: iso,
+    demo,
+  }),
 ]);
 
 const SaveSchema = z.object({
@@ -42,11 +53,14 @@ const SaveSchema = z.object({
   savedAt: iso,
   name: z.string().max(PLAYER_DEFAULTS.maxNameLength),
   journal: z.object({ events: z.array(EventSchema) }),
+  /** Gear chosen per slot (null: nothing). Optional: older saves have none. Items held come from the journal. */
+  equipped: z.partialRecord(z.enum(GEAR_SLOTS), z.string().nullable()).optional(),
 });
 
 export interface SaveData {
   readonly name: string;
   readonly journal: Journal;
+  readonly equipped?: Equipped;
 }
 
 export interface ParsedSave extends SaveData {
@@ -57,13 +71,17 @@ export type Migration = (old: Record<string, unknown>) => Record<string, unknown
 
 /**
  * Upgrades from older save versions, keyed by the version they upgrade *from*.
- * Version 1 is the first format, so none exist yet; add `1: (v1) => v2` when
- * the format changes and bump SAVE_VERSION.
+ * When the format changes, bump SAVE_VERSION and add `n: (vn) => vn+1`.
+ * - 1 → 2: skill mastery events (`skillAssessment`) were added. A version-1
+ *   journal has none, so it carries over unchanged; the bump makes an older
+ *   app refuse a newer save as "newer" instead of calling it damaged.
  */
-export const MIGRATIONS: Readonly<Record<number, Migration>> = {};
+export const MIGRATIONS: Readonly<Record<number, Migration>> = {
+  1: (v1) => v1,
+};
 
 export function serialize(data: SaveData, now: Date): string {
-  return JSON.stringify({ app: APP_ID, version: SAVE_VERSION, savedAt: now.toISOString(), name: data.name, journal: data.journal }, null, 2);
+  return JSON.stringify({ app: APP_ID, version: SAVE_VERSION, savedAt: now.toISOString(), name: data.name, journal: data.journal, equipped: data.equipped ?? {} }, null, 2);
 }
 
 export type ParseResult = { readonly ok: true; readonly save: ParsedSave } | { readonly ok: false; readonly error: string };
@@ -92,7 +110,7 @@ export function parseSave(raw: string, migrations: Readonly<Record<number, Migra
     const issue = r.error.issues[0];
     return { ok: false, error: `the save is damaged (${issue ? `${issue.path.join('.') || 'file'}: ${issue.message}` : 'invalid'})` };
   }
-  return { ok: true, save: { name: r.data.name || PLAYER_DEFAULTS.name, journal: { events: r.data.journal.events as JournalEvent[] }, savedAt: r.data.savedAt } };
+  return { ok: true, save: { name: r.data.name || PLAYER_DEFAULTS.name, journal: { events: r.data.journal.events as JournalEvent[] }, equipped: r.data.equipped ?? {}, savedAt: r.data.savedAt } };
 }
 
 /** The part of the Web Storage API we use; tests pass an in-memory one. */

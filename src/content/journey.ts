@@ -1,5 +1,7 @@
 import type { ActivityKind } from './balance';
 import { JourneySchema, type Journey, type NodeKind, type QuestNode } from './schema';
+import { ITEMS } from './items';
+import { SKILL_GROUPS, SKILLS } from './skills';
 
 /**
  * The journey: six worlds, seven places each. DEMO CONTENT — the quest texts
@@ -204,4 +206,7 @@ export const JOURNEY: Journey = JourneySchema.parse({
   demo: true,
   worlds: PLANS.map((p, i) => ({ id: p.id, n: i + 1, name: p.name, theme: p.theme, boss: { name: p.boss, node: p.bossStop.place } })),
   nodes: PLANS.flatMap((p, i) => nodesOf(p, i > 0 ? PLANS[i - 1]!.bossStop.place : undefined)),
+  groups: SKILL_GROUPS,
+  skills: SKILLS,
+  items: ITEMS,
 });

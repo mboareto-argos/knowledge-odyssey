@@ -9,8 +9,11 @@ import {
   type RubricLevel,
 } from '../content/balance';
 import type { Journey, QuestNode } from '../content/schema';
+import { MASTERY, type SkillLevel } from '../content/skills';
 import { levelOf, type LevelInfo } from './levels';
-import { nodeById, nodeState, nodeStates, worldUnlocked, type NodeState, type NodeStatus, type Progress } from './progress';
+import { hasItem } from './items';
+import { assessmentProblem, levelRank, skillById } from './skills';
+import { missingGear, missingPrerequisites, nodeById, nodeState, nodeStates, worldUnlocked, type NodeState, type NodeStatus, type Progress } from './progress';
 
 /**
  * The journal: everything the learner did, as an append-only list of events.
@@ -25,6 +28,9 @@ import { nodeById, nodeState, nodeStates, worldUnlocked, type NodeState, type No
  * - A boss is defeated only by an attempt in which every rubric criterion
  *   reaches the pass level — never by XP. Failed attempts stay in the record
  *   and the boss stays open for another try.
+ * - Skill mastery (Bronze, Silver, Gold) is its own assessment with evidence
+ *   for each criterion of the level; completing places never grants it, and it
+ *   earns no XP (see domain/skills.ts).
  */
 export type JournalEvent =
   | { readonly type: 'started'; readonly node: string; readonly at: string; readonly demo?: true }
@@ -43,7 +49,18 @@ export type JournalEvent =
       readonly notes: Readonly<Record<string, string>>;
       readonly at: string;
       readonly demo?: true;
+    }
+  | {
+      readonly type: 'skillAssessment';
+      readonly skill: string;
+      readonly level: SkillLevel;
+      /** Written evidence per criterion of the level. */
+      readonly evidence: Readonly<Record<string, string>>;
+      readonly at: string;
+      readonly demo?: true;
     };
+
+export type NodeEvent = Exclude<JournalEvent, { type: 'skillAssessment' }>;
 
 export interface Journal {
   readonly events: readonly JournalEvent[];
@@ -79,9 +96,25 @@ export interface NodeRecord {
   readonly xp: number;
 }
 
+export interface SkillAssessment {
+  readonly level: SkillLevel;
+  readonly at: string;
+  readonly evidence: Readonly<Record<string, string>>;
+  readonly demo: boolean;
+}
+
+export interface SkillRecord {
+  /** Highest level reached, or null. */
+  readonly level: SkillLevel | null;
+  readonly assessments: readonly SkillAssessment[];
+}
+
 export interface HistoryEntry {
   readonly at: string;
-  readonly node: string;
+  /** The place, for place events. */
+  readonly node?: string;
+  /** The skill, for mastery events. */
+  readonly skill?: string;
   readonly text: string;
   readonly xp: number;
   readonly demo: boolean;
@@ -93,6 +126,8 @@ export interface Ledger {
   readonly xp: number;
   readonly level: LevelInfo;
   readonly records: Readonly<Record<string, NodeRecord>>;
+  /** Mastery per skill id (only skills with an assessment). */
+  readonly skills: Readonly<Record<string, SkillRecord>>;
   readonly history: readonly HistoryEntry[];
   /** Events that broke a rule when replayed (e.g. from an edited backup) and were ignored. */
   readonly ignored: number;
@@ -127,6 +162,8 @@ function statusOf(r: MutableRecord | undefined): NodeStatus | undefined {
 /** Fold the journal into progress, XP and records. Events that break a rule are skipped. */
 export function fold(j: Journey, journal: Journal): Ledger {
   const records: Record<string, MutableRecord> = {};
+  const skills: Record<string, { level: SkillLevel | null; assessments: SkillAssessment[] }> = {};
+  const levels = () => Object.fromEntries(Object.entries(skills).map(([id, r]) => [id, r.level]));
   const history: HistoryEntry[] = [];
   let xp = 0;
   let ignored = 0;
@@ -137,11 +174,26 @@ export function fold(j: Journey, journal: Journal): Ledger {
         .map(([id, r]) => [id, statusOf(r)] as const)
         .filter((e): e is readonly [string, NodeStatus] => !!e[1]),
     ),
+    skills: Object.fromEntries(Object.entries(skills).flatMap(([id, r]) => (r.level ? [[id, r.level]] : []))),
   });
   // Keep the snapshot current as events apply (prerequisites depend on it).
-  let snapshot: Progress = { nodes: {} };
+  let snapshot: Progress = { nodes: {}, skills: {} };
 
   for (const e of journal.events) {
+    if (e.type === 'skillAssessment') {
+      if (assessmentProblem(j, snapshot, levels(), e.skill, e.level, e.evidence)) {
+        ignored++;
+        continue;
+      }
+      hasDemo ||= !!e.demo;
+      const r = (skills[e.skill] ??= { level: null, assessments: [] });
+      r.level = e.level;
+      r.assessments.push({ level: e.level, at: e.at, evidence: e.evidence, demo: !!e.demo });
+      history.push({ at: e.at, skill: e.skill, text: `${MASTERY[e.level].name} mastery — ${skillById(j, e.skill)!.name}`, xp: 0, demo: !!e.demo });
+      // Gear earned by this level opens optional places.
+      snapshot = progress();
+      continue;
+    }
     const problem = check(j, snapshot, records[e.node], e);
     if (problem) {
       ignored++;
@@ -184,14 +236,17 @@ export function fold(j: Journey, journal: Journal): Ledger {
     }
     snapshot = progress();
   }
-  return { progress: snapshot, xp, level: levelOf(xp), records, history, ignored, hasDemo };
+  return { progress: snapshot, xp, level: levelOf(xp), records, skills, history, ignored, hasDemo };
 }
 
 /** Why an event cannot apply now, or null when it can. */
-function check(j: Journey, p: Progress, r: MutableRecord | undefined, e: JournalEvent): string | null {
+function check(j: Journey, p: Progress, r: MutableRecord | undefined, e: NodeEvent): string | null {
   const n = j.nodes.find((x) => x.id === e.node);
   if (!n) return 'Unknown place.';
-  if (nodeState(j, p, n.id) === 'locked') return 'This place is still locked.';
+  if (nodeState(j, p, n.id) === 'locked') {
+    const gear = missingGear(j, p, n.id);
+    return gear.length && !missingPrerequisites(j, p, n.id).length ? `You need the ${gear.map((g) => g.name).join(' and ')} to enter.` : 'This place is still locked.';
+  }
   if (e.type === 'started') return r?.startedAt ? 'Already started.' : null;
   if (e.type === 'activity') {
     if (e.activity === 'bossPassed') return 'A boss is defeated in the boss fight, not by recording it.';
@@ -216,7 +271,8 @@ function check(j: Journey, p: Progress, r: MutableRecord | undefined, e: Journal
 export type Command =
   | { readonly type: 'start'; readonly node: string }
   | { readonly type: 'record'; readonly node: string; readonly activity: ActivityKind; readonly evidence: string }
-  | { readonly type: 'fightBoss'; readonly node: string; readonly scores: Record<string, RubricLevel>; readonly notes: Record<string, string> };
+  | { readonly type: 'fightBoss'; readonly node: string; readonly scores: Record<string, RubricLevel>; readonly notes: Record<string, string> }
+  | { readonly type: 'assessSkill'; readonly skill: string; readonly level: SkillLevel; readonly evidence: Record<string, string> };
 
 /** What changed because of a command — drives the feedback (XP pop-up, level up, unlocks). */
 export interface Outcome {
@@ -227,6 +283,10 @@ export interface Outcome {
   readonly unlocked: readonly string[];
   readonly worldsOpened: readonly string[];
   readonly boss: BossAttempt | null;
+  /** Mastery level newly reached. */
+  readonly skill: { readonly id: string; readonly level: SkillLevel } | null;
+  /** Items newly held (relics from bosses, gear from mastery). */
+  readonly items: readonly string[];
 }
 
 export type Result = { readonly ok: true; readonly journal: Journal; readonly ledger: Ledger; readonly outcome: Outcome } | { readonly ok: false; readonly error: string };
@@ -235,19 +295,22 @@ export function apply(j: Journey, journal: Journal, cmd: Command, now: Date, dem
   const before = fold(j, journal);
   const at = now.toISOString();
   const tag = demo ? { demo: true as const } : {};
-  const event: JournalEvent =
+  const trimmed = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.trim()]));
+  if (cmd.type === 'assessSkill') {
+    const event: JournalEvent = { type: 'skillAssessment', skill: cmd.skill, level: cmd.level, evidence: trimmed(cmd.evidence), at, ...tag };
+    const levels = Object.fromEntries(Object.entries(before.skills).map(([id, r]) => [id, r.level]));
+    const problem = assessmentProblem(j, before.progress, levels, cmd.skill, cmd.level, event.evidence);
+    if (problem) return { ok: false, error: problem };
+    const next: Journal = { events: [...journal.events, event] };
+    const after = fold(j, next);
+    return { ok: true, journal: next, ledger: after, outcome: outcome(j, before, after, null) };
+  }
+  const event: NodeEvent =
     cmd.type === 'start'
       ? { type: 'started', node: cmd.node, at, ...tag }
       : cmd.type === 'record'
         ? { type: 'activity', node: cmd.node, activity: cmd.activity, evidence: cmd.evidence.trim(), at, ...tag }
-        : {
-            type: 'bossAttempt',
-            node: cmd.node,
-            scores: cmd.scores,
-            notes: Object.fromEntries(Object.entries(cmd.notes).map(([k, v]) => [k, v.trim()])),
-            at,
-            ...tag,
-          };
+        : { type: 'bossAttempt', node: cmd.node, scores: cmd.scores, notes: trimmed(cmd.notes), at, ...tag };
   const problem = check(j, before.progress, before.records[cmd.node] as MutableRecord | undefined, event);
   if (problem) return { ok: false, error: problem };
   const next: Journal = { events: [...journal.events, event] };
@@ -255,13 +318,14 @@ export function apply(j: Journey, journal: Journal, cmd: Command, now: Date, dem
   return { ok: true, journal: next, ledger: after, outcome: outcome(j, before, after, cmd.node) };
 }
 
-function outcome(j: Journey, a: Ledger, b: Ledger, node: string): Outcome {
+function outcome(j: Journey, a: Ledger, b: Ledger, node: string | null): Outcome {
   const sa = nodeStates(j, a.progress);
   const sb = nodeStates(j, b.progress);
   const reached = (s: NodeState | undefined, ...ok: NodeState[]) => !!s && ok.includes(s);
   const ids = j.nodes.map((n) => n.id);
-  const attempts = b.records[node]?.attempts ?? [];
-  const boss = attempts.length > (a.records[node]?.attempts.length ?? 0) ? attempts.at(-1)! : null;
+  const attempts = (node && b.records[node]?.attempts) || [];
+  const boss = node && attempts.length > (a.records[node]?.attempts.length ?? 0) ? attempts.at(-1)! : null;
+  const raised = Object.entries(b.skills).find(([id, r]) => levelRank(r.level) > levelRank(a.skills[id]?.level));
   return {
     xp: b.xp - a.xp,
     levelUp: b.level.level > a.level.level ? b.level : null,
@@ -270,5 +334,7 @@ function outcome(j: Journey, a: Ledger, b: Ledger, node: string): Outcome {
     unlocked: ids.filter((id) => sa[id] === 'locked' && sb[id] !== 'locked'),
     worldsOpened: j.worlds.filter((w) => !worldUnlocked(j, a.progress, w.id) && worldUnlocked(j, b.progress, w.id)).map((w) => w.id),
     boss,
+    skill: raised && raised[1].level ? { id: raised[0], level: raised[1].level } : null,
+    items: j.items.filter((i) => !hasItem(j, a.progress, i) && hasItem(j, b.progress, i)).map((i) => i.id),
   };
 }
