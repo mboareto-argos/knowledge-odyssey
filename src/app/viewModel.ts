@@ -94,6 +94,8 @@ export interface ActivityRow {
   readonly kind: ActivityKind;
   readonly label: string;
   readonly prompt: string;
+  /** The place's own step for this activity: what to do, in this place's terms. */
+  readonly step: { readonly title: string; readonly task: string } | null;
   readonly xp: number;
   readonly required: boolean;
   readonly done: { readonly at: string; readonly evidence: string; readonly demo: boolean } | null;
@@ -118,6 +120,10 @@ export interface NodePanel {
   readonly stateLabel: string;
   readonly world: string;
   readonly summary: string;
+  /** What the learner can do after this place. */
+  readonly objective: string;
+  /** Planned weeks at about 1h30–2h a day. */
+  readonly weeks: number;
   readonly objectives: readonly string[];
   readonly topics: readonly string[];
   readonly prerequisites: readonly { title: string; done: boolean }[];
@@ -125,6 +131,9 @@ export interface NodePanel {
   readonly xpEarned: number;
   readonly activities: readonly ActivityRow[];
   readonly completion: string;
+  /** What mastery of this place looks like. */
+  readonly mastery: string;
+  readonly resources: readonly { readonly title: string; readonly url?: string }[];
   readonly bossName: string | null;
   readonly attempts: readonly AttemptRow[];
   /** What the main button does. */
@@ -155,7 +164,8 @@ export function nodePanel(j: Journey, l: Ledger, id: string): NodePanel {
   const r = l.records[id];
   const row = (kind: ActivityKind, required: boolean): ActivityRow => {
     const a = r?.activities[kind];
-    return { kind, label: ACTIVITY_LABEL[kind], prompt: ACTIVITY_PROMPT[kind], xp: ACTIVITY_XP[kind], required, done: a ? { at: a.at, evidence: a.evidence, demo: a.demo } : null };
+    const st = n.steps.find((x) => x.activity === kind);
+    return { kind, label: ACTIVITY_LABEL[kind], prompt: ACTIVITY_PROMPT[kind], step: st ? { title: st.title, task: st.task } : null, xp: ACTIVITY_XP[kind], required, done: a ? { at: a.at, evidence: a.evidence, demo: a.demo } : null };
   };
   const boss = n.kind === 'boss';
   const action: NodePanel['action'] =
@@ -181,6 +191,8 @@ export function nodePanel(j: Journey, l: Ledger, id: string): NodePanel {
     stateLabel: STATE_LABEL[state],
     world: `World ${pad(w.n)} — ${w.name}`,
     summary: n.summary,
+    objective: n.objective,
+    weeks: n.weeks,
     objectives: n.objectives,
     topics: n.topics,
     prerequisites: n.requires.map((q) => ({ title: nodeById(j, q).title, done: !missing.has(q) })),
@@ -188,6 +200,8 @@ export function nodePanel(j: Journey, l: Ledger, id: string): NodePanel {
     xpEarned: r?.xp ?? 0,
     activities: [...n.activities.required.map((k) => row(k, true)), ...n.activities.mastery.map((k) => row(k, false))],
     completion: n.completion,
+    mastery: n.mastery,
+    resources: n.resources,
     bossName: boss ? w.boss.name : null,
     attempts: attemptRows(n, r),
     action,
@@ -268,6 +282,8 @@ export interface SkillView {
   readonly name: string;
   readonly summary: string;
   readonly group: string;
+  /** What Bronze, Silver and Gold mean for this skill. */
+  readonly levels: Readonly<Record<SkillLevel, string>>;
   readonly level: SkillLevel | null;
   /** The level to record next, or null at Gold. */
   readonly next: SkillLevel | null;
@@ -305,6 +321,7 @@ export function skillTree(j: Journey, ledger: Ledger): SkillTreeView {
       name: s.name,
       summary: s.summary,
       group: s.group,
+      levels: s.levels,
       level,
       next,
       gate: next ? skillGate(j, ledger.progress, levels, id) : null,

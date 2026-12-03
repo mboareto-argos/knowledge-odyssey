@@ -14,7 +14,7 @@ import type { Journal, JournalEvent } from '../domain/journal';
  * app would refuse. The same format is used for local saves and JSON exports.
  */
 export const APP_ID = 'knowledge-odyssey';
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export const KEYS = {
   save: `${APP_ID}:save`,
@@ -77,9 +77,29 @@ export type Migration = (old: Record<string, unknown>) => Record<string, unknown
  * - 1 → 2: skill mastery events (`skillAssessment`) were added. A version-1
  *   journal has none, so it carries over unchanged; the bump makes an older
  *   app refuse a newer save as "newer" instead of calling it damaged.
+ * - 2 → 3: the real curriculum gave every boss a fifth rubric criterion,
+ *   "analyse" (critical analysis). Older boss attempts were judged without
+ *   it, so the migration carries the "justify" score and note over to it: a
+ *   boss defeated before stays defeated, and nothing is claimed that the
+ *   learner did not already show. Node, activity, skill and item ids did not
+ *   change, so everything else carries over unchanged.
  */
 export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   1: (v1) => v1,
+  2: (v2) => {
+    const journal = v2.journal as { events?: unknown } | undefined;
+    if (!journal || !Array.isArray(journal.events)) return v2;
+    const events = journal.events.map((e: unknown) => {
+      const ev = e as { type?: unknown; scores?: Record<string, unknown>; notes?: Record<string, unknown> };
+      if (ev?.type !== 'bossAttempt' || !ev.scores || 'analyse' in ev.scores || !('justify' in ev.scores)) return e;
+      return {
+        ...ev,
+        scores: { ...ev.scores, analyse: ev.scores.justify },
+        notes: ev.notes && 'justify' in ev.notes && !('analyse' in ev.notes) ? { ...ev.notes, analyse: ev.notes.justify } : ev.notes,
+      };
+    });
+    return { ...v2, journal: { ...journal, events } };
+  },
 };
 
 export function serialize(data: SaveData, now: Date): string {

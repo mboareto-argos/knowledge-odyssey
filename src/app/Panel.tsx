@@ -72,6 +72,9 @@ function Node({ p }: { p: NodePanel }) {
       {p.bossName && p.bossName !== p.title && <p className="boss">{p.bossName}</p>}
       <p className="world">{p.world}</p>
       <p>{p.summary}</p>
+      <p className="objective">
+        <b>Objective:</b> {p.objective} <span className="muted small">· about {p.weeks} {p.weeks === 1 ? 'week' : 'weeks'}</span>
+      </p>
 
       {p.action.kind !== 'none' && (
         <button type="button" className="primary" disabled={!p.action.enabled} onClick={act}>
@@ -128,7 +131,7 @@ function Node({ p }: { p: NodePanel }) {
       )}
 
       <h3>
-        {p.nodeKind === 'boss' ? 'Reward' : 'Activities and evidence'} · {p.xpEarned}/{p.xp} XP
+        {p.nodeKind === 'boss' ? 'Reward' : 'Steps and evidence'} · {p.xpEarned}/{p.xp} XP
       </h3>
       {p.nodeKind === 'boss' ? (
         <p>+{p.xp} XP when every criterion of the assessment meets the bar. XP alone never defeats a boss.</p>
@@ -143,6 +146,28 @@ function Node({ p }: { p: NodePanel }) {
 
       <h3>Completion criterion</h3>
       <p>{p.completion}</p>
+
+      <h3>Mastery criterion</h3>
+      <p>{p.mastery}</p>
+
+      {p.resources.length > 0 && (
+        <>
+          <h3>Resources</h3>
+          <ul className="resources">
+            {p.resources.map((r) => (
+              <li key={r.title}>
+                {r.url ? (
+                  <a href={r.url} target="_blank" rel="noreferrer noopener">
+                    {r.title}
+                  </a>
+                ) : (
+                  r.title
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       <h3>Attempt history</h3>
       {p.attempts.length ? (
@@ -174,10 +199,16 @@ function Activity(props: { node: string; a: ActivityRow; locked: boolean; open: 
     <li className={`activity ${a.done ? 'done' : ''}`}>
       <div className="activity-head">
         <span>
-          {a.label} <em className="req">{a.required ? 'required' : 'mastery'}</em>
+          {a.step ? a.step.title : a.label} <em className="req">{a.required ? 'required' : 'mastery'}</em>
         </span>
         <b>+{a.xp}</b>
       </div>
+      {a.step && !a.done && (
+        <p className="step-task">
+          <span className="muted small">{a.label} — </span>
+          {a.step.task}
+        </p>
+      )}
       {a.done ? (
         <p className="evidence">
           <time dateTime={a.done.at}>{formatDay(a.done.at)}</time> — {a.done.evidence}

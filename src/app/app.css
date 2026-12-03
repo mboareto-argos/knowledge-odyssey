@@ -186,6 +186,10 @@ button { font: inherit; color: inherit; }
 .activity.done .activity-head b { color: var(--moss); }
 .req { font-style: normal; font-family: var(--mono); font-size: 9px; text-transform: uppercase; color: #8d88a0; margin-left: 4px; }
 .evidence { font-size: 12px; color: #b9b4c4; margin: 4px 0 0 !important; overflow-wrap: anywhere; }
+.step-task { font-size: 13px; margin: 4px 0 2px !important; line-height: 1.45; }
+.objective { margin-top: 6px; }
+.resources a { color: #f0c674; }
+.level-goal { font-size: 13px; margin: 2px 0 6px; }
 .evidence time, .history time { font-family: var(--mono); font-size: 10px; color: #8d88a0; }
 .evidence-form { display: grid; gap: 6px; margin-top: 6px; }
 .evidence-form label { font-size: 12px; color: var(--bone); }

@@ -19,6 +19,7 @@ foundations, deep learning, LLMs, agents, production and research.
 | Post-MVP: Menu redesign | ✅ Pixel frame and tabs, paper doll with a detailed portrait and slot pickers, uniform inventory slots, skill tree drawn as a dependency graph — `docs/adr/0010-player-menu-redesign.md` |
 | Post-MVP: Free roam and focus | ✅ The explorer walks to any open place you pick; the camera zooms in on the selected place and the panel opens on the side away from it — `docs/adr/0011-free-roam-and-place-focus.md` |
 | Post-MVP: Map HUD | ✅ The panel of an open place waits for the explorer to arrive; map-only view (H) hides the top bar and shows a HUD on the map with a status plate and an item hotbar (1–9) — `docs/adr/0012-map-only-view-and-hud.md` |
+| Real learning content | ✅ A 12-month AI curriculum in the 42 places, each with an objective, steps with concrete tasks, completion and mastery criteria and resources; 31 skills in 7 groups with Bronze/Silver/Gold levels; an English track; six integrator projects; five-criterion bosses; save format 3 — `docs/CONTENT_PLAN.md`, `docs/adr/0013-real-learning-content.md` |
 
 ## Commands
 
@@ -50,10 +51,14 @@ it without opening the menu. The choice is kept in this browser (ADR 0012).
 
 ## Playing
 
-Select a place and **Start mission**, then **Record evidence** for each activity: a short written account of what you
+The journey is a 12-month AI curriculum (about 51 weeks at 1h30–2h a day). Each place shows its objective, its steps
+(one concrete task per activity), its completion and mastery criteria and up to three resources. Every world ends in a
+project and a boss, and English is practised in every place. See `docs/CONTENT_PLAN.md` and ADR 0013.
+
+Select a place and **Start mission**, then **Record evidence** for each step: a short written account of what you
 did (at least 30 characters). XP is paid once per activity; required activities complete the place, mastery activities
 master it. A boss opens when its required places are done; in the boss fight, rate each criterion and give evidence —
-every criterion must meet the bar. All XP numbers, levels and titles live in `src/content/balance.ts`.
+every one of the five criteria (explain, solve, implement, analyse, justify) must meet the bar. All XP numbers, levels and titles live in `src/content/balance.ts`.
 
 In development a **DEMO** bar switches between the real fresh start and a mid-journey demo, and can record placeholder
 evidence for the current place. Demo events are tagged and the HUD labels their XP "demo data"; the bar is not in
@@ -87,11 +92,11 @@ lights up when the trail arrives. This happens on its own when you earn the item
 ## Skill tree
 
 The **Skills** tab of the player menu shows the skill tree as a graph, laid out from each skill's prerequisites. It
-has four groups and 22 skills. Each node has its group's glyph and a ring in its medal's colour. A connector lights up
+has seven groups and 31 skills, including a Professional English track. Each node has its group's glyph and a ring in its medal's colour. A connector lights up
 once the skill below has Bronze. Drag or scroll to pan, and use the arrow keys to move between skills (ADR 0010). A skill opens once
 you start a mission that teaches it and the skills it builds on have Bronze. Then record each level with written evidence:
 **Bronze** — explain the basics; **Silver** — solve problems and implement a solution; **Gold** — teach it, compare
-approaches and defend a decision. Mastery is never granted by completing places and earns no XP. Skills are data in
+approaches and defend a decision. Each skill says what each level means for it. Mastery is never granted by completing places and earns no XP. Skills are data in
 `src/content/skills.ts` — see ADR 0007.
 
 ## Saving

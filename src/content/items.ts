@@ -1,8 +1,9 @@
 import type { SkillLevel } from './skills';
 
 /**
- * Items the explorer carries. DEMO CONTENT, like the quests: names and texts
- * are placeholders to tune with the real plan.
+ * Items the explorer carries. Each piece of gear stands for a real capability
+ * (a skill at Silver) and opens the one optional deep dive of a world that
+ * builds on it (ADR 0013).
  *
  * Two kinds, and every one has a purpose:
  * - Relics: one per boss. A relic is the key that opens the next world (the
@@ -69,8 +70,8 @@ export const ITEMS: ItemData[] = [
     name: 'Vector Lens',
     kind: 'gear',
     slot: 'tool',
-    summary: 'A brass lens that shows the direction and length of things.',
-    purpose: 'Reads the vector runes on the standing stones, opening the path to them.',
+    summary: 'A brass lens that shows the direction and length of things — earned by working with vectors and matrices for real.',
+    purpose: 'Reads the vector runes on the standing stones: clustering is the geometry of distances between vectors.',
     source: { type: 'mastery', skill: 'linear-algebra', level: 'silver' },
     opens: ['w1-stones'],
     look: 'vector-lens',
@@ -80,8 +81,8 @@ export const ITEMS: ItemData[] = [
     name: 'Gradient Gauntlets',
     kind: 'gear',
     slot: 'hands',
-    summary: 'Heavy gloves that find the easiest way to push.',
-    purpose: 'Strong enough to lift the stone lid of the old well.',
+    summary: 'Heavy gloves that always find the steepest way down — earned by training networks with backpropagation.',
+    purpose: 'Strong enough to lift the lid of the deep well: pretraining is optimisation at enormous scale.',
     source: { type: 'mastery', skill: 'backpropagation', level: 'silver' },
     opens: ['w2-well'],
     look: 'gradient-gauntlets',
@@ -91,10 +92,10 @@ export const ITEMS: ItemData[] = [
     name: 'Prompt Climbers',
     kind: 'gear',
     slot: 'feet',
-    summary: 'Studded boots that hold on when the instructions get steep.',
-    purpose: 'Grip the sea cliffs up to the roost.',
+    summary: 'Studded boots that hold on when the instructions get steep — earned by mastering prompts and tool calls.',
+    purpose: 'Climb the archive’s highest shelves: fine-tuning is worth it only once prompting has been pushed to its limit.',
     source: { type: 'mastery', skill: 'prompting', level: 'silver' },
-    opens: ['w4-roost'],
+    opens: ['w3-archive'],
     look: 'climbing-boots',
   },
   {
@@ -102,8 +103,8 @@ export const ITEMS: ItemData[] = [
     name: 'Tide Suit',
     kind: 'gear',
     slot: 'body',
-    summary: 'A sealed diving suit with a brass air tank.',
-    purpose: 'Breathe underwater and reach the sunken shrine.',
+    summary: 'A sealed diving suit with a brass air tank — earned by building agents that plan, remember and recover.',
+    purpose: 'Reach the sunken shrine where agents run alone: autonomy comes only after the agent loop is mastered.',
     source: { type: 'mastery', skill: 'agents', level: 'silver' },
     opens: ['w4-shrine'],
     look: 'tide-suit',
@@ -113,8 +114,8 @@ export const ITEMS: ItemData[] = [
     name: 'Thermal Coat',
     kind: 'gear',
     slot: 'body',
-    summary: 'A padded coat lined to keep out the foundry’s heat.',
-    purpose: 'Walk past the hot server racks into the cost and latency booth.',
+    summary: 'A padded coat lined against the foundry’s heat — earned by building evaluations that catch regressions.',
+    purpose: 'Walk past the hot server racks into the routing booth: switching models safely needs evaluations you trust.',
     source: { type: 'mastery', skill: 'evaluation', level: 'silver' },
     opens: ['w5-booth'],
     look: 'thermal-coat',
@@ -124,8 +125,8 @@ export const ITEMS: ItemData[] = [
     name: 'Star Visor',
     kind: 'gear',
     slot: 'head',
-    summary: 'A visor that turns faint light into sharp detail.',
-    purpose: 'See the hidden steps up to the monolith in the dark between islands.',
+    summary: 'A visor that turns faint light into sharp detail — earned by reading research papers critically.',
+    purpose: 'See the hidden steps up to the monolith: following the research frontier needs papers you can read.',
     source: { type: 'mastery', skill: 'papers', level: 'silver' },
     opens: ['w6-monolith'],
     look: 'star-visor',

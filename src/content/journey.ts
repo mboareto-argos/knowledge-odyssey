@@ -4,24 +4,51 @@ import { ITEMS } from './items';
 import { SKILL_GROUPS, SKILLS } from './skills';
 
 /**
- * The journey: six worlds, seven places each. DEMO CONTENT — the quest texts
- * are placeholders built from the curriculum topics, to be replaced by the real
- * plan. They claim nothing about what has been studied: progress lives
- * elsewhere and starts empty.
+ * The journey: a 12-month plan in six worlds of seven places, for an
+ * experienced software engineer (C#/.NET, distributed systems, SQL, cloud)
+ * becoming an AI engineer, at about 1.5–2 hours a day. English is a track
+ * across every place, not a world of its own. See docs/CONTENT_PLAN.md and
+ * ADR 0013.
  *
- * Inside a world: checkpoint → first main → second main → boss. The side quest
- * and the discovery open after the first main; the challenge after the second;
- * the boss needs both mains and the challenge. Each world's checkpoint needs
- * the previous world's boss.
+ * This file is content only: it claims nothing about what has been studied.
+ * Progress lives in the journal and starts empty.
+ *
+ * Inside a world: checkpoint → first main → second main. The side quest and
+ * the discovery open after the first main, the challenge after the second;
+ * the boss needs both mains and the challenge. A world can add prerequisites
+ * (`extra`) where a side or discovery holds essential content. Each world's
+ * checkpoint needs the previous world's boss. The one place per world that
+ * gear opens (items.ts) holds an optional deep dive, never essential content.
  */
+
+/** Required activities complete a place; mastery activities prove mastery (unchanged per kind, so saves stay valid). */
+const ACTIVITIES: Record<NodeKind, { required: ActivityKind[]; mastery: ActivityKind[] }> = {
+  checkpoint: { required: ['activeReview'], mastery: ['explainWithoutNotes', 'englishPractice'] },
+  main: { required: ['guidedExercise', 'independentExercise'], mastery: ['explainWithoutNotes', 'englishPractice'] },
+  side: { required: ['guidedExercise'], mastery: ['activeReview', 'englishPractice'] },
+  discovery: { required: ['activeReview'], mastery: ['explainWithoutNotes', 'englishPractice'] },
+  challenge: { required: ['practicalChallenge'], mastery: ['englishPresentation'] },
+  boss: { required: ['bossPassed'], mastery: [] },
+};
+
+/** A step: its title and the specific task (what to do, what to hand in). */
+type Step = readonly [title: string, task: string];
+type Steps = Partial<Record<ActivityKind, Step>>;
+type Resource = { title: string; url?: string };
 
 interface Stop {
   place: string;
   title: string;
+  /** Narrative description of the place, in the world's terms. */
   summary: string;
+  objective: string;
+  weeks: number;
   topics: string[];
   objectives: string[];
-  completion?: string;
+  steps: Steps;
+  completion: string;
+  mastery: string;
+  resources: Resource[];
 }
 
 interface WorldPlan {
@@ -36,160 +63,909 @@ interface WorldPlan {
   discovery: Stop;
   bossStop: Stop;
   rubric: Rubric;
+  /** Extra prerequisites for places holding essential content (node id → node ids). */
+  extra?: Record<string, string[]>;
 }
-
-/** Required activities complete a place; mastery activities prove mastery. */
-const ACTIVITIES: Record<NodeKind, { required: ActivityKind[]; mastery: ActivityKind[] }> = {
-  checkpoint: { required: ['activeReview'], mastery: ['explainWithoutNotes'] },
-  main: { required: ['guidedExercise', 'independentExercise'], mastery: ['explainWithoutNotes'] },
-  side: { required: ['guidedExercise'], mastery: ['activeReview'] },
-  discovery: { required: ['activeReview'], mastery: ['explainWithoutNotes'] },
-  challenge: { required: ['practicalChallenge'], mastery: ['englishPresentation'] },
-  boss: { required: ['bossPassed'], mastery: [] },
-};
 
 type Rubric = NonNullable<QuestNode['rubric']>;
 
-/** The four things every boss checks (from the brief), worded per world. */
-function rubric(explain: string, solve: string, implement: string, justify: string): Rubric {
+/** The five things every boss checks, worded per world. */
+function rubric(explain: string, solve: string, implement: string, analyse: string, justify: string): Rubric {
   return [
     { id: 'explain', label: 'Explain the concepts', description: explain },
-    { id: 'solve', label: 'Solve exercises', description: solve },
+    { id: 'solve', label: 'Solve problems', description: solve },
     { id: 'implement', label: 'Implement a solution', description: implement },
+    { id: 'analyse', label: 'Analyse critically', description: analyse },
     { id: 'justify', label: 'Justify technical decisions', description: justify },
   ];
 }
 
-const COMPLETION: Record<NodeKind, string> = {
-  checkpoint: 'Review the previous stage and explain its key ideas without notes.',
-  main: 'Solve the exercises on your own and explain the concepts without notes.',
-  side: 'Finish the guided exercises and one active review session.',
-  discovery: 'Write a short note on what you found and why it matters.',
-  challenge: 'Build the practical project and present it in English.',
-  boss: 'Pass the boss rubric: explain, solve, implement and justify.',
-};
+const R = {
+  la3b1b: { title: '3Blue1Brown — Essence of Linear Algebra', url: 'https://www.3blue1brown.com/topics/linear-algebra' },
+  calc3b1b: { title: '3Blue1Brown — Essence of Calculus', url: 'https://www.3blue1brown.com/topics/calculus' },
+  nn3b1b: { title: '3Blue1Brown — Neural Networks', url: 'https://www.3blue1brown.com/topics/neural-networks' },
+  mml: { title: 'Mathematics for Machine Learning (Deisenroth, Faisal, Ong)', url: 'https://mml-book.github.io/' },
+  cs229: { title: 'Stanford CS229 — Machine Learning', url: 'https://cs229.stanford.edu/' },
+  d2l: { title: 'Dive into Deep Learning', url: 'https://d2l.ai/' },
+  micrograd: { title: 'Karpathy — micrograd', url: 'https://github.com/karpathy/micrograd' },
+  minbpe: { title: 'Karpathy — minbpe', url: 'https://github.com/karpathy/minbpe' },
+  nanogpt: { title: 'Karpathy — nanoGPT', url: 'https://github.com/karpathy/nanoGPT' },
+  illustrated: { title: 'The Illustrated Transformer (Jay Alammar)', url: 'https://jalammar.github.io/illustrated-transformer/' },
+  attention: { title: 'Attention Is All You Need (Vaswani et al., 2017)', url: 'https://arxiv.org/abs/1706.03762' },
+  hfLlm: { title: 'Hugging Face — LLM Course', url: 'https://huggingface.co/learn/llm-course' },
+  hfAgents: { title: 'Hugging Face — Agents Course', url: 'https://huggingface.co/learn/agents-course' },
+  effectiveAgents: { title: 'Anthropic — Building effective agents', url: 'https://www.anthropic.com/engineering/building-effective-agents' },
+  mcp: { title: 'Model Context Protocol — specification and docs', url: 'https://modelcontextprotocol.io' },
+  lostMiddle: { title: 'Lost in the Middle (Liu et al., 2023)', url: 'https://arxiv.org/abs/2307.03172' },
+  rag: { title: 'Retrieval-Augmented Generation (Lewis et al., 2020)', url: 'https://arxiv.org/abs/2005.11401' },
+  pgvector: { title: 'pgvector', url: 'https://github.com/pgvector/pgvector' },
+  lora: { title: 'LoRA (Hu et al., 2021)', url: 'https://arxiv.org/abs/2106.09685' },
+  peft: { title: 'Hugging Face PEFT docs', url: 'https://huggingface.co/docs/peft' },
+  llamacpp: { title: 'llama.cpp', url: 'https://github.com/ggml-org/llama.cpp' },
+  ollama: { title: 'Ollama', url: 'https://ollama.com' },
+  react: { title: 'ReAct (Yao et al., 2022)', url: 'https://arxiv.org/abs/2210.03629' },
+  owasp: { title: 'OWASP Top 10 for LLM Applications', url: 'https://genai.owasp.org/llm-top-10/' },
+  otel: { title: 'OpenTelemetry — GenAI semantic conventions', url: 'https://opentelemetry.io/docs/specs/semconv/gen-ai/' },
+  judge: { title: 'Judging LLM-as-a-Judge (Zheng et al., 2023)', url: 'https://arxiv.org/abs/2306.05685' },
+  sre: { title: 'Google SRE Book', url: 'https://sre.google/sre-book/table-of-contents/' },
+  keshav: { title: 'How to Read a Paper (S. Keshav)', url: 'https://web.stanford.edu/class/ee384m/Handouts/HowtoReadPaper.pdf' },
+  qlora: { title: 'QLoRA (Dettmers et al., 2023)', url: 'https://arxiv.org/abs/2305.14314' },
+  vllm: { title: 'vLLM documentation', url: 'https://docs.vllm.ai' },
+  clip: { title: 'CLIP (Radford et al., 2021)', url: 'https://arxiv.org/abs/2103.00020' },
+  llava: { title: 'Visual Instruction Tuning — LLaVA (Liu et al., 2023)', url: 'https://arxiv.org/abs/2304.08485' },
+  mamba: { title: 'Mamba (Gu and Dao, 2023)', url: 'https://arxiv.org/abs/2312.00752' },
+  moe: { title: 'Switch Transformers (Fedus et al., 2021)', url: 'https://arxiv.org/abs/2101.03961' },
+  gpt2: { title: 'Language Models are Unsupervised Multitask Learners (GPT-2)', url: 'https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf' },
+  arxiv: { title: 'arXiv — cs.CL, cs.LG, cs.AI', url: 'https://arxiv.org' },
+} satisfies Record<string, Resource>;
+
+const BOSS_COMPLETION = 'Pass every criterion of the boss rubric at “Meets the bar”: explain, solve, implement, analyse and justify. XP alone never defeats a boss.';
+const BOSS_MASTERY = 'Every criterion at “Strong — could teach it”. Fight again as often as you like to raise it.';
 
 const PLANS: WorldPlan[] = [
+  // ───────────────────────────── World 01 ─────────────────────────────
   {
     id: 'w1',
     name: 'The Foundations',
     theme: 'Fields, hills, a great library and an observatory.',
     boss: 'The Mathematical Guardian',
-    checkpoint: { place: 'w1-camp', title: 'Trailhead: Setting Out', summary: 'Map the journey ahead and set up your study routine and tools.', topics: ['Study plan', 'Python and notebooks'], objectives: ['Set up a notebook environment', 'Describe the six worlds in your own words'] },
+    extra: { 'w1-yard': ['w1-cottage'] },
+    checkpoint: {
+      place: 'w1-camp',
+      title: 'The Learning Problem',
+      summary: 'At the trailhead camp, the map of the whole journey is unrolled: what it means for a machine to learn from data.',
+      objective: 'Describe the learning loop — data, model, loss, optimiser — and tell supervised from unsupervised problems.',
+      weeks: 0.5,
+      topics: ['Supervised Learning', 'Unsupervised Learning'],
+      objectives: ['Frame five real problems from your work as supervised or unsupervised, with inputs and targets', 'Set up a Python, NumPy and Jupyter environment for the journey'],
+      steps: {
+        activeReview: ['Frame the problems', 'Set up the notebook environment. Then write, without looking anything up, the learning loop (data → model → loss → optimiser) and frame five problems from your own work: for each, say supervised or unsupervised, the inputs, the target (if any) and how you would know the model is good.'],
+        explainWithoutNotes: ['Explain the loop', 'Explain in your own words, without notes, what “a model learns” means and why a loss function is needed. Record the explanation as you gave it.'],
+        englishPractice: ['Start your glossary', 'Start a personal English glossary of ML terms (at least 20: feature, label, loss, gradient, overfitting…), each with a one-line definition written in English and an example sentence.'],
+      },
+      completion: 'The environment works and the five problems are framed with inputs, targets and a success measure.',
+      mastery: 'You can explain the learning loop without notes and the glossary is started in English.',
+      resources: [R.cs229, R.mml],
+    },
     main: [
-      { place: 'w1-library', title: 'Vectors and Matrices', summary: 'Linear algebra as the language of models: vectors, matrices and the operations between them.', topics: ['Linear algebra', 'Vectors and matrices', 'Matrix multiplication'], objectives: ['Compute dot products and matrix products by hand', 'Explain a matrix as a transformation'] },
-      { place: 'w1-observatory', title: 'Derivatives and Gradients', summary: 'How functions change, and how gradients point the way downhill.', topics: ['Derivatives', 'Gradients', 'Gradient descent'], objectives: ['Differentiate common functions', 'Run gradient descent on a small function by hand'] },
+      {
+        place: 'w1-library',
+        title: 'Vectors and Matrices',
+        summary: 'The great library keeps the language every model is written in: vectors, matrices and the operations between them.',
+        objective: 'Compute and interpret vector and matrix operations, and see a matrix as a transformation of space.',
+        weeks: 1.5,
+        topics: ['Linear Algebra', 'Vectors and Matrices', 'Matrix Operations'],
+        objectives: ['Compute dot products, matrix products, transposes and inverses by hand', 'Interpret a matrix as a linear transformation and the determinant as a change of area'],
+        steps: {
+          guidedExercise: ['Work through the operations', 'Watch Essence of Linear Algebra chapters 1–9 and solve the matching exercises in MML chapter 2: dot products, matrix–vector and matrix–matrix products, transpose, inverse and determinant of 2×2 and 3×3 matrices, by hand. Hand in the solved set.'],
+          independentExercise: ['Build it yourself', 'Without NumPy, implement vector add, dot product, matrix multiply and transpose in plain Python; check them against NumPy on random inputs. Then show, with a plotted 2D grid, what three matrices of your choice do to space (rotation, shear, projection).'],
+          explainWithoutNotes: ['Explain a matrix', 'Explain without notes why matrix multiplication is the composition of two transformations, and why the dot product measures how much two vectors point the same way.'],
+          englishPractice: ['Read and summarise', 'Read MML section 2.7 (linear mappings) in English and write a 150-word summary in English using the new terms in your glossary.'],
+        },
+        completion: 'The exercise set and your own implementations are done and checked against NumPy.',
+        mastery: 'You explain matrices as transformations without notes, and the English summary is written.',
+        resources: [R.la3b1b, R.mml],
+      },
+      {
+        place: 'w1-observatory',
+        title: 'Gradients and Descent',
+        summary: 'From the observatory, every slope of the landscape can be measured — and followed downhill to the lowest point.',
+        objective: 'Differentiate the losses models use and minimise them with gradient descent, choosing the learning rate on purpose.',
+        weeks: 1.5,
+        topics: ['Derivatives and Gradients', 'Loss Functions', 'Gradient Descent'],
+        objectives: ['Derive the gradients of mean squared error and cross-entropy', 'Implement gradient descent and explain the effect of the learning rate'],
+        steps: {
+          guidedExercise: ['Derive the gradients', 'Work through Essence of Calculus (chapters 1–4) and MML chapter 5 exercises on partial derivatives, the chain rule and gradients. Derive by hand the gradient of MSE for a linear model and of binary cross-entropy for a logistic model.'],
+          independentExercise: ['Descend a loss', 'Implement batch gradient descent for a two-parameter function and for MSE on a small dataset. Plot the loss per step for three learning rates (too small, good, too large) and explain each curve.'],
+          explainWithoutNotes: ['Explain the descent', 'Explain without notes what a gradient is, why we step against it, and why the choice of loss changes what the model learns.'],
+          englishPractice: ['Think aloud in English', 'Record a 2-minute unscripted explanation in English of gradient descent, as if to a colleague. Listen back and note three words or phrases you hesitated on.'],
+        },
+        completion: 'Both gradients are derived and your gradient descent converges with a learning rate you chose and justified.',
+        mastery: 'You explain gradients and losses without notes, and the English recording is made.',
+        resources: [R.calc3b1b, R.mml],
+      },
     ],
-    side: { place: 'w1-cottage', title: 'Probability and Statistics', summary: 'Distributions, expectation and variance: reasoning under uncertainty.', topics: ['Probability', 'Statistics'], objectives: ['Compute expectation and variance', 'Explain Bayes’ rule with an example'] },
-    challenge: { place: 'w1-yard', title: 'Regression from Scratch', summary: 'Fit linear and logistic regression with your own gradient descent.', topics: ['Regression', 'Classification', 'Gradient descent'], objectives: ['Implement linear regression without a library', 'Compare train and test error'] },
-    discovery: { place: 'w1-stones', title: 'Overfitting and Generalisation', summary: 'Why a model that remembers everything learns nothing new.', topics: ['Overfitting', 'Generalisation', 'Regularisation'], objectives: ['Show overfitting on a toy dataset', 'Explain the bias–variance trade-off'] },
-    bossStop: { place: 'w1-guardian', title: 'The Mathematical Guardian', summary: 'Final assessment of the foundations of machine learning.', topics: ['Linear algebra', 'Calculus', 'Probability', 'ML fundamentals'], objectives: ['Explain the concepts without notes', 'Solve the exercise set', 'Implement a model end to end', 'Justify your choices'] },
+    side: {
+      place: 'w1-cottage',
+      title: 'Probability and Statistics',
+      summary: 'In the quiet cottage, an old scholar weighs the world in chances: distributions, expectation and evidence.',
+      objective: 'Reason with distributions, expectation, variance and Bayes’ rule, and see where common losses come from.',
+      weeks: 1,
+      topics: ['Probability', 'Statistics'],
+      objectives: ['Compute expectation, variance and conditional probabilities', 'Show that minimising cross-entropy is maximum likelihood'],
+      steps: {
+        guidedExercise: ['Solve under uncertainty', 'Solve the MML chapter 6 exercises (or the CS229 probability review) on random variables, expectation, variance, Gaussian and Bernoulli distributions and Bayes’ rule. Then derive, step by step, that maximising the Bernoulli likelihood is the same as minimising binary cross-entropy.'],
+        activeReview: ['Recall it cold', 'A week later, without notes: write down Bayes’ rule, the mean and variance of a Gaussian and the MLE–cross-entropy link, then check and note what you got wrong.'],
+        englishPractice: ['Listen and note', 'Watch one CS229 lecture on probability or generalised linear models in English, without subtitles if you can, and write a list of the terms that were new or unclear, with definitions.'],
+      },
+      completion: 'The exercise set is solved and the MLE–cross-entropy derivation is written out.',
+      mastery: 'You recall the key results a week later and finished the listening task.',
+      resources: [R.mml, R.cs229],
+    },
+    challenge: {
+      place: 'w1-yard',
+      title: 'Models from Scratch',
+      summary: 'In the training yard, everything learned so far is put to work: models built by hand and tested honestly.',
+      objective: 'Build regression and classification models from scratch and prove, with proper evaluation, how well they generalise.',
+      weeks: 2,
+      topics: ['Regression', 'Classification', 'Overfitting and Underfitting', 'Generalization', 'Model Evaluation'],
+      objectives: ['Implement linear and logistic regression with your own gradient descent', 'Show under- and overfitting and choose a model by validation, not by training error'],
+      steps: {
+        practicalChallenge: ['Project 1 — ML from scratch', 'Using only NumPy: (1) linear regression on a real dataset, with a train/validation/test split, MSE and R²; (2) logistic regression for a binary task, with accuracy, precision, recall and a confusion matrix; (3) polynomial regression of rising degree, plotting train vs validation error to show under- and overfitting, then L2 regularisation. Hand in the repository and a short report with your model choice and why.'],
+        englishPresentation: ['Present it in English', 'Give a 5-minute presentation in English of the project: problem, models, how you evaluated them and what generalisation means in your results. Record it or present it to someone.'],
+      },
+      completion: 'The three parts run end to end and the report justifies the chosen model with validation results.',
+      mastery: 'The project is presented in English.',
+      resources: [R.cs229, R.mml],
+    },
+    discovery: {
+      place: 'w1-stones',
+      title: 'Clusters in the Stones',
+      summary: 'Behind the standing stones, runes only the Vector Lens can read reveal groups that no one labelled.',
+      objective: 'Find structure in unlabelled data with k-means, and know when clustering fails.',
+      weeks: 0.5,
+      topics: ['Unsupervised Learning', 'Clustering'],
+      objectives: ['Implement k-means from scratch', 'Choose k with the elbow method or silhouette and explain the limits of k-means'],
+      steps: {
+        activeReview: ['Cluster by hand', 'Implement k-means in NumPy, run it on a 2D dataset and on a real one, choose k with the elbow method and the silhouette score, and show one case where k-means fails (non-spherical clusters).'],
+        explainWithoutNotes: ['Explain the geometry', 'Explain without notes why k-means is about distances between vectors, and why it needs the number of clusters in advance.'],
+        englishPractice: ['Write a short post', 'Write a 300-word post in English comparing supervised and unsupervised learning, with one example of each from your own work.'],
+      },
+      completion: 'k-means works, k is chosen with a stated method, and a failure case is shown.',
+      mastery: 'You explain the geometry without notes and the English post is written.',
+      resources: [R.cs229],
+    },
+    bossStop: {
+      place: 'w1-guardian',
+      title: 'The Mathematical Guardian',
+      summary: 'The Guardian of the Foundations lets no one pass who cannot show, step by step, how a model learns.',
+      objective: 'Show that you understand how a model learns, the mathematics behind it, and how to check that it generalises.',
+      weeks: 1,
+      topics: ['Linear Algebra', 'Calculus', 'Probability', 'Model Evaluation'],
+      objectives: ['Explain how a model learns without notes', 'Solve a mathematics set without references', 'Implement and evaluate a model end to end', 'Critique a flawed evaluation', 'Defend your choices'],
+      steps: {
+        bossPassed: ['Face the Guardian', 'Prepare and run the assessment: a 20-minute oral explanation (in English) of how a model learns; a timed set of matrix, derivative and probability problems with no references; a fresh dataset to model and evaluate end to end; and a flawed evaluation to critique. Score yourself honestly against the rubric — or ask a colleague to.'],
+      },
+      completion: BOSS_COMPLETION,
+      mastery: BOSS_MASTERY,
+      resources: [R.mml, R.cs229],
+    },
     rubric: rubric(
-      'Without notes, explain vectors and matrices as transformations, what a gradient is, and why models overfit.', 'Solve a set of matrix products, derivatives and probability questions with no reference open.', 'Implement linear regression with your own gradient descent and show train versus test error.', 'Defend your choice of learning rate, features and how you checked for overfitting.'),
+      'Without notes, explain matrices as transformations, gradients and gradient descent, where losses come from (likelihood), and why models overfit.',
+      'Solve a timed set of matrix products, derivatives, gradients and probability questions (Bayes, expectation, variance) with no reference open.',
+      'On a dataset you have not seen, implement a model from scratch, evaluate it on a held-out test set and report the right metrics.',
+      'Find what is wrong in a given flawed evaluation (data leakage, test set used for tuning, wrong metric for imbalance) and explain its consequences.',
+      'Defend your choice of model, features, learning rate, regularisation and metrics, and say what would change your mind.',
+    ),
   },
+
+  // ───────────────────────────── World 02 ─────────────────────────────
   {
     id: 'w2',
     name: 'The Neural Universe',
     theme: 'A forest of neurons, shrines and living networks.',
     boss: 'The Transformer Titan',
-    checkpoint: { place: 'w2-camp', title: 'Lantern Grove: Looking Back', summary: 'Consolidate the foundations before going deep.', topics: ['Review of World 1'], objectives: ['Explain gradient descent and overfitting without notes'] },
+    extra: { 'w2-trial': ['w2-hut'] },
+    checkpoint: {
+      place: 'w2-camp',
+      title: 'From Lines to Neurons',
+      summary: 'In the lantern grove, the first neuron glows: a line that decides, and the problem it cannot solve alone.',
+      objective: 'Connect logistic regression to the perceptron and explain why a single neuron cannot learn XOR.',
+      weeks: 0.5,
+      topics: ['Perceptrons', 'Review of World 1'],
+      objectives: ['Implement the perceptron learning rule', 'Show and explain the XOR failure'],
+      steps: {
+        activeReview: ['Light the first neuron', 'Review World 1 without notes (gradient descent, cross-entropy, overfitting), then implement the perceptron learning rule, train it on AND and OR, and show it never converges on XOR. Write why, geometrically.'],
+        explainWithoutNotes: ['Explain the limit', 'Explain without notes how a perceptron relates to logistic regression and why stacking neurons with a non-linearity solves XOR.'],
+        englishPractice: ['Review in English', 'Record a 3-minute review of World 1 in English, without notes, as an introduction for someone joining you now.'],
+      },
+      completion: 'The perceptron learns AND and OR, and the XOR failure is shown and explained.',
+      mastery: 'You explain the limit without notes and the English review is recorded.',
+      resources: [R.nn3b1b, R.d2l],
+    },
     main: [
-      { place: 'w2-shrine', title: 'Perceptrons and Activations', summary: 'From a single neuron to layers, and the non-linearities that make them work.', topics: ['Neural networks', 'Perceptrons', 'Activation functions'], objectives: ['Build a perceptron by hand', 'Compare ReLU, sigmoid and tanh'] },
-      { place: 'w2-tree', title: 'Backpropagation', summary: 'How errors flow backwards and weights learn.', topics: ['Backpropagation', 'Deep learning'], objectives: ['Derive backprop for a two-layer network', 'Train a small MLP from scratch'] },
+      {
+        place: 'w2-shrine',
+        title: 'Layers and Activations',
+        summary: 'In the neural shrine, neurons stand in layers, and each layer bends the space a little more.',
+        objective: 'Build the forward pass of a multilayer network and reason about activation functions.',
+        weeks: 1.5,
+        topics: ['Neural Networks', 'Activation Functions', 'Forward Propagation'],
+        objectives: ['Implement a vectorised forward pass for an MLP', 'Compare ReLU, sigmoid, tanh and GELU, including saturation and dead units'],
+        steps: {
+          guidedExercise: ['Follow the signal', 'Work through D2L chapter 5 (multilayer perceptrons): write the forward pass of a 2-layer MLP as matrix operations, and compute by hand the output for a tiny network with given weights.'],
+          independentExercise: ['Build the forward pass', 'Implement a vectorised MLP forward pass in NumPy for any number of layers. Plot ReLU, sigmoid, tanh and GELU with their derivatives, and show with your network where sigmoid saturates.'],
+          explainWithoutNotes: ['Explain the layers', 'Explain without notes why a network without non-linearities is just a linear model, whatever its depth.'],
+          englishPractice: ['Read the chapter in English', 'Read D2L 5.1 in English and write ten new terms in your glossary with example sentences of your own.'],
+        },
+        completion: 'Your forward pass matches a hand calculation, and the activation comparison is plotted and explained.',
+        mastery: 'You explain non-linearity without notes and the glossary grew.',
+        resources: [R.d2l, R.nn3b1b],
+      },
+      {
+        place: 'w2-tree',
+        title: 'Backpropagation',
+        summary: 'Through the roots of the great tree, errors flow backwards, and every weight learns its share of the blame.',
+        objective: 'Derive and implement backpropagation, and train real networks with modern optimisers.',
+        weeks: 2,
+        topics: ['Backpropagation', 'Optimization Algorithms', 'Deep Learning'],
+        objectives: ['Build a scalar autograd engine and train a small network with it', 'Compare SGD, momentum and Adam; train an MLP in PyTorch'],
+        steps: {
+          guidedExercise: ['Derive the backward pass', 'Derive by hand the gradients of a 2-layer network with cross-entropy loss (chain rule through each layer). Follow along micrograd and rebuild it, then check your gradients against numerical differences.'],
+          independentExercise: ['Train with optimisers', 'Train an MLP on MNIST or Fashion-MNIST in PyTorch with SGD, SGD with momentum and Adam; compare the loss curves, add initialisation and batch normalisation, and report what changed.'],
+          explainWithoutNotes: ['Explain backprop', 'Explain without notes how backpropagation applies the chain rule, and why Adam adapts the step per parameter.'],
+          englishPractice: ['Explain the chain rule', 'Record a 3-minute explanation in English of backpropagation on a 2-layer network, with a drawing. No script.'],
+        },
+        completion: 'Your autograd passes a gradient check and the PyTorch comparison is reported.',
+        mastery: 'You explain backpropagation and Adam without notes, and the recording is made.',
+        resources: [R.micrograd, R.d2l, R.nn3b1b],
+      },
     ],
-    side: { place: 'w2-hut', title: 'Embeddings and Tokenisation', summary: 'Turning text into tokens and tokens into vectors.', topics: ['Tokenisation', 'Embeddings'], objectives: ['Train a tiny tokenizer', 'Explore an embedding space'] },
-    challenge: { place: 'w2-trial', title: 'Attention by Hand', summary: 'Implement scaled dot-product attention and a transformer block.', topics: ['Attention', 'Transformers'], objectives: ['Implement attention in plain code', 'Present the transformer block in English'] },
-    discovery: { place: 'w2-well', title: 'Pretraining and Fine-tuning', summary: 'What large models learn first, and how they are adapted.', topics: ['Pretraining', 'Fine-tuning'], objectives: ['Summarise how pretraining works', 'Compare full fine-tuning and adapters'] },
-    bossStop: { place: 'w2-hydra', title: 'The Transformer Titan', summary: 'Final assessment of neural networks and transformers.', topics: ['Neural networks', 'Backpropagation', 'Attention', 'Transformers'], objectives: ['Explain the transformer without notes', 'Implement a small transformer', 'Justify design choices'] },
+    side: {
+      place: 'w2-hut',
+      title: 'Tokens and Embeddings',
+      summary: 'In the word-weaver’s hut, text is cut into tokens and every token gets a place in a space of meaning.',
+      objective: 'Turn text into tokens with BPE and reason about embedding spaces.',
+      weeks: 1,
+      topics: ['Tokenization', 'Embeddings'],
+      objectives: ['Implement byte-pair encoding training and encoding', 'Measure similarity in an embedding space and explain what it captures'],
+      steps: {
+        guidedExercise: ['Build a tokenizer', 'Following minbpe, implement BPE training and encode/decode on a text corpus; compare your token counts with a production tokenizer on English, Portuguese and code. Then load pretrained embeddings and find nearest neighbours and one analogy.'],
+        activeReview: ['Recall the pipeline', 'Without notes, write the path from a string to an embedding vector, then check it and note what was missing.'],
+        englishPractice: ['Listen and summarise', 'Watch an English talk or lecture on tokenisation (for example Karpathy’s tokenizer video) and write a 200-word summary in English.'],
+      },
+      completion: 'Your BPE tokenizer round-trips text, and the embedding experiments are reported.',
+      mastery: 'You recall the pipeline without notes and the summary is written.',
+      resources: [R.minbpe, R.hfLlm],
+    },
+    challenge: {
+      place: 'w2-trial',
+      title: 'Attention, Built by Hand',
+      summary: 'In the trial arena, the explorer must build the mechanism that rules this world: attention.',
+      objective: 'Implement self-attention and a small transformer, and explain how Query, Key and Value produce attention.',
+      weeks: 2,
+      topics: ['Attention Mechanism', 'Query, Key and Value', 'Self-Attention', 'Transformer Architecture'],
+      objectives: ['Implement scaled dot-product and multi-head self-attention with a causal mask', 'Train a character-level mini-GPT and explain each part of the block'],
+      steps: {
+        practicalChallenge: ['Project 2 — A didactic transformer', 'Implement in PyTorch, without nn.MultiheadAttention: scaled dot-product attention, multi-head self-attention with a causal mask, positional encoding, and a transformer block (attention, MLP, residuals, layer norm). Train a character-level mini-GPT on a small corpus and sample from it. Hand in the code, a loss curve, samples and an attention-map plot.'],
+        englishPresentation: ['Present the block in English', 'Give a 5-minute talk in English: “How a transformer block works”, explaining how Query, Key and Value produce the attention weights, using your own attention-map plot.'],
+      },
+      completion: 'The mini-GPT trains, samples coherent text for its size, and the attention map is shown.',
+      mastery: 'The talk is given in English.',
+      resources: [R.illustrated, R.attention, R.nanogpt],
+    },
+    discovery: {
+      place: 'w2-well',
+      title: 'The Deep Well',
+      summary: 'Only gauntlets strong enough to lift its lid reach the deep well, where models drink from oceans of text.',
+      objective: 'Explain pretraining and fine-tuning, and see the difference on a model you trained yourself.',
+      weeks: 0.5,
+      topics: ['Pretraining', 'Fine-Tuning'],
+      objectives: ['Pretrain a tiny language model, then fine-tune it on a narrow domain', 'Compare before and after on the same prompts'],
+      steps: {
+        activeReview: ['Pretrain, then adapt', 'Take your mini-GPT (or a small pretrained one): pretrain or continue training on general text, then fine-tune on a narrow domain (for example your own notes). Compare the losses and samples before and after, and write what changed.'],
+        explainWithoutNotes: ['Explain the two phases', 'Explain without notes what a model learns in pretraining, what fine-tuning changes, and what can be lost (catastrophic forgetting).'],
+        englishPractice: ['Read a paper intro', 'Read the abstract and introduction of the GPT-2 paper in English and explain its main claim in 150 words of English.'],
+      },
+      completion: 'Both phases ran and the comparison is written.',
+      mastery: 'You explain the two phases without notes and summarised the paper in English.',
+      resources: [R.gpt2, R.hfLlm],
+    },
+    bossStop: {
+      place: 'w2-hydra',
+      title: 'The Transformer Titan',
+      summary: 'Many-headed and ancient, the Titan answers only to those who can rebuild it piece by piece.',
+      objective: 'Show that you understand neural networks and the transformer architecture in depth, from the gradients up.',
+      weeks: 1,
+      topics: ['Neural Networks', 'Backpropagation', 'Attention', 'Transformers'],
+      objectives: ['Explain backpropagation and attention without notes', 'Derive gradients by hand', 'Implement a transformer block from memory', 'Critique architecture choices', 'Justify design decisions'],
+      steps: {
+        bossPassed: ['Face the Titan', 'Prepare and run the assessment: an oral explanation in English of backpropagation and attention; gradients derived by hand for a small network; a transformer block written from memory and tested; and a critique of two architecture variants (for example post- vs pre-layer-norm, learned vs sinusoidal positions). Score yourself against the rubric.'],
+      },
+      completion: BOSS_COMPLETION,
+      mastery: BOSS_MASTERY,
+      resources: [R.attention, R.d2l],
+    },
     rubric: rubric(
-      'Explain backpropagation and attention without notes.', 'Derive gradients for a small network by hand.', 'Implement a small transformer block.', 'Justify your architecture and training choices.'),
+      'Without notes, explain backpropagation, the role of activations, and how Query, Key and Value produce attention in a transformer block.',
+      'Derive by hand the gradients of a small network and the shapes at every step of multi-head attention.',
+      'Implement a transformer block from memory, test it against a reference, and train it briefly.',
+      'Compare two architecture variants (normalisation placement, positional encodings, attention heads) and their effect on training and quality.',
+      'Justify your architecture and training choices (depth, width, optimiser, learning-rate schedule) for a given budget.',
+    ),
   },
+
+  // ───────────────────────────── World 03 ─────────────────────────────
   {
     id: 'w3',
     name: 'The LLM Frontier',
     theme: 'A city of scribes, digital libraries and research halls.',
     boss: 'The Knowledge Devourer',
-    checkpoint: { place: 'w3-camp', title: 'Caravan Rest: Looking Back', summary: 'Consolidate deep learning before building with LLMs.', topics: ['Review of World 2'], objectives: ['Explain attention without notes'] },
+    checkpoint: {
+      place: 'w3-camp',
+      title: 'Talking to Models',
+      summary: 'At the caravan rest, travellers trade messages with distant oracles — each answer measured in tokens and coin.',
+      objective: 'Use LLM APIs deliberately: tokens, context windows, sampling and cost.',
+      weeks: 0.5,
+      topics: ['LLM APIs', 'Context Windows', 'Review of World 2'],
+      objectives: ['Call a hosted LLM API with streaming, and count tokens and cost', 'Measure how answers degrade with long contexts'],
+      steps: {
+        activeReview: ['Measure the oracle', 'Review transformers without notes, then call an LLM API from C# or Python with streaming: log tokens in and out and the cost per call, vary temperature and top-p on the same prompt, and run a needle-in-a-haystack test at three context lengths. Report what you measured.'],
+        explainWithoutNotes: ['Explain the limits', 'Explain without notes what the context window is, why cost and latency grow with it, and why facts in the middle of a long context are easier to miss.'],
+        englishPractice: ['Review in English', 'Record a 3-minute English explanation, without notes, of how a transformer generates text token by token.'],
+      },
+      completion: 'The API client works with streaming, and token, cost and long-context measurements are reported.',
+      mastery: 'You explain context limits without notes and the English review is recorded.',
+      resources: [R.lostMiddle, R.hfLlm],
+    },
     main: [
-      { place: 'w3-scriptorium', title: 'LLM APIs and Prompting', summary: 'Calling models well: prompts, structured outputs and function calling.', topics: ['LLM APIs', 'Prompt engineering', 'Structured outputs', 'Function calling'], objectives: ['Get validated JSON from a model', 'Call a function from a model response'] },
-      { place: 'w3-mill', title: 'RAG Pipelines', summary: 'Retrieval-augmented generation: chunking, vector search and reranking.', topics: ['RAG', 'Vector databases', 'Chunking', 'Reranking'], objectives: ['Build a RAG pipeline over your own notes', 'Measure retrieval quality'] },
+      {
+        place: 'w3-scriptorium',
+        title: 'Prompts, Schemas and Tools',
+        summary: 'In the scriptorium, scribes write instructions so precise that the oracle answers in perfect forms — and calls the right tools.',
+        objective: 'Get reliable, structured results from models and let them call your functions safely.',
+        weeks: 1.5,
+        topics: ['Prompt Engineering', 'Structured Outputs', 'Function Calling', 'Tool Calling'],
+        objectives: ['Write and iterate prompts against a small test set', 'Get schema-validated JSON and handle tool calls with errors and retries'],
+        steps: {
+          guidedExercise: ['Iterate on a prompt', 'Pick a real extraction task from your work (for example reading invoices or tickets). Build a 20-example test set and iterate a system prompt (instructions, examples, output format) until it scores well; keep a log of each version and its score.'],
+          independentExercise: ['Schemas and tools', 'Make the same task return JSON validated against a schema (structured outputs), then add two tools the model can call (for example a database lookup and a calculator), with argument validation, error results and a retry limit. Show three traces, including a failing tool.'],
+          explainWithoutNotes: ['Explain tool calling', 'Explain without notes how a model “calls” a function (it only proposes arguments; your code runs it) and why that matters for safety.'],
+          englishPractice: ['Write and defend a prompt', 'Write your final system prompt in clear English and record a 2-minute defence of each instruction in it, in English.'],
+        },
+        completion: 'The prompt scores on your test set, outputs validate against the schema, and tool calls handle errors.',
+        mastery: 'You explain tool calling without notes and defended the prompt in English.',
+        resources: [R.hfLlm],
+      },
+      {
+        place: 'w3-mill',
+        title: 'The Retrieval Mill',
+        summary: 'The mill grinds whole libraries into chunks and stores them by meaning, ready to feed the oracle.',
+        objective: 'Build a RAG pipeline over your own documents and choose chunking and embeddings on evidence.',
+        weeks: 2,
+        topics: ['RAG Architecture', 'Embeddings in Practice', 'Vector Databases', 'Document Chunking'],
+        objectives: ['Index documents in PostgreSQL with pgvector', 'Compare chunking strategies and embedding models with a retrieval test set'],
+        steps: {
+          guidedExercise: ['Build the pipeline', 'Index a document set you know well (docs from your work, or a public manual) into PostgreSQL with pgvector: load, chunk, embed, store, retrieve top-k and generate an answer with citations. Draw the architecture.'],
+          independentExercise: ['Chunk on evidence', 'Write 30 questions with the passages that answer them. Measure recall@5 for three chunking strategies (fixed size, by heading, with overlap) and two embedding models, and choose one with the numbers.'],
+          explainWithoutNotes: ['Explain RAG', 'Explain without notes why RAG reduces hallucination but does not remove it, and what an embedding model must be good at for retrieval.'],
+          englishPractice: ['Explain it to a non-engineer', 'Record a 3-minute English explanation of RAG for a non-technical manager: what it is, what it costs and what can go wrong.'],
+        },
+        completion: 'The pipeline answers with citations and the chunking choice is backed by recall@5.',
+        mastery: 'You explain RAG’s limits without notes and the non-technical explanation is recorded.',
+        resources: [R.rag, R.pgvector],
+      },
     ],
-    side: { place: 'w3-stall', title: 'Local Models', summary: 'Running open models on your own machine.', topics: ['Local models'], objectives: ['Run a local model', 'Compare it with a hosted one'] },
-    challenge: { place: 'w3-sphinx', title: 'A Question-Answering Service', summary: 'Ship a small RAG service with evaluation.', topics: ['RAG', 'Evaluation'], objectives: ['Build and evaluate the service', 'Present the design in English'] },
-    discovery: { place: 'w3-archive', title: 'Fine-tuning an LLM', summary: 'When fine-tuning beats prompting, and when it does not.', topics: ['Fine-tuning'], objectives: ['Write a decision note: prompt, RAG or fine-tune'] },
-    bossStop: { place: 'w3-spire', title: 'The Knowledge Devourer', summary: 'Final assessment of LLM engineering.', topics: ['Prompting', 'RAG', 'Vector databases', 'Fine-tuning'], objectives: ['Explain RAG trade-offs', 'Implement a robust pipeline', 'Defend your choices'] },
+    side: {
+      place: 'w3-stall',
+      title: 'Models at Home',
+      summary: 'At a market stall, a trader sells oracles small enough to carry home and run by your own fire.',
+      objective: 'Run open models locally and compare them with hosted ones on quality, latency and cost.',
+      weeks: 0.5,
+      topics: ['Local Models'],
+      objectives: ['Run an open model locally with Ollama or llama.cpp', 'Compare it with a hosted model on your own test set'],
+      steps: {
+        guidedExercise: ['Run it locally', 'Run two open models locally (different sizes or quantisations) with Ollama or llama.cpp, call them from your code, and compare them with a hosted model on your 20-example prompt test set: quality, latency and cost per 1,000 requests.'],
+        activeReview: ['Recall the trade-offs', 'Without notes, list when a local model is the better choice and when it is not; then check against your results.'],
+        englishPractice: ['Read the docs', 'Read the English documentation of the runtime you used and write a short how-to, in English, for a colleague.'],
+      },
+      completion: 'Two local models run and the comparison table is filled with your numbers.',
+      mastery: 'You recall the trade-offs and wrote the English how-to.',
+      resources: [R.ollama, R.llamacpp],
+    },
+    challenge: {
+      place: 'w3-sphinx',
+      title: 'The Sphinx’s Questions',
+      summary: 'The Sphinx asks hard questions about vast archives and accepts only answers that cite their sources.',
+      objective: 'Ship an enterprise-grade RAG service with advanced retrieval and measured quality.',
+      weeks: 2.5,
+      topics: ['Retrieval Strategies', 'Reranking', 'Hybrid Search', 'LLM Application Architecture'],
+      objectives: ['Add hybrid search and a reranker, and measure their effect', 'Design the service as an application: API, ingestion, evaluation and configuration'],
+      steps: {
+        practicalChallenge: ['Project 3 — Enterprise RAG', 'Build a RAG service (ASP.NET Core or Python) over a realistic document set: ingestion pipeline, hybrid search (full-text plus vectors in PostgreSQL), query rewriting, a reranker, answers with citations, and a refusal when the sources do not answer. Evaluate with your question set: recall@k, answer faithfulness and correctness, before and after each improvement. Hand in the repository, an architecture diagram and the evaluation table.'],
+        englishPresentation: ['Present the architecture', 'Give a 10-minute architecture presentation in English: components, data flow, the trade-offs you made and what the evaluation showed.'],
+      },
+      completion: 'The service answers with citations and refuses when it should, and each improvement is measured.',
+      mastery: 'The architecture is presented in English.',
+      resources: [R.rag, R.pgvector, R.hfLlm],
+    },
+    discovery: {
+      place: 'w3-archive',
+      title: 'When to Fine-Tune',
+      summary: 'The high shelves of the archive are reached only by those whose prompts can climb no higher.',
+      objective: 'Fine-tune a small model with LoRA and decide, with evidence, between prompting, RAG and fine-tuning.',
+      weeks: 0.5,
+      topics: ['Fine-Tuning'],
+      objectives: ['Fine-tune a small open model with LoRA on a narrow task', 'Write a decision note: prompt, RAG or fine-tune'],
+      steps: {
+        activeReview: ['Fine-tune and compare', 'Fine-tune a small open model with LoRA (PEFT) on your extraction task and compare it with your best prompt on the same test set: quality, cost and effort. Note what fine-tuning fixed and what it did not.'],
+        explainWithoutNotes: ['Explain LoRA', 'Explain without notes what LoRA trains, why it is cheap, and why fine-tuning teaches behaviour and format better than facts.'],
+        englishPractice: ['Write the decision note', 'Write a one-page decision note in English: for three use cases, prompt, RAG or fine-tune — and why.'],
+      },
+      completion: 'The LoRA run is compared with your prompt on the same test set.',
+      mastery: 'You explain LoRA without notes and the English decision note is written.',
+      resources: [R.lora, R.peft],
+    },
+    bossStop: {
+      place: 'w3-spire',
+      title: 'The Knowledge Devourer',
+      summary: 'Atop the spire, the Devourer swallows knowledge whole — and spits out confident nonsense to anyone who trusts it blindly.',
+      objective: 'Design and implement a complete LLM application with retrieval, tools and evaluation.',
+      weeks: 1,
+      topics: ['Prompting', 'Tool Calling', 'RAG', 'Evaluation'],
+      objectives: ['Explain RAG and prompting trade-offs', 'Diagnose failing cases', 'Build a complete application', 'Critique a flawed design', 'Defend prompt vs RAG vs fine-tuning'],
+      steps: {
+        bossPassed: ['Face the Devourer', 'Extend your Enterprise RAG into a complete assistant that also uses tools (for example a database query and a ticket lookup), with an evaluation run you can repeat. Diagnose its five worst failures, critique a flawed RAG design you are given, and defend in English your choice between prompting, RAG and fine-tuning for a new case. Score yourself against the rubric.'],
+      },
+      completion: BOSS_COMPLETION,
+      mastery: BOSS_MASTERY,
+      resources: [R.rag, R.judge],
+    },
     rubric: rubric(
-      'Explain RAG, prompting and fine-tuning trade-offs.', 'Diagnose failing retrieval cases.', 'Implement a robust RAG pipeline with evaluation.', 'Defend prompt versus RAG versus fine-tuning for a case.'),
+      'Without notes, explain how context windows, prompting, structured outputs, tool calling and retrieval fit together in an LLM application.',
+      'Diagnose failing cases from traces: is it retrieval, chunking, the prompt, the tool or the model?',
+      'Implement a complete assistant with retrieval, tools and a repeatable evaluation run.',
+      'Critique a flawed RAG design (no evaluation, wrong chunking, no refusal, leaking data across tenants) and name the risks.',
+      'Defend prompting vs RAG vs fine-tuning, and hosted vs local models, for a given case with cost, quality and privacy in mind.',
+    ),
   },
+
+  // ───────────────────────────── World 04 ─────────────────────────────
   {
     id: 'w4',
     name: 'Agentic Realms',
     theme: 'An archipelago of outposts, portals and automated ruins.',
     boss: 'The Autonomous Overlord',
-    checkpoint: { place: 'w4-camp', title: 'Harbour Camp: Looking Back', summary: 'Consolidate LLM engineering before building agents.', topics: ['Review of World 3'], objectives: ['Explain function calling and RAG without notes'] },
+    extra: { 'w4-kraken': ['w4-roost'] },
+    checkpoint: {
+      place: 'w4-camp',
+      title: 'Workflows before Agents',
+      summary: 'At the harbour camp, captains learn the first rule of the archipelago: not every voyage needs a ship that steers itself.',
+      objective: 'Choose between fixed workflows and agents, and build the common agentic workflow patterns.',
+      weeks: 0.5,
+      topics: ['Agentic Workflows', 'Review of World 3'],
+      objectives: ['Implement prompt chaining, routing, parallelisation and evaluator–optimiser', 'Decide for three cases whether an agent is needed'],
+      steps: {
+        activeReview: ['Build the patterns', 'Review RAG and tool calling without notes, then implement four workflow patterns on small tasks: prompt chaining, routing, parallelisation and evaluator–optimiser. For three real cases from your work, decide: fixed workflow or agent, and why.'],
+        explainWithoutNotes: ['Explain the difference', 'Explain without notes the difference between a workflow and an agent, and what you give up when you let the model choose the steps.'],
+        englishPractice: ['Review in English', 'Record a 3-minute English review, without notes, of the World 3 assistant’s architecture.'],
+      },
+      completion: 'The four patterns run, and the three decisions are written with reasons.',
+      mastery: 'You explain workflows vs agents without notes and the English review is recorded.',
+      resources: [R.effectiveAgents],
+    },
     main: [
-      { place: 'w4-forge', title: 'Tools and Tool Calling', summary: 'Giving models tools, and the MCP protocol that connects them.', topics: ['Tools', 'Tool calling', 'MCP'], objectives: ['Build a tool-using agent', 'Expose a tool over MCP'] },
-      { place: 'w4-lighthouse', title: 'Planning and Execution', summary: 'Agentic workflows: plans, loops, memory and context.', topics: ['Agentic workflows', 'Planning', 'Memory', 'Context management'], objectives: ['Build a plan–act–check loop', 'Manage context over a long task'] },
+      {
+        place: 'w4-forge',
+        title: 'The Tool Forge',
+        summary: 'In the forge, tools are hammered into shape and fitted with standard handles any agent can grip.',
+        objective: 'Build an agent loop from scratch and expose tools through the Model Context Protocol.',
+        weeks: 1.5,
+        topics: ['Agent Architecture', 'Tools and Actions', 'MCP'],
+        objectives: ['Implement a ReAct-style agent loop without a framework', 'Build an MCP server exposing your own tools and use it from an MCP client'],
+        steps: {
+          guidedExercise: ['Forge the loop', 'Implement an agent loop without a framework: the model proposes an action, your code runs the tool, the observation goes back, until the task is done or a step limit is hit. Give it three tools and log every step.'],
+          independentExercise: ['Forge an MCP server', 'Build an MCP server (C# or Python SDK) exposing two tools and one resource from a system you know (for example a database or an internal API). Use it from an MCP client and from your own agent.'],
+          explainWithoutNotes: ['Explain the architecture', 'Explain without notes the parts of an agent (model, tools, loop, memory, stop conditions) and what MCP standardises and what it does not.'],
+          englishPractice: ['Read the specification', 'Read the MCP specification overview in English and explain, in 200 words of English, how a client discovers and calls a tool.'],
+        },
+        completion: 'Your agent loop completes tasks within its step limit, and the MCP server works from a client.',
+        mastery: 'You explain agent architecture and MCP without notes and wrote the English summary.',
+        resources: [R.react, R.mcp, R.hfAgents],
+      },
+      {
+        place: 'w4-lighthouse',
+        title: 'The Long Watch',
+        summary: 'The lighthouse keeper plans the long watch, remembers every ship that passed and never loses track of the night.',
+        objective: 'Make agents plan, remember and keep state across long, multi-step tasks.',
+        weeks: 2,
+        topics: ['Planning and Execution', 'Agent Memory', 'Context Management', 'State Management'],
+        objectives: ['Build a plan–act–check agent for a multi-step task', 'Add short- and long-term memory, context compaction and persisted state'],
+        steps: {
+          guidedExercise: ['Plan the watch', 'Extend your agent with an explicit plan: it writes the plan, executes step by step, checks each result and re-plans on failure. Run it on a task with at least eight steps.'],
+          independentExercise: ['Remember and resume', 'Add memory (a scratchpad in the context, plus long-term notes retrieved by search), compact the context when it grows past a budget, and persist the agent’s state so it can stop and resume. Show a run that is interrupted and resumed correctly.'],
+          explainWithoutNotes: ['Explain memory and state', 'Explain without notes the difference between the model’s context, the agent’s memory and the system’s state, and how each can go wrong.'],
+          englishPractice: ['Discuss the architecture', 'Hold (or record yourself playing both sides of) a 10-minute architecture discussion in English: where the agent’s state should live and why.'],
+        },
+        completion: 'The agent plans, re-plans on failure, and resumes after an interruption.',
+        mastery: 'You explain context, memory and state without notes and held the English discussion.',
+        resources: [R.hfAgents, R.effectiveAgents],
+      },
     ],
-    side: { place: 'w4-roost', title: 'Human in the Loop', summary: 'Where people approve, correct and steer agents.', topics: ['Human-in-the-loop'], objectives: ['Add an approval step to an agent'] },
-    challenge: { place: 'w4-relay', title: 'A Multi-agent System', summary: 'Several agents passing work between them.', topics: ['Multi-agent systems'], objectives: ['Build two cooperating agents', 'Present the architecture in English'] },
-    discovery: { place: 'w4-shrine', title: 'Autonomy and Decisions', summary: 'How much should an agent decide on its own?', topics: ['Autonomy', 'Decision making'], objectives: ['Write a note on autonomy levels'] },
-    bossStop: { place: 'w4-kraken', title: 'The Autonomous Overlord', summary: 'Final assessment of agentic systems.', topics: ['Tools', 'Planning', 'Memory', 'Multi-agent systems'], objectives: ['Explain agent architectures', 'Implement a reliable agent', 'Justify autonomy limits'] },
+    side: {
+      place: 'w4-roost',
+      title: 'Watchers on the Cliff',
+      summary: 'From the cliff roost, the watchers see every agent’s move — and stop the ones that go too far.',
+      objective: 'Keep people in control of agents: approvals, permissions, budgets and guardrails.',
+      weeks: 1,
+      topics: ['Human-in-the-loop', 'Reliability and Guardrails'],
+      objectives: ['Add approval steps and per-tool permissions to your agent', 'Add budgets, input and output validation, and safe failure'],
+      steps: {
+        guidedExercise: ['Put people in the loop', 'Add to your agent: an approval step for risky actions, per-tool permissions (read-only vs write), a budget for steps, tokens and money, validation of tool inputs and model outputs, and a safe stop. Show one run where each guardrail fires.'],
+        activeReview: ['Recall the guardrails', 'Without notes, list the guardrails an agent with write access needs, then compare with what you built and fill the gaps.'],
+        englishPractice: ['Explain your limits', 'Record a 3-minute English explanation of the autonomy limits you chose and the risk each one prevents.'],
+      },
+      completion: 'Each guardrail is shown firing in a run.',
+      mastery: 'You recall the guardrails without notes and explained your limits in English.',
+      resources: [R.effectiveAgents, R.owasp],
+    },
+    challenge: {
+      place: 'w4-relay',
+      title: 'The Relay of Agents',
+      summary: 'At the relay station, messages pass from agent to agent across the islands — and none may be lost on the way.',
+      objective: 'Design and build a multi-agent system with an orchestrator, specialists and traceable hand-offs.',
+      weeks: 2,
+      topics: ['Multi-Agent Systems', 'Agent Orchestration'],
+      objectives: ['Build an orchestrator that delegates to specialist agents', 'Trace every hand-off and compare with a single agent on the same tasks'],
+      steps: {
+        practicalChallenge: ['Project 4 — Multi-agent intelligence system', 'Build a multi-agent system for a real research or support task: an orchestrator that plans and delegates to at least three specialists (for example a researcher using your RAG, an analyst using a database tool, and a reviewer that checks the result), with structured hand-offs, shared state and tracing. Compare it with a single agent on ten tasks: quality, cost and time. Hand in the repository, the trace of one full run and the comparison.'],
+        englishPresentation: ['Present the system', 'Give a 10-minute presentation in English of the system’s architecture and of when multiple agents are worth their cost.'],
+      },
+      completion: 'The system completes the tasks with traced hand-offs, and the single-agent comparison is measured.',
+      mastery: 'The system is presented in English.',
+      resources: [R.hfAgents, R.effectiveAgents],
+    },
+    discovery: {
+      place: 'w4-shrine',
+      title: 'The Sunken Autonomy',
+      summary: 'Deep under the waves, a sunken shrine runs on its own, day and night — only a sealed suit reaches it.',
+      objective: 'Run agents in the background on schedules, with recovery and self-correction.',
+      weeks: 0.5,
+      topics: ['Autonomous Workflows'],
+      objectives: ['Run an agent on a schedule with retries and resumable state', 'Add self-checks and a report for a person to review'],
+      steps: {
+        activeReview: ['Let it run', 'Turn one of your agents into a scheduled background job: it runs daily, resumes after failures, checks its own results against criteria, and writes a report a person reviews. Let it run for a week and review the reports.'],
+        explainWithoutNotes: ['Explain the risks', 'Explain without notes what changes when no one is watching an agent run, and which guardrails become mandatory.'],
+        englishPractice: ['Write a short post', 'Write a 400-word post in English on the benefits and risks of autonomous workflows, using your week of reports as evidence.'],
+      },
+      completion: 'The agent ran for a week on its own and its reports were reviewed.',
+      mastery: 'You explain the risks without notes and the English post is written.',
+      resources: [R.effectiveAgents],
+    },
+    bossStop: {
+      place: 'w4-kraken',
+      title: 'The Autonomous Overlord',
+      summary: 'The Overlord rises from the deep with a thousand arms, each acting on its own — it must be faced with an agent that knows its limits.',
+      objective: 'Design and implement an autonomous agent that uses tools, manages context, executes multi-step tasks and respects limits on its autonomy.',
+      weeks: 1,
+      topics: ['Agent Architecture', 'Planning', 'Memory', 'Guardrails', 'Multi-agent Systems'],
+      objectives: ['Explain agent architectures', 'Plan a long task', 'Implement a reliable agent with permissions', 'Critique an unsafe agent', 'Justify autonomy limits'],
+      steps: {
+        bossPassed: ['Face the Overlord', 'Build the Autonomous Agent: tools with permissions, managed context and memory, multi-step execution with re-planning, approvals for risky actions, budgets and a full trace. Run it on five tasks, critique an unsafe agent design you are given, and defend in English where your agent may act alone. Score yourself against the rubric.'],
+      },
+      completion: BOSS_COMPLETION,
+      mastery: BOSS_MASTERY,
+      resources: [R.effectiveAgents, R.mcp],
+    },
     rubric: rubric(
-      'Explain agent architectures and tool calling.', 'Design a plan for a long multi-step task.', 'Implement a reliable tool-using agent.', 'Justify where the agent may act alone and where a person approves.'),
+      'Without notes, explain agent architecture, tool calling, MCP, planning, memory and state, and when a workflow beats an agent.',
+      'Design the plan, tools and checkpoints for a long multi-step task, and handle a failing step.',
+      'Implement an autonomous agent with tools, permissions, managed context, re-planning, approvals and budgets.',
+      'Critique an unsafe agent design (unlimited write access, no budget, no trace, prompt injection through tools) and its failure modes.',
+      'Justify where the agent may act alone and where a person approves, and the trade-off between autonomy and reliability.',
+    ),
   },
+
+  // ───────────────────────────── World 05 ─────────────────────────────
   {
     id: 'w5',
     name: 'The Production Empire',
     theme: 'An industrial metropolis of factories, servers and infrastructure.',
     boss: 'The Production Colossus',
-    checkpoint: { place: 'w5-post', title: 'Maintenance Post: Looking Back', summary: 'Consolidate agents before taking AI to production.', topics: ['Review of World 4'], objectives: ['Explain tool calling and planning without notes'] },
+    extra: { 'w5-colossus': ['w5-scrap'] },
+    checkpoint: {
+      place: 'w5-post',
+      title: 'Blueprints of an AI System',
+      summary: 'At the maintenance post, the empire’s engineers keep the blueprints of every machine — and where each one can break.',
+      objective: 'Design the reference architecture of a production AI system, building on your distributed-systems experience.',
+      weeks: 0.5,
+      topics: ['AI System Architecture', 'Review of World 4'],
+      objectives: ['Draw a reference architecture: gateway, orchestration, retrieval, tools, evaluation and telemetry', 'Map each component to a service you know (queues, caches, databases)'],
+      steps: {
+        activeReview: ['Draw the blueprint', 'Review agents without notes, then draw the reference architecture of your World 3–4 assistant as a production system: LLM gateway, orchestration, retrieval, tools, evaluation, telemetry, secrets, queues and caches. Mark every external dependency and its failure mode.'],
+        explainWithoutNotes: ['Explain the differences', 'Explain without notes what makes an AI system different from the microservices you already run: non-determinism, cost per request, quality you must measure.'],
+        englishPractice: ['Review in English', 'Record a 3-minute English review, without notes, of your multi-agent system’s design.'],
+      },
+      completion: 'The architecture is drawn with every dependency and failure mode marked.',
+      mastery: 'You explain what is different about AI systems without notes, and the English review is recorded.',
+      resources: [R.sre],
+    },
     main: [
-      { place: 'w5-foundry', title: 'Evaluation Frameworks', summary: 'Measuring AI systems: datasets, graders and regressions.', topics: ['AI engineering', 'Evaluation frameworks'], objectives: ['Build an evaluation suite', 'Catch a regression with it'] },
-      { place: 'w5-hall', title: 'Observability and Tracing', summary: 'Seeing inside a running AI system.', topics: ['Observability', 'Tracing'], objectives: ['Trace a multi-step request', 'Build a quality dashboard'] },
+      {
+        place: 'w5-foundry',
+        title: 'The Evaluation Foundry',
+        summary: 'In the foundry, every model is cast, tested and stamped — nothing leaves without passing the gauges.',
+        objective: 'Build an evaluation framework that catches quality regressions before they ship.',
+        weeks: 2,
+        topics: ['LLM Evaluation', 'Evaluation Datasets'],
+        objectives: ['Build a versioned evaluation dataset from real cases', 'Combine code checks, reference answers and a calibrated LLM judge, run in CI'],
+        steps: {
+          guidedExercise: ['Cast the datasets', 'Build a versioned evaluation dataset for your assistant: real and synthetic cases, edge cases and known failures, each with what a good answer must contain. Write code-based checks first, then reference-based scoring.'],
+          independentExercise: ['Project 5 — LLM evaluation framework', 'Build an evaluation framework: datasets, runners, code checks, an LLM-as-judge calibrated against 30 answers you graded yourself (report the agreement), and a regression report per change, run in CI. Use it to catch a regression you introduce on purpose.'],
+          explainWithoutNotes: ['Explain the gauges', 'Explain without notes the biases of LLM-as-judge and how to calibrate and check one.'],
+          englishPractice: ['Read and explain a method', 'Read the evaluation method of the LLM-as-a-Judge paper in English and explain it to a colleague in a 3-minute recording.'],
+        },
+        completion: 'The framework runs in CI and caught the regression you introduced.',
+        mastery: 'You explain judge biases without notes and the English explanation is recorded.',
+        resources: [R.judge],
+      },
+      {
+        place: 'w5-hall',
+        title: 'The Watch Hall',
+        summary: 'In the watch hall, every machine of the empire reports its state on great glowing boards.',
+        objective: 'See inside a running AI system with tracing, metrics and alerts on quality, cost and latency.',
+        weeks: 1.5,
+        topics: ['Observability', 'Tracing', 'Monitoring'],
+        objectives: ['Instrument LLM and tool calls with OpenTelemetry', 'Build dashboards and alerts on quality, cost and latency'],
+        steps: {
+          guidedExercise: ['Trace every call', 'Instrument your assistant with OpenTelemetry following the GenAI conventions: a trace per request with spans for retrieval, each LLM call (tokens, model, cost) and each tool call. View it in a tracing backend.'],
+          independentExercise: ['Watch the boards', 'Build a dashboard of latency percentiles, tokens, cost per request, error rate and an online quality signal (sampled evals or user feedback), with two alerts. Find a real slow or expensive request from its trace and fix it.'],
+          explainWithoutNotes: ['Explain what to watch', 'Explain without notes which signals tell you an AI system is degrading when nothing is “down”.'],
+          englishPractice: ['Run a post-mortem', 'Write and present in English a blameless post-mortem of the problem you found, in the usual format: impact, timeline, root cause, actions.'],
+        },
+        completion: 'Requests are traced end to end, and a problem was found from a trace and fixed.',
+        mastery: 'You explain silent degradation without notes and presented the post-mortem in English.',
+        resources: [R.otel, R.sre],
+      },
     ],
-    side: { place: 'w5-booth', title: 'Latency, Cost and Caching', summary: 'Making AI fast and affordable.', topics: ['Latency', 'Cost', 'Caching', 'Model routing'], objectives: ['Cut latency with caching', 'Route between models by cost'] },
-    challenge: { place: 'w5-line', title: 'Deploy at Scale', summary: 'Ship an AI service and keep it up under load.', topics: ['Deploy', 'Scalability'], objectives: ['Deploy with monitoring', 'Present the runbook in English'] },
-    discovery: { place: 'w5-scrap', title: 'Prompt Injection and Security', summary: 'Attacks on AI systems and how to defend.', topics: ['Prompt injection', 'Security'], objectives: ['Reproduce an injection', 'Write the mitigation'] },
-    bossStop: { place: 'w5-colossus', title: 'The Production Colossus', summary: 'Final assessment of AI engineering in production.', topics: ['Evaluation', 'Observability', 'Security', 'Deploy'], objectives: ['Explain a production design', 'Operate it under failure', 'Justify trade-offs'] },
+    side: {
+      place: 'w5-booth',
+      title: 'Routing and Caching',
+      summary: 'Past the heat of the server racks, the booth decides which engine takes each job — and remembers answers already given.',
+      objective: 'Cut cost and latency with caching and model routing without losing quality.',
+      weeks: 0.5,
+      topics: ['Caching', 'Model Routing'],
+      objectives: ['Add exact and semantic caching with Redis', 'Route requests between a small and a large model, validated by your evaluation suite'],
+      steps: {
+        guidedExercise: ['Cache and route', 'Add an exact cache and a semantic cache (Redis) to your assistant, and a router that sends easy requests to a smaller model. Measure with your evaluation suite and dashboards: cost, latency and quality before and after.'],
+        activeReview: ['Recall the risks', 'Without notes, list how caching and routing can quietly hurt quality or leak data, then check your implementation against the list.'],
+        englishPractice: ['Discuss the trade-off', 'Record a 5-minute English discussion of the cost-vs-quality trade-off, with your numbers.'],
+      },
+      completion: 'Caching and routing are on, and cost, latency and quality are measured before and after.',
+      mastery: 'You recall the risks without notes and discussed the trade-off in English.',
+      resources: [R.judge],
+    },
+    challenge: {
+      place: 'w5-line',
+      title: 'The Production Line',
+      summary: 'On the production line, machines run day and night — they must survive failures, load and the bill at the end of the month.',
+      objective: 'Deploy an AI service that is resilient, scalable and within budgets for latency and cost.',
+      weeks: 2,
+      topics: ['Deployment', 'Scalability', 'Resilience', 'Latency Optimization', 'Cost Optimization', 'Production Readiness'],
+      objectives: ['Deploy with retries, timeouts, fallbacks and rate limits', 'Load-test against latency and cost budgets and pass a production-readiness review'],
+      steps: {
+        practicalChallenge: ['Deploy at scale', 'Deploy your assistant to Azure (or another cloud) as a production service: containers, secrets, timeouts, retries with backoff, a fallback model, rate limits, streaming, and budgets for latency and cost per request. Load-test it, inject a provider outage, and pass your own production-readiness checklist (security, evals, observability, runbook, rollback). Hand in the repository, the load-test results and the checklist.'],
+        englishPresentation: ['Present the runbook', 'Present the service’s runbook in English, in 10 minutes: how it is deployed, watched, scaled and recovered.'],
+      },
+      completion: 'The service survives the injected outage within its budgets and passes the readiness checklist.',
+      mastery: 'The runbook is presented in English.',
+      resources: [R.sre, R.otel],
+    },
+    discovery: {
+      place: 'w5-scrap',
+      title: 'The Scrapyard Breach',
+      summary: 'In the scrapyard, attackers hide instructions in the junk — and an unwary machine obeys them.',
+      objective: 'Attack and defend AI systems: prompt injection, data leaks and privacy.',
+      weeks: 1,
+      topics: ['Prompt Injection', 'AI Security', 'Data Privacy'],
+      objectives: ['Reproduce direct and indirect prompt injection against your own assistant', 'Mitigate it, and handle personal data correctly'],
+      steps: {
+        activeReview: ['Breach and defend', 'Using the OWASP Top 10 for LLM applications, attack your own assistant: a direct injection, an indirect injection through a retrieved document or tool result, and an attempt to exfiltrate data. Then mitigate (least privilege, isolation of untrusted content, output checks, approvals) and add the attacks to your evaluation suite. Also redact personal data in logs and traces.'],
+        explainWithoutNotes: ['Explain the threat', 'Explain without notes why prompt injection cannot be fully solved by prompting, and which architectural defences actually reduce the risk.'],
+        englishPractice: ['Write the security report', 'Write the security report in English: findings, severity, mitigations and residual risk.'],
+      },
+      completion: 'Three attacks are reproduced, mitigated and kept as regression tests; personal data is redacted.',
+      mastery: 'You explain the threat without notes and the English security report is written.',
+      resources: [R.owasp],
+    },
+    bossStop: {
+      place: 'w5-colossus',
+      title: 'The Production Colossus',
+      summary: 'The Colossus runs the whole empire — reliable, secure and affordable, or not at all.',
+      objective: 'Design, implement, evaluate and operate an AI application with reliability, security, cost, performance and maintenance in mind.',
+      weeks: 1,
+      topics: ['Evaluation', 'Observability', 'Security', 'Deployment', 'Cost'],
+      objectives: ['Explain a production design', 'Find a regression from traces', 'Operate a service through failure', 'Critique a production setup', 'Justify trade-offs'],
+      steps: {
+        bossPassed: ['Face the Colossus', 'Run a game day on your production service: present its design in English, find the cause of a regression someone else introduces (or you introduce blind) from traces and evals, recover from an outage within your budgets, critique a flawed production setup you are given, and defend your cost, latency and quality trade-offs. Score yourself against the rubric.'],
+      },
+      completion: BOSS_COMPLETION,
+      mastery: BOSS_MASTERY,
+      resources: [R.sre, R.owasp],
+    },
     rubric: rubric(
-      'Explain evaluation, observability and security in production.', 'Find the cause of a regression from traces.', 'Operate a deployed service through a failure.', 'Justify cost, latency and quality trade-offs.'),
+      'Without notes, explain how evaluation, observability, security, caching, routing and resilience fit together in a production AI system.',
+      'Find the root cause of a quality or cost regression from traces, dashboards and evaluation results.',
+      'Operate the deployed service through an injected failure, staying within latency and cost budgets.',
+      'Critique a flawed production setup (no evals in CI, secrets in prompts, no rate limits, personal data in logs) and rank the risks.',
+      'Justify cost, latency, quality and security trade-offs, and what you would change at ten times the load.',
+    ),
   },
+
+  // ───────────────────────────── World 06 ─────────────────────────────
   {
     id: 'w6',
     name: 'Beyond Intelligence',
     theme: 'Floating islands, cosmic structures and unknown technology.',
     boss: 'The Final Intelligence',
-    checkpoint: { place: 'w6-camp', title: 'Starfall Camp: Looking Back', summary: 'Consolidate production engineering before research.', topics: ['Review of World 5'], objectives: ['Explain evaluation and observability without notes'] },
+    checkpoint: {
+      place: 'w6-camp',
+      title: 'How Research Works',
+      summary: 'At the starfall camp, the explorer learns to read the sky: where new knowledge comes from, and how to tell signal from noise.',
+      objective: 'Understand how AI research is produced, published and verified, and set up a sustainable reading routine.',
+      weeks: 0.5,
+      topics: ['Scientific Research', 'Review of World 5'],
+      objectives: ['Map where AI research is published and how it is reviewed', 'Set up a weekly paper-reading routine and a notes system'],
+      steps: {
+        activeReview: ['Read the sky', 'Review World 5 without notes, then map the research landscape: arXiv categories, main conferences, how peer review works, what reproducibility means. Set up a weekly routine (a feed, a reading slot, a notes template) and follow it for two weeks.'],
+        explainWithoutNotes: ['Explain how to trust a result', 'Explain without notes what makes a published AI result trustworthy: baselines, ablations, variance across seeds, released code.'],
+        englishPractice: ['Review in English', 'Record a 3-minute English review, without notes, of your production service’s architecture.'],
+      },
+      completion: 'The landscape is mapped and the reading routine ran for two weeks.',
+      mastery: 'You explain how to trust a result without notes and the English review is recorded.',
+      resources: [R.arxiv, R.keshav],
+    },
     main: [
-      { place: 'w6-lens', title: 'Reading Papers', summary: 'How to read, reproduce and critique research.', topics: ['Scientific research', 'Reading papers'], objectives: ['Summarise a paper in one page', 'Reproduce one result'] },
-      { place: 'w6-compass', title: 'Inference Optimisation', summary: 'Quantisation and faster inference.', topics: ['Inference optimisation', 'Quantisation'], objectives: ['Quantise a model and measure the cost', 'Explain the accuracy trade-off'] },
+      {
+        place: 'w6-lens',
+        title: 'Reading the Papers',
+        summary: 'Through the great lens, the faint print of research comes into focus — claims, evidence and what is missing.',
+        objective: 'Read AI papers critically and judge their methodology.',
+        weeks: 1.5,
+        topics: ['Reading AI Papers', 'Research Methodology'],
+        objectives: ['Read papers in three passes and write a one-page critical summary', 'Identify baselines, ablations, metrics and threats to validity'],
+        steps: {
+          guidedExercise: ['Read in three passes', 'Using Keshav’s three-pass method, read three papers (one classic, for example Attention Is All You Need, and two recent ones in your area) and write a one-page critical summary of each: question, method, evidence, what is missing.'],
+          independentExercise: ['Judge the method', 'For one recent paper, check its methodology in depth: are the baselines fair, do the ablations support the claims, is there variance across runs, could the result be data leakage? Write a reviewer-style report with a recommendation.'],
+          explainWithoutNotes: ['Explain a paper', 'Explain one of the papers without notes in five minutes, including its weakest point.'],
+          englishPractice: ['Journal club', 'Present one paper in English in a 10-minute journal-club format (to a group or recorded).'],
+        },
+        completion: 'Three critical summaries and one reviewer report are written.',
+        mastery: 'You explain a paper without notes and presented it in English.',
+        resources: [R.keshav, R.attention],
+      },
+      {
+        place: 'w6-compass',
+        title: 'Smaller, Faster, Local',
+        summary: 'The compass points the way to engines that are smaller and faster — and run on ground you control.',
+        objective: 'Optimise inference and build local AI infrastructure, measuring the quality you trade for speed.',
+        weeks: 2,
+        topics: ['Inference Optimization', 'Quantization', 'Model Compression', 'Local AI Infrastructure'],
+        objectives: ['Quantise a model and measure speed, memory and quality', 'Serve models locally with an inference server behind your own API'],
+        steps: {
+          guidedExercise: ['Shrink the engine', 'Quantise an open model to 8-bit and 4-bit (GGUF or bitsandbytes) and benchmark memory, tokens per second and quality on your evaluation set. Read about distillation and pruning and summarise when each is used.'],
+          independentExercise: ['Project 6a — Local AI infrastructure', 'Build local AI infrastructure: an inference server (vLLM or llama.cpp) with batching, behind an OpenAI-compatible API, with your evaluation suite and monitoring pointed at it. Measure throughput and latency under load and compare cost per 1,000 requests with a hosted model.'],
+          explainWithoutNotes: ['Explain the trade-off', 'Explain without notes what quantisation does to weights, why it saves memory and time, and when it hurts quality.'],
+          englishPractice: ['Explain it in English', 'Record a 3-minute English explanation of quantisation for an engineering manager deciding on hardware.'],
+        },
+        completion: 'The quantisation benchmark is reported and the local stack serves requests under load.',
+        mastery: 'You explain the trade-off without notes and the English explanation is recorded.',
+        resources: [R.vllm, R.llamacpp, R.qlora],
+      },
     ],
-    side: { place: 'w6-tree', title: 'Multimodal AI', summary: 'Models that see, hear and read.', topics: ['Multimodal AI'], objectives: ['Build a small multimodal demo'] },
-    challenge: { place: 'w6-stairs', title: 'Applied Research Project', summary: 'Ask a question, run the experiment, write it up.', topics: ['Applied research'], objectives: ['Run the experiment', 'Present the findings in English'] },
-    discovery: { place: 'w6-monolith', title: 'Emerging Architectures', summary: 'What may come after the transformer.', topics: ['Emerging architectures', 'Advanced local models'], objectives: ['Write a note on one new architecture'] },
-    bossStop: { place: 'w6-singularity', title: 'The Final Intelligence', summary: 'The last assessment of the journey.', topics: ['Research', 'Optimisation', 'Multimodal AI'], objectives: ['Explain your research', 'Defend it against questions'] },
+    side: {
+      place: 'w6-tree',
+      title: 'Eyes and Words',
+      summary: 'The cosmic tree sees as well as it reads: its leaves are images, its roots are words.',
+      objective: 'Understand and use vision-language models, and evaluate what they get wrong.',
+      weeks: 1,
+      topics: ['Multimodal AI', 'Vision-Language Models'],
+      objectives: ['Explain how images are encoded for a language model', 'Build and evaluate a small vision-language application'],
+      steps: {
+        guidedExercise: ['Open its eyes', 'Read the CLIP and LLaVA papers (abstract, method, figures), then build a small application with a vision-language model: document or screenshot understanding from your work. Evaluate it on 30 images you labelled and list its failure types.'],
+        activeReview: ['Recall the architecture', 'Without notes, draw how an image becomes tokens a language model can attend to, then check against the papers.'],
+        englishPractice: ['Listen and summarise', 'Watch an English talk on multimodal models and write a 200-word summary in English.'],
+      },
+      completion: 'The application runs and its evaluation lists the failure types.',
+      mastery: 'You recall the architecture without notes and the summary is written.',
+      resources: [R.clip, R.llava],
+    },
+    challenge: {
+      place: 'w6-stairs',
+      title: 'The Applied Research Ascent',
+      summary: 'The floating stairs climb past the edge of the known — each step an experiment that must hold your weight.',
+      objective: 'Run an applied research project: reproduce a published result and extend it.',
+      weeks: 2.5,
+      topics: ['Applied Research'],
+      objectives: ['Reproduce a published result and report any differences', 'Extend it with your own experiment and write it up as a paper'],
+      steps: {
+        practicalChallenge: ['Project 6b — Applied research', 'Choose a recent, reproducible paper close to your interests. Reproduce its main result (or a scaled-down version), report any differences honestly, then extend it with one experiment of your own (a new dataset, an ablation, a new application). Write it up as a 4–6 page paper with code and data released.'],
+        englishPresentation: ['Present at a conference', 'Give a 15-minute conference-style talk in English on your project, and take questions.'],
+      },
+      completion: 'The reproduction and the extension are done, with the write-up and code released.',
+      mastery: 'The work is presented in English as a conference talk.',
+      resources: [R.arxiv, R.keshav],
+    },
+    discovery: {
+      place: 'w6-monolith',
+      title: 'The Monolith’s Riddle',
+      summary: 'In the dark between islands stands a monolith covered in signs of what might come after the transformer — only a star visor can read them.',
+      objective: 'Understand emerging architectures and techniques, and compare them with the transformer.',
+      weeks: 0.5,
+      topics: ['Advanced Model Architectures', 'Emerging AI Techniques'],
+      objectives: ['Explain mixture-of-experts and state-space models', 'Compare them with the transformer on cost, quality and use'],
+      steps: {
+        activeReview: ['Read the riddle', 'Read the Switch Transformers and Mamba papers (and one recent technique of your choice, for example reasoning models or diffusion language models). Write a comparison table with the transformer: compute, memory, context length, quality, maturity.'],
+        explainWithoutNotes: ['Explain one architecture', 'Explain without notes how a mixture-of-experts layer routes tokens, or how a state-space model avoids quadratic attention.'],
+        englishPractice: ['Write an essay', 'Write a 600-word technical essay in English: which of these ideas you expect to matter in two years, and why.'],
+      },
+      completion: 'The comparison table is filled from the papers.',
+      mastery: 'You explain one architecture without notes and the English essay is written.',
+      resources: [R.moe, R.mamba],
+    },
+    bossStop: {
+      place: 'w6-singularity',
+      title: 'The Final Intelligence',
+      summary: 'At the singularity, the last intelligence waits — it asks not what you learned, but what you can discover.',
+      objective: 'Investigate an emerging technology, understand its scientific basis, reproduce key experiments and make a contribution of your own.',
+      weeks: 1,
+      topics: ['Research', 'Reproduction', 'Optimisation', 'Contribution'],
+      objectives: ['Explain your research', 'Reproduce a result', 'Build your contribution', 'Critique related work', 'Defend your findings'],
+      steps: {
+        bossPassed: ['Face the Final Intelligence', 'Choose an emerging technology, investigate its scientific basis, reproduce a key experiment, and deliver a contribution of your own (an application, a tool, a benchmark or a write-up others can use). Defend it in English against questions, critiquing related work. Score yourself against the rubric.'],
+      },
+      completion: BOSS_COMPLETION,
+      mastery: BOSS_MASTERY,
+      resources: [R.keshav, R.arxiv],
+    },
     rubric: rubric(
-      'Explain your research question and method.', 'Reproduce a published result.', 'Implement the experiment end to end.', 'Defend your findings against questions.'),
+      'Without notes, explain the scientific basis of the technology you investigated and how it relates to the transformer and to what you built this year.',
+      'Reproduce a key published experiment and explain any differences from the reported results.',
+      'Deliver a working contribution of your own: an application, tool, benchmark or experiment others can use.',
+      'Critique the related work: strengths, weaknesses, missing baselines and threats to validity.',
+      'Defend your findings and your choices of method against questions, and say what you would do next.',
+    ),
   },
 ];
 
 function nodesOf(p: WorldPlan, previousBoss: string | undefined): QuestNode[] {
   const id = (s: Stop) => s.place;
-  const node = (s: Stop, kind: NodeKind, requires: string[]): QuestNode => ({
-    id: id(s),
-    world: p.id,
-    kind,
-    place: s.place,
-    title: s.title,
-    summary: s.summary,
-    objectives: s.objectives,
-    topics: s.topics,
-    requires,
-    activities: ACTIVITIES[kind],
-    completion: s.completion ?? COMPLETION[kind],
-    ...(kind === 'boss' ? { rubric: p.rubric } : {}),
-  });
+  const node = (s: Stop, kind: NodeKind, requires: string[]): QuestNode => {
+    const acts = ACTIVITIES[kind];
+    return {
+      id: id(s),
+      world: p.id,
+      kind,
+      place: s.place,
+      title: s.title,
+      summary: s.summary,
+      objective: s.objective,
+      weeks: s.weeks,
+      objectives: s.objectives,
+      topics: s.topics,
+      requires: [...requires, ...(p.extra?.[s.place] ?? [])],
+      activities: acts,
+      steps: [...acts.required, ...acts.mastery].map((activity) => {
+        const step = s.steps[activity];
+        if (!step) throw new Error(`${s.place}: no step for ${activity}`);
+        return { activity, title: step[0], task: step[1] };
+      }),
+      completion: s.completion,
+      mastery: s.mastery,
+      resources: s.resources,
+      ...(kind === 'boss' ? { rubric: p.rubric } : {}),
+    };
+  };
   const [m1, m2] = p.main;
   return [
     node(p.checkpoint, 'checkpoint', previousBoss ? [previousBoss] : []),
@@ -203,7 +979,7 @@ function nodesOf(p: WorldPlan, previousBoss: string | undefined): QuestNode[] {
 }
 
 export const JOURNEY: Journey = JourneySchema.parse({
-  demo: true,
+  demo: false,
   worlds: PLANS.map((p, i) => ({ id: p.id, n: i + 1, name: p.name, theme: p.theme, boss: { name: p.boss, node: p.bossStop.place } })),
   nodes: PLANS.flatMap((p, i) => nodesOf(p, i > 0 ? PLANS[i - 1]!.bossStop.place : undefined)),
   groups: SKILL_GROUPS,
