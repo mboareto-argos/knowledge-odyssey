@@ -49,7 +49,7 @@ production builds. Demo progress is never saved: choose **Your progress (saved)*
 ## Player menu, items and gear
 
 **Menu** in the HUD opens the player menu, with three tabs:
-- **Character:** a paper doll. Your explorer is drawn in detail (32×48) with the gear worn, and five equipment slots
+- **Character:** a paper doll. Your explorer is drawn in detail (36×64) with the gear worn, and five equipment slots
   sit around them. A slot opens a picker with the gear you hold for it and how to earn the rest. Beside it are your
   level, XP and totals.
 - **Inventory:** every item in a square slot: teal for gear, gold for relics, hatched until found, E when worn.

@@ -325,7 +325,7 @@ function Portrait({ looks }: { looks: readonly string[] }) {
   const label = looks.length ? `Your explorer, wearing ${looks.length} piece${looks.length > 1 ? 's' : ''} of gear` : 'Your explorer, in travelling clothes';
   return (
     <div className="stage">
-      <PixelCanvas buf={frames[frame]!} scale={5} className="portrait" label={label} />
+      <PixelCanvas buf={frames[frame]!} scale={4} className="portrait" label={label} />
       <div className="pedestal" aria-hidden="true" />
     </div>
   );
