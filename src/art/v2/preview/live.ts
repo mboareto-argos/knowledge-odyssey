@@ -5,7 +5,8 @@ import type { Facing } from '../../sprites/character';
 import type { PathPoint } from '../../terrain';
 import { gradeSprite, lightScene } from '../compose';
 import type { OverworldScene } from '../overworld';
-import { BADGES, type RegionScene } from '../region';
+import { BADGES, type NodeStates, type RegionScene } from '../region';
+import type { NodeVisualState } from '../../sprites/nodes';
 import { bakeRegion } from '../renderRegion';
 import type { HeroPose } from '../../../engine/hero';
 
@@ -19,6 +20,15 @@ export interface LiveView {
   readonly width: number;
   readonly height: number;
   tick(t: number): void;
+  /**
+   * The places' visual states. The base layer only depends on what is locked,
+   * so other changes (available → in progress → completed → mastered) are drawn
+   * from here without rebuilding. Changes after the first call flash briefly
+   * over the place; `quiet` sets them without the flash.
+   */
+  setStates(states: NodeStates, quiet?: boolean): void;
+  /** True while a state-change flash is playing (the map keeps full frame rate). */
+  readonly busy: boolean;
   /** Scene-space hit test for nodes / world markers. */
   pick(x: number, y: number): { id: string; label: string; state?: string } | null;
 }
@@ -35,9 +45,44 @@ function spriteCanvas(buf: PixelBuffer): HTMLCanvasElement {
   return c;
 }
 
+const colors = new Map<string, string>();
+/** CSS colour for a palette index, built once (tick draws many particles a frame). */
 const rgb = (name: number, a = 1) => {
-  const c = RGBA[name]!;
-  return `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  const key = `${name}|${a}`;
+  let c = colors.get(key);
+  if (!c) {
+    const v = RGBA[name]!;
+    c = `rgba(${v[0]},${v[1]},${v[2]},${a})`;
+    colors.set(key, c);
+  }
+  return c;
+};
+
+const shadows = new WeakMap<PixelBuffer, HTMLCanvasElement>();
+/** A sprite's silhouette in black, for cloud shadows (instead of a per-frame canvas filter). */
+function shadowCanvas(buf: PixelBuffer): HTMLCanvasElement {
+  let c = shadows.get(buf);
+  if (c) return c;
+  c = document.createElement('canvas');
+  c.width = buf.width;
+  c.height = buf.height;
+  const g = c.getContext('2d')!;
+  g.drawImage(spriteCanvas(buf), 0, 0);
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, c.width, c.height);
+  shadows.set(buf, c);
+  return c;
+}
+
+/** How long a place flashes after its state changes. */
+export const FLASH_MS = 1100;
+const FLASH: Record<NodeVisualState, [string, number]> = {
+  locked: ['plaster', 4],
+  available: ['gold', 6],
+  inProgress: ['neon', 6],
+  completed: ['grass', 6],
+  mastered: ['violet', 7],
 };
 
 function routeAt(route: readonly PathPoint[], dist: number): { x: number; y: number; facing: Facing } {
@@ -63,6 +108,32 @@ export interface LiveOptions {
   readonly hero?: () => HeroPose;
   /** Node or world id to ring as selected. */
   readonly selected?: () => string | null;
+  /** Hold ambient motion still (prefers-reduced-motion): water, particles, clouds, bobbing badges. */
+  readonly still?: () => boolean;
+}
+
+interface Prepared {
+  readonly base: HTMLCanvasElement;
+  readonly animFrames: PixelBuffer[][];
+}
+const prepared = new WeakMap<RegionScene, Prepared>();
+
+/**
+ * The expensive part of a live view, kept per scene: the static base layer,
+ * baked and lit (~20 ms), and the graded animation frames. Showing a scene
+ * again, or preparing it while idle, makes creating its live view cheap.
+ */
+export function prepareLiveView(scene: RegionScene | OverworldScene): Prepared {
+  let p = prepared.get(scene);
+  if (p) return p;
+  const base = document.createElement('canvas');
+  base.width = scene.ground.width;
+  base.height = scene.ground.height;
+  const baked = bakeRegion(scene, { animated: false });
+  base.getContext('2d')!.putImageData(new ImageData(lightScene(baked, scene.lights, scene.grade) as Uint8ClampedArray<ArrayBuffer>, base.width, base.height), 0, 0);
+  p = { base, animFrames: scene.animated.map((a) => a.frames.map((f) => gradeSprite(f, scene.grade.ambient))) };
+  prepared.set(scene, p);
+  return p;
 }
 
 export function createLiveView(scene: RegionScene | OverworldScene, opts: LiveOptions = {}): LiveView {
@@ -74,15 +145,8 @@ export function createLiveView(scene: RegionScene | OverworldScene, opts: LiveOp
   const ctx = canvas.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
 
-  // Base layer: everything static, lit once.
-  const base = document.createElement('canvas');
-  base.width = W;
-  base.height = H;
-  const baked = bakeRegion(scene, { animated: false });
-  base.getContext('2d')!.putImageData(new ImageData(lightScene(baked, scene.lights, scene.grade) as Uint8ClampedArray<ArrayBuffer>, W, H), 0, 0);
-
+  const { base, animFrames } = prepareLiveView(scene);
   const ambient = scene.grade.ambient;
-  const animFrames = scene.animated.map((a) => a.frames.map((f) => gradeSprite(f, ambient)));
   const heroGrade = (f: PixelBuffer) => gradeSprite(f, Math.max(ambient, -1));
   const hero = {
     still: Object.fromEntries(Object.entries(scene.hero.idle).map(([k, v]) => [k, v.map(heroGrade)])) as Record<Facing, PixelBuffer[]>,
@@ -237,7 +301,50 @@ export function createLiveView(scene: RegionScene | OverworldScene, opts: LiveOp
     ctx.globalAlpha = 1;
   }
 
-  function tick(t: number) {
+  let states: NodeStates | null = null;
+  const stateOf = (n: { id: string; state: NodeVisualState }) => states?.[n.id] ?? n.state;
+  let flashes: { x: number; y: number; state: NodeVisualState; at: number }[] = [];
+  let clock = 0;
+
+  function setStates(next: NodeStates, quiet = false) {
+    if (states && !quiet) {
+      for (const n of scene.nodes) {
+        const to = next[n.id] ?? n.state;
+        if (to !== stateOf(n) && to !== 'locked') flashes.push({ x: n.x, y: n.y, state: to, at: clock });
+      }
+    }
+    states = next;
+  }
+
+  function flash(t: number, still: boolean) {
+    flashes = flashes.filter((f) => t - f.at < FLASH_MS);
+    for (const f of flashes) {
+      const p = (t - f.at) / FLASH_MS;
+      const [ramp, step] = FLASH[f.state];
+      const col = rgb(idxOf(ramp, step));
+      // A ring that widens around the badge, and sparks that rise from it (both fade; no motion when still).
+      const r = still ? 14 : 6 + p * 20;
+      ctx.globalAlpha = (1 - p) * 0.9;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(Math.round(f.x) + 0.5, Math.round(f.y - 12) + 0.5, r, r * 0.8, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = col;
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const d = still ? 10 : 4 + p * 18;
+        ctx.fillRect(Math.round(f.x + Math.cos(a) * d), Math.round(f.y - 12 + Math.sin(a) * d * 0.8 - (still ? 0 : p * 8)), 1, 1);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function tick(now: number) {
+    clock = now;
+    const still = opts.still?.() ?? false;
+    // Ambient animation runs on its own clock, held at one frame when motion is reduced.
+    const t = still ? 0 : now;
     ctx.drawImage(base, 0, 0);
 
     const [gHi, gLo] = GLINT[liquid] ?? GLINT.water!;
@@ -276,7 +383,7 @@ export function createLiveView(scene: RegionScene | OverworldScene, opts: LiveOp
             ? hero.cheer[Math.floor(live.t / 220) % 4]!
             : live.mode === 'victory'
               ? hero.victory[Math.floor(live.t / 300) % hero.victory.length]!
-              : hero.still[live.facing][Math.floor(t / 520) % 2]!;
+              : hero.still[live.facing][Math.floor(now / 520) % 2]!;
     } else if (isOverworld) {
       pos = routeAt(route, 0);
       frame = hero.idle[Math.floor(t / 520) % 2]!;
@@ -307,22 +414,22 @@ export function createLiveView(scene: RegionScene | OverworldScene, opts: LiveOp
 
     // Badges bob above their nodes.
     for (const n of scene.nodes) {
-      const frames = BADGES[n.state];
+      const state = stateOf(n);
+      const frames = BADGES[state];
       const b = frames[Math.floor(t / 420) % frames.length]!;
-      const bob = n.state === 'available' || n.state === 'mastered' ? Math.round(Math.sin(t / 260) * 1.5) : 0;
+      const bob = state === 'available' || state === 'mastered' ? Math.round(Math.sin(t / 260) * 1.5) : 0;
       ctx.drawImage(spriteCanvas(b), Math.round(n.x - b.width / 2), Math.round(n.y - b.height - 4 + bob));
     }
 
     particles(t);
+    flash(now, still);
 
     // Clouds (overworld) or drifting cloud shadows (regions).
     if (isOverworld) {
       for (const c of ow.clouds) {
         const x = ((c.x + t * c.speed) % (W + 80)) - 40;
         ctx.globalAlpha = 0.18;
-        ctx.filter = 'brightness(0)';
-        ctx.drawImage(spriteCanvas(c.sprite), Math.round(x + 10), Math.round(c.y + 24));
-        ctx.filter = 'none';
+        ctx.drawImage(shadowCanvas(c.sprite), Math.round(x + 10), Math.round(c.y + 24));
         ctx.globalAlpha = 0.92;
         ctx.drawImage(spriteCanvas(c.sprite), Math.round(x), Math.round(c.y));
       }
@@ -372,10 +479,20 @@ export function createLiveView(scene: RegionScene | OverworldScene, opts: LiveOp
       return w ? { id: w.id, label: `World 0${w.n} — ${w.name}`, state: w.unlocked ? 'unlocked' : 'locked' } : null;
     }
     const n = scene.nodes.find((m) => Math.abs(x - m.x) < 30 && y > m.y - 10 && y < m.y + 60);
-    return n ? { id: n.id, label: n.label, state: n.state } : null;
+    return n ? { id: n.id, label: n.label, state: stateOf(n) } : null;
   }
 
-  return { canvas, width: W, height: H, tick, pick };
+  return {
+    canvas,
+    width: W,
+    height: H,
+    tick,
+    pick,
+    setStates,
+    get busy() {
+      return flashes.length > 0;
+    },
+  };
 }
 
 function idxOf(ramp: string, step: number): number {

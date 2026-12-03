@@ -12,7 +12,7 @@ foundations, deep learning, LLMs, agents, production and research.
 | 3. Overworld MVP | ✅ Map engine, six worlds, paths, node states, explorer, HUD, read-only panels — `docs/adr/0003-overworld-mvp.md` |
 | 4. Gameplay systems | ✅ Missions with evidence, XP, levels and titles, unlocks, boss fights (rubric) — `docs/adr/0004-journal-xp-and-bosses.md` |
 | 5. Save system | ✅ Local save with backup and recovery, demo isolation, multi-tab merge, JSON export/import, reset — `docs/adr/0005-save-system.md` |
-| 6. Polish | next |
+| 6. Polish | ✅ Scene cache and idle pre-building (state changes 3–11 ms instead of ~140 ms), lighter render loop, reduced motion on the map, state-change flashes and map fades, phone portrait/landscape layouts, safe areas — `docs/adr/0006-polish-performance-and-responsiveness.md` |
 
 ## Commands
 

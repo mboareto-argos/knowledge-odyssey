@@ -1,6 +1,6 @@
 import type { OverworldScene } from '../art/v2/overworld';
 import { createLiveView, type LiveView } from '../art/v2/preview/live';
-import type { RegionScene } from '../art/v2/region';
+import type { NodeStates, RegionScene } from '../art/v2/region';
 import { clamp, crisp, framing, panBy, step, toScene, toView, zoomAt, type Camera, type Size } from './camera';
 import { HeroController, type HeroMode } from './hero';
 import type { Pt } from './pathGraph';
@@ -21,7 +21,15 @@ export interface MapCallbacks {
 }
 
 export interface MapController {
+  /**
+   * Show a scene. Showing the same scene object again keeps its live view (no
+   * re-bake); pass the places' current states with `setStates`.
+   */
   show(scene: RegionScene | OverworldScene, heroAt: string, selected?: string | null): void;
+  /** The places' visual states; changes flash over the place. */
+  setStates(states: NodeStates): void;
+  /** Stop drawing while something covers the whole map (a full-screen dialog). */
+  setPaused(paused: boolean): void;
   select(id: string | null, focus?: boolean): void;
   /** Walk the explorer to a stop; resolves when it arrives. */
   walkTo(id: string, then?: HeroMode): Promise<void>;
@@ -38,6 +46,11 @@ interface Target extends Pt {
 }
 
 const TAP_SLOP = 8;
+/** Frame interval when nothing moves: ambient pixel animation steps every 90 ms or more. */
+const IDLE_MS = 33;
+/** With reduced motion the ambient scene is still; redraw rarely (selection, flashes). */
+const STILL_MS = 120;
+const FADE_MS = 260;
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function createMapView(host: HTMLElement, cb: MapCallbacks): MapController {
@@ -65,6 +78,10 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
   let covered = { right: 0, bottom: 0 };
   /** The camera follows a walking explorer until the user selects or moves the map. */
   let follow = false;
+  let states: NodeStates | null = null;
+  let paused = false;
+  /** When the last scene change started (fades the new map in). */
+  let fadeFrom = -Infinity;
 
   const sceneSize = (): Size => ({ width: live?.width ?? 1, height: live?.height ?? 1 });
   const fix = (c: Camera) => clamp(c, sceneSize(), view);
@@ -79,6 +96,8 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
     canvas.style.height = `${view.height}px`;
     cam = fix({ ...cam, zoom: crisp(cam.zoom, dpr) });
     goal = null;
+    // Resizing clears the canvas: draw now rather than show a blank frame.
+    if (live && !paused) draw(performance.now());
   }
   const ro = new ResizeObserver(resize);
   ro.observe(host);
@@ -108,6 +127,7 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
 
   function show(next: RegionScene | OverworldScene, heroAt: string, sel: string | null = null) {
     const sameMap = scene?.id === next.id;
+    const prevScene = scene;
     scene = next;
     stops = stopsFor(next);
     targets = isOverworld(next)
@@ -116,7 +136,13 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
     heroStop = heroAt;
     const at = stopPoint(stops, heroAt) ?? targets[0] ?? { x: 0, y: 0 };
     if (!sameMap || !hero.busy) hero = new HeroController(at);
-    live = createLiveView(next, { hero: () => hero.pose(), selected: () => selected });
+    if (next !== prevScene || !live) {
+      live = createLiveView(next, { hero: () => hero.pose(), selected: () => selected, still: reducedMotion });
+      // On the same map, start from the states already shown so the next change flashes.
+      if (sameMap && states) live.setStates(states, true);
+      else states = null;
+    }
+    if (!sameMap && !reducedMotion()) fadeFrom = performance.now();
     selected = sel;
     if (!sameMap) cam = framing(sceneSize(), view, sel ? (targets.find((t) => t.id === sel) ?? at) : at, dpr);
     else cam = fix(cam);
@@ -310,11 +336,18 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
   let raf = 0;
   let last = performance.now();
   const BG = '#120f1c';
+  /** Something is moving that needs every frame: the camera, a gesture, a walk, a flash, a fade. */
+  const moving = (now: number) => goal !== null || dragging || pinch !== null || hero.pose().mode === 'walk' || (live?.busy ?? false) || now - fadeFrom < FADE_MS;
   function frame(now: number) {
     raf = requestAnimationFrame(frame);
+    if (!live || paused) {
+      last = now;
+      return;
+    }
+    // Skip frames while idle: ~30 fps of ambient animation, less with reduced motion.
+    if (!moving(now) && now - last < (reducedMotion() ? STILL_MS : IDLE_MS) - 2) return;
     const dt = Math.min(64, now - last);
     last = now;
-    if (!live) return;
     hero.update(dt);
     const pose = hero.pose();
     if (pose.mode === 'walk' && follow && !dragging && !pinch) keepVisible(pose, 0.25);
@@ -326,6 +359,12 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
         goal = null;
       }
     }
+    draw(now);
+  }
+
+  /** Draw the current state (the frame loop, and right after a resize). */
+  function draw(now: number) {
+    if (!live) return;
     live.tick(now);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = BG;
@@ -335,11 +374,25 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
     const ox = Math.round((view.width / 2 - cam.x * cam.zoom) * dpr);
     const oy = Math.round((view.height / 2 - cam.y * cam.zoom) * dpr);
     ctx.drawImage(live.canvas, ox, oy, Math.round(live.width * s), Math.round(live.height * s));
+    const fade = (now - fadeFrom) / FADE_MS;
+    if (fade < 1) {
+      // The new map comes up out of the night.
+      ctx.globalAlpha = 1 - fade;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.globalAlpha = 1;
+    }
   }
   raf = requestAnimationFrame(frame);
 
   return {
     show,
+    setStates(next) {
+      live?.setStates(next);
+      states = next;
+    },
+    setPaused(p) {
+      paused = p;
+    },
     select,
     walkTo,
     zoom: (dir) => zoom(dir),
