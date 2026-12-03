@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 
 import { itemIcon } from '../art/v2/gear';
+import { glyph, slotOutline, type GlyphName } from '../art/v2/ui';
+import type { GearSlot } from '../content/items';
 import type { PixelBuffer } from '../art/pixel';
 
 /** A pixel-art buffer drawn crisp at an integer scale. */
@@ -27,4 +29,14 @@ export function PixelCanvas({ buf, scale, className, label }: { buf: PixelBuffer
 /** An item's icon, or its silhouette while it is not held. */
 export function ItemIcon({ look, held = true, scale = 3 }: { look: string; held?: boolean; scale?: number }) {
   return <PixelCanvas buf={itemIcon(look, held)} scale={scale} className="item-icon" />;
+}
+
+/** A menu glyph (tabs, stats, skill groups), on the item icons' pixel grid. */
+export function Glyph({ name, scale = 2, className }: { name: GlyphName; scale?: number; className?: string }) {
+  return <PixelCanvas buf={glyph(name)} scale={scale} className={`glyph ${className ?? ''}`} />;
+}
+
+/** The dim outline of an empty gear slot. */
+export function SlotOutline({ slot, scale = 4 }: { slot: GearSlot; scale?: number }) {
+  return <PixelCanvas buf={slotOutline(slot)} scale={scale} className="slot-outline" />;
 }

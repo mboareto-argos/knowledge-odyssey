@@ -2,17 +2,19 @@ import { PixelBuffer } from '../pixel';
 import type { CharacterSheet } from '../sprites/character';
 
 /**
- * The Explorer, v2 — 18×26, hand-placed. Same character as v1 (wide straw
- * hat, crimson scarf, teal field coat, leather pack) drawn with a larger head
- * and shaded on palette ramps. Authored as a body (rows 0–21) plus legs
- * (rows 22–25), so walk cycles only redraw the legs and stay on-model.
+ * The Explorer on the map — 18×26, the same character as the menu portrait
+ * (portrait.ts): a khaki bush hat with a crimson band, a crimson scarf, an
+ * open teal field jacket, a satchel on a cross-body strap, and tall boots.
+ * Hat and head take ten rows of 26, so the figure reads as an explorer and
+ * not a bobblehead. Authored as a body (rows 0–18) plus legs (rows 19–25),
+ * so walk cycles only redraw the legs and stay on-model.
  */
 export const HERO_W = 18;
 export const HERO_H = 26;
 
 const LEGEND: Readonly<Record<string, string>> = {
   k: 'ink1',
-  a: 'wheat2', b: 'wheat3', c: 'wheat4', d: 'wheat5',
+  a: 'dirt3', b: 'sand1', c: 'sand2', d: 'sand3', s: 'plaster5',
   S: 'crimson3', T: 'crimson4', U: 'crimson2',
   I: 'crimson3', J: 'crimson4', g: 'skin4',
   m: 'dirt1', n: 'dirt2', o: 'dirt3',
@@ -25,101 +27,107 @@ const LEGEND: Readonly<Record<string, string>> = {
   x: 'wood1', y: 'wood3',
 };
 
-const HAT = [
-  '.......kkkk.......',
-  '.....kkcddck......',
-  '....kbccddcckk....',
-  '....kbbccccbbk....',
-  '...kIIJJJJJJIIk...',
-  '.kkbbccccccccbbkk.',
-  'kbbbcccccccccccbbk',
-  '.kkaabbbbbbbbbaakk',
-];
-
 const BODY_DOWN = [
-  ...HAT,
-  '...kmnnnnnnnnnmk..',
-  '...knhhhhhhhhhnk..',
-  '...khjhhhhhhhjhk..',
-  '...khEwhhhhhEwhk..',
-  '...khEEhhhhhEEhk..',
-  '...kqhhhHHHhhhqk..',
-  '....kHhhhhhhhHk...',
-  '...kUSTTTTTTTSUk..',
-  '..kpUSSSSTSSSSUpk.',
-  '.kpCDFFGSSFDDDCpk.',
-  '.kgCDFGFSDDDDDCgk.',
-  '.kgCDFFDSDDDDDCgk.',
-  '.kkBBBBBYBBBBBBkk.',
-  '..kCDFFDDDDDDDCk..',
+  '......kkkkkk......',
+  '.....kccbbcck.....',
+  '....kddccccbbk....',
+  '...kkIIIIIIJJkk...',
+  '..kbddccccccbbak..',
+  '...kknnHHHHnnkk...',
+  '....knhhhhhhmk....',
+  '....knwEhhEwmk....',
+  '....khhhhHhhHk....',
+  '....khhhjjhhHk....',
+  '.....khhhhhHk.....',
+  '...kkkSSSSSTkkk...',
+  '..kFCPGssFFFFDDk..',
+  '.kGFkFPGsSTFFkDCk.',
+  '.kGFkFFPDTFFFkDCk.',
+  '.kGFkDDFPFFFFkDCk.',
+  '.kGFkFFFFPFFFkDCk.',
+  '.kGFkBBBYBPPpkDCk.',
+  '.kggkCCFFFFFFkggk.',
 ];
 
 const BODY_UP = [
-  ...HAT,
-  '...kmnnnnnnnnnmk..',
-  '...knnoonnnoonnk..',
-  '...knnnoonnnnonk..',
-  '...kmnnnnnnnnnmk..',
-  '...kkmnnnnnnnmkk..',
-  '....kHhHHHHHhHk...',
-  '....kkHHHHHHHkk...',
-  '...kUSSSSSSSSSUk..',
-  '..kCUPVVVVVVVPUCk.',
-  '.kDCPVppppppVPPCDk',
-  '.kgCPppYYYppPPPCgk',
-  '.kgCPpppppppPPPCgk',
-  '.kkBPPPPPPPPPPPBkk',
-  '..kCDDDDDDDDDDCk..',
+  '......kkkkkk......',
+  '.....kcccccck.....',
+  '....kddccccbbk....',
+  '...kkIIIIIIJJkk...',
+  '..kbddccccccbbak..',
+  '...kknnnnnnnmkk...',
+  '....knnnnnnnmk....',
+  '....khnnnnnnHk....',
+  '....knnnnnnnmk....',
+  '....knoooooomk....',
+  '.....kHHHHHHk.....',
+  '...kkkSSSSSTkkk...',
+  '..kCCFFFFFFFPDDk..',
+  '.kCCkFFFFFFPFkDDk.',
+  '.kCCkFFFDFPFFkDDk.',
+  '.kCCkFFFDPFoooDDk.',
+  '.kCCkFFFPFFnnmDDk.',
+  '.kCCkBBPBBBnnmDDk.',
+  '.kggkFFFFFFFFkggk.',
 ];
 
 const BODY_RIGHT = [
-  '.......kkkkk......',
-  '......kcdddck.....',
-  '.....kbccddcck....',
-  '.....kbbcccccbk...',
-  '.....kIIJJJJJIk...',
-  '..kkbbbcccccccbkk.',
-  '.kbbbbcccccccccbbk',
-  '..kkaabbbbbbbbaak.',
-  '....kmmnnnnnnhk...',
-  '....kmmnnnhhhhhk..',
-  '....kmnnhhhhEwhk..',
-  '....kmnnhhhhEEhk..',
-  '....kknnhhhhhhhjk.',
-  '.....kkkqhhhHhk...',
-  '...kkk.kkHhhhk....',
-  '..kpVPkUSTTTTUk...',
-  '..kpVPkCSSTSSCk...',
-  '..kpPPkCDDFFGCk...',
-  '..kpYPkCDDFFggk...',
-  '..kkPPkCDDDFggk...',
-  '...kkkkBBBYBBk....',
-  '......kCDDDDCk....',
+  '......kkkkkk......',
+  '.....kcccccck.....',
+  '....kddcccccck....',
+  '...kkJIIIIIIJkkk..',
+  '..kbbccccccccdddk.',
+  '...kkknnnHHHHkkk..',
+  '.....knnnhhhhk....',
+  '.....knnhhhEhk....',
+  '.....knnHhhhhhk...',
+  '.....kHhhhhhjk....',
+  '......khhhhhk.....',
+  '......kSSSSSk.....',
+  '.....kDPCCFsSk....',
+  '...kkkDkCGFsTk....',
+  '..koooPkCGkGk.....',
+  '..kmnnDkCGkGk.....',
+  '..kmnnDkCGkGk.....',
+  '..kmnnBkCGkBk.....',
+  '...kkkDFggFGk.....',
 ];
 
 const LEGS_FRONT = [
-  '...kCCDDDDDDDCCk..',
-  '....kLLMk.kLLMk...',
-  '....kxyyk.kxyyk...',
-  '....kkkkk.kkkkk...',
+  '..kkkLLLMMLLLkkk..',
+  '....kLLMkkLLMk....',
+  '....kLLMkkLLMk....',
+  '....kLLLkkLLLk....',
+  '....kyyykkyyyk....',
+  '...kxyxxkkxxyxk...',
+  '....kkkk..kkkk....',
 ];
 const LEGS_FRONT_STEP = [
-  '...kCCDDDDDDDCCk..',
-  '....kLLMk.kLLMk...',
-  '....kxyyk.kkkkk...',
-  '....kkkkk.........',
+  '..kkkLLLMMLLLkkk..',
+  '....kLLMkkLLMk....',
+  '....kLLMkkLLMk....',
+  '....kLLLkkyyyk....',
+  '....kyyykkxxyxk...',
+  '...kxyxxk.kkkk....',
+  '....kkkk..........',
 ];
 const LEGS_SIDE = [
-  '......kCCDDCCk....',
-  '.......kLLMMk.....',
-  '.......kxyyyyk....',
-  '.......kkkkkkk....',
+  '.....kLLLLLLk.....',
+  '......kLLLMk......',
+  '......kLLLMk......',
+  '......kLLLMk......',
+  '......kyyyykk.....',
+  '......kxxxxyyk....',
+  '.......kkkkkk.....',
 ];
 const LEGS_SIDE_STRIDE = [
-  '......kCCDDCCk....',
-  '......kLLkkLLMk...',
-  '.....kxyyk.kxyyyk.',
-  '.....kkkkk.kkkkkk.',
+  '.....kLLLLLLk.....',
+  '....kLLLkkLLMk....',
+  '....kLLLkkLLMk....',
+  '....kLLLkkLLMk....',
+  '...kyyyykkyyykk...',
+  '..kxxxxxkkxxxyyk..',
+  '...kkkkk..kkkkk...',
 ];
 
 function check(rows: readonly string[]): readonly string[] {
@@ -152,12 +160,12 @@ function mirrorRows(rows: readonly string[]): string[] {
   return rows.map((r) => [...r].reverse().join(''));
 }
 
-/** Idle breathing: the body (not the hat brim) sinks one pixel. */
+/** Idle breathing: the chest and arms (not the hat, head or legs) sink one pixel. */
 function breathe(buf: PixelBuffer): PixelBuffer {
   const out = new PixelBuffer(buf.width, buf.height);
   for (let y = 0; y < buf.height; y++) {
     for (let x = 0; x < buf.width; x++) {
-      const src = y >= 9 && y < 22 ? y - 1 : y;
+      const src = y >= 12 && y < 19 ? y - 1 : y;
       const v = buf.get(x, src);
       if (v) out.set(x, y, v);
     }
@@ -165,15 +173,15 @@ function breathe(buf: PixelBuffer): PixelBuffer {
   return out;
 }
 
-/** Both arms raised, hands open above the hat brim. */
-function armsUp(buf: PixelBuffer, hand: string): PixelBuffer {
+/** Both arms raised, hands open beside the hat. */
+function armsUp(buf: PixelBuffer, hand: string, coat: string): PixelBuffer {
   const out = buf.clone();
-  for (const y of [18, 19]) {
-    out.set(1, y, 0).set(2, y, 'ink1').set(16, y, 0).set(15, y, 'ink1');
-  }
-  for (const [x, dir] of [[1, -1], [16, 1]] as const) {
-    for (let y = 9; y < 17; y++) out.set(x, y, 'cloth3').set(x - dir, y, 'ink1');
-    out.set(x, 7, hand).set(x, 8, hand).set(x - dir, 7, 'ink1').set(x - dir, 8, 'ink1').set(x, 6, 'ink1');
+  for (let y = 13; y <= 18; y++) for (const x of [1, 2, 3, 14, 15, 16]) out.set(x, y, 0);
+  for (const [a, b, outer, inner] of [[1, 2, 0, 3], [15, 16, 17, 14]] as const) {
+    for (let y = 6; y <= 12; y++) out.set(a, y, coat).set(b, y, coat).set(outer, y, 'ink1');
+    for (let y = 6; y <= 11; y++) out.set(inner, y, 'ink1');
+    for (const y of [4, 5]) out.set(a, y, hand).set(b, y, hand).set(outer, y, 'ink1').set(inner, y, 'ink1');
+    out.set(a, 3, 'ink1').set(b, 3, 'ink1');
   }
   return out;
 }
@@ -189,7 +197,7 @@ export function buildHero(look: HeroLook = {}): CharacterSheet {
   const upR = compose(BODY_UP, mirrorRows(LEGS_FRONT_STEP).map((r) => r.slice(1) + '.'), 'up');
   const right = compose(BODY_RIGHT, LEGS_SIDE, 'right');
   const stride = compose(BODY_RIGHT, LEGS_SIDE_STRIDE, 'right');
-  const cheer = armsUp(down, look.legend?.g ?? LEGEND.g!);
+  const cheer = armsUp(down, look.legend?.g ?? LEGEND.g!, look.legend?.F ?? LEGEND.F!);
   const star = PixelBuffer.fromLegend(['..k..', '.kYk.', 'kYwYk', '.kYk.', '..k..'], LEGEND);
   return {
     idle: { down: [down, breathe(down)], up: [up, breathe(up)], right: [right, breathe(right)], left: [right.flipX(), breathe(right).flipX()] },

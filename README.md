@@ -16,6 +16,7 @@ foundations, deep learning, LLMs, agents, production and research.
 | Post-MVP: Skill tree | ✅ Bronze/Silver/Gold mastery with its own evidence, 22 skills in 4 groups — `docs/adr/0007-skill-tree-and-mastery.md` |
 | Post-MVP: Player menu and gear | ✅ Character, Inventory and Skills tabs; 6 relics and 6 pieces of gear earned by bosses and Silver mastery, opening optional places and worn on the explorer — `docs/adr/0008-player-menu-items-and-gear.md` |
 | Post-MVP: Item reveals | ✅ Using a relic or gear plays on the map: item raised, trail of light to what it opens, burst, then the unlock — `docs/adr/0009-item-reveal-animations.md` |
+| Post-MVP: Menu redesign | ✅ Pixel frame and tabs, paper doll with a detailed portrait and slot pickers, uniform inventory slots, skill tree drawn as a dependency graph — `docs/adr/0010-player-menu-redesign.md` |
 
 ## Commands
 
@@ -48,9 +49,12 @@ production builds. Demo progress is never saved: choose **Your progress (saved)*
 ## Player menu, items and gear
 
 **Menu** in the HUD opens the player menu, with three tabs:
-- **Character:** your explorer with the gear worn, your level, XP and totals, and a select per equipment slot.
-- **Inventory:** every item. One you have not found yet shows as a silhouette, with how to earn it.
-- **Skills:** the skill tree (below).
+- **Character:** a paper doll. Your explorer is drawn in detail (36×64) with the gear worn, and five equipment slots
+  sit around them. A slot opens a picker with the gear you hold for it and how to earn the rest. Beside it are your
+  level, XP and totals.
+- **Inventory:** every item in a square slot: teal for gear, gold for relics, hatched until found, E when worn.
+  Choose one to see what it does and how to earn it.
+- **Skills:** the skill tree as a graph (below).
 
 Items are never bought or dropped at random:
 - **Relics** come from defeating each world's guardian and are the key to the next world.
@@ -69,7 +73,9 @@ lights up when the trail arrives. This happens on its own when you earn the item
 
 ## Skill tree
 
-The **Skills** tab of the player menu shows the skill tree: four groups, 22 skills, each with a medal for its mastery. A skill opens once
+The **Skills** tab of the player menu shows the skill tree as a graph, laid out from each skill's prerequisites. It
+has four groups and 22 skills. Each node has its group's glyph and a ring in its medal's colour. A connector lights up
+once the skill below has Bronze. Drag or scroll to pan, and use the arrow keys to move between skills (ADR 0010). A skill opens once
 you start a mission that teaches it and the skills it builds on have Bronze. Then record each level with written evidence:
 **Bronze** — explain the basics; **Silver** — solve problems and implement a solution; **Gold** — teach it, compare
 approaches and defend a decision. Mastery is never granted by completing places and earns no XP. Skills are data in

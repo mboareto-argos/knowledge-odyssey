@@ -360,6 +360,8 @@ export interface SlotView {
   readonly worn: ItemView | null;
   /** Gear held for this slot. */
   readonly choices: readonly ItemView[];
+  /** Gear for this slot not found yet. */
+  readonly missing: readonly ItemView[];
 }
 
 export interface InventoryView {
@@ -420,6 +422,7 @@ export function inventory(j: Journey, ledger: Ledger, equipped: Equipped): Inven
       label: SLOT_LABEL[slot],
       worn: gear.find((g) => g.slot === slot && g.worn) ?? null,
       choices: gear.filter((g) => g.slot === slot && g.held),
+      missing: gear.filter((g) => g.slot === slot && !g.held),
     })),
     held: all.filter((i) => i.held).length,
     total: all.length,
