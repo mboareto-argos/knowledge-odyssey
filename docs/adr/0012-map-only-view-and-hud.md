@@ -60,6 +60,9 @@ References looked at:
     sheet hides the hotbar. The corner buttons are icon-only, so the plate
     keeps its width.
   - The development demo bar lifts the hotbar above itself.
+  - On narrower screens with a side panel open (≤ 1100 px wide, or a phone
+    on its side, ≤ 520 px tall), the corner buttons go icon-only and the
+    plate is capped in width, so the two never overlap in the space left.
 
 ## Consequences
 
