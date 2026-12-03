@@ -9,6 +9,7 @@ export const ACTIVITY_XP = {
   explainWithoutNotes: 20,
   practicalChallenge: 30,
   englishPresentation: 30,
+  englishPractice: 20,
   bossPassed: 100,
 } as const;
 
@@ -21,6 +22,7 @@ export const ACTIVITY_LABEL: Record<ActivityKind, string> = {
   explainWithoutNotes: 'Explain it without notes',
   practicalChallenge: 'Practical challenge',
   englishPresentation: 'Technical presentation in English',
+  englishPractice: 'English practice',
   bossPassed: 'Boss fight passed',
 };
 
@@ -32,6 +34,7 @@ export const ACTIVITY_PROMPT: Record<ActivityKind, string> = {
   explainWithoutNotes: 'Write the explanation as you gave it, without notes.',
   practicalChallenge: 'Link the code or describe what you built and how you tested it.',
   englishPresentation: 'Where did you present it (recording, slides, audience)?',
+  englishPractice: 'What did you read, hear, say or write in English? Paste it or link the recording, and note what was hard.',
   bossPassed: 'Recorded by the boss fight.',
 };
 
@@ -40,10 +43,10 @@ export const EVIDENCE_MIN_CHARS = 30;
 
 /**
  * Levels: total XP needed to reach each level (index 0 = level 1).
- * The whole journey offers 2,220 XP (370 per world), so the last level is
+ * The whole journey offers 2,820 XP (470 per world), so the last level is
  * reachable only near the end.
  */
-export const LEVEL_XP = [0, 60, 140, 240, 360, 500, 660, 840, 1040, 1260, 1500, 1760, 2040] as const;
+export const LEVEL_XP = [0, 80, 180, 300, 460, 640, 840, 1070, 1320, 1600, 1900, 2240, 2600] as const;
 
 /** Title unlocked from a level on. */
 export const LEVEL_TITLES: readonly { readonly from: number; readonly title: string }[] = [

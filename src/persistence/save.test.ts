@@ -47,6 +47,21 @@ describe('save format', () => {
     expect(parseSave(JSON.stringify({ ...v1, version: 0 }))).toMatchObject({ ok: false, error: expect.stringContaining('version') });
   });
 
+  it('upgrades a version-2 save: boss attempts gain the analyse criterion from justify, so a defeated boss stays defeated', () => {
+    const at = T0.toISOString();
+    const scores = { explain: 'meets', solve: 'strong', implement: 'meets', justify: 'strong' };
+    const notes = { explain: 'e', solve: 's', implement: 'i', justify: 'j' };
+    const v2 = { app: APP_ID, version: 2, savedAt: at, name: 'Ana', journal: { events: [...ONE.events, { type: 'bossAttempt', node: 'w1-guardian', scores, notes, at }] }, equipped: { tool: 'vector-lens' } };
+    const r = parseSave(JSON.stringify(v2));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const boss = r.save.journal.events.at(-1) as { scores: Record<string, string>; notes: Record<string, string> };
+    expect(boss.scores).toEqual({ ...scores, analyse: 'strong' });
+    expect(boss.notes.analyse).toBe('j');
+    expect(r.save.journal.events.slice(0, -1)).toEqual(ONE.events);
+    expect(r.save.equipped).toEqual({ tool: 'vector-lens' });
+  });
+
   it('loads a version-1 save (before skill mastery) unchanged', () => {
     const v1 = { app: APP_ID, version: 1, savedAt: T0.toISOString(), name: 'Ana', journal: ONE };
     const r = parseSave(JSON.stringify(v1));

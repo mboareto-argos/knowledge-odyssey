@@ -297,6 +297,7 @@ function LevelBlock({ skill, level }: { skill: SkillView; level: SkillLevel }) {
       <h3 id={`lvl-${level}`}>
         <Medal level={done ? level : null} /> {m.name} <span className="muted small">— {m.meaning}</span>
       </h3>
+      <p className="level-goal">{skill.levels[level]}</p>
       {done ? (
         <>
           <p className="small ok">

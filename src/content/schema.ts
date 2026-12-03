@@ -30,6 +30,20 @@ export const NodeSchema = z.object({
    * required ones complete the place; the mastery ones prove mastery.
    */
   activities: z.object({ required: z.array(activity).min(1), mastery: z.array(activity) }),
+  /** What the learner will be able to do after this place, in one sentence. */
+  objective: z.string().min(1),
+  /** Estimated duration in weeks, at about 1.5–2 hours a day. */
+  weeks: z.number().positive(),
+  /**
+   * The place's steps, in the order to do them: one per activity, each with a
+   * specific, checkable task (what to do and what to hand in as evidence).
+   * They are what a future interior view of the place will lay out.
+   */
+  steps: z.array(z.object({ activity, title: z.string().min(1), task: z.string().min(1) })).min(1),
+  /** What mastering the place means, beyond completing it. */
+  mastery: z.string().min(1),
+  /** A few high-quality references (at most three). */
+  resources: z.array(z.object({ title: z.string().min(1), url: z.string().url().optional() })).max(3),
   /** Boss only: what the assessment checks. */
   rubric: z.array(z.object({ id: z.string(), label: z.string(), description: z.string() })).optional(),
   /** What counts as done. */
@@ -66,6 +80,8 @@ export const SkillSchema = z.object({
   places: z.array(z.string()).min(1),
   /** Skills this one builds on: each needs Bronze before this one can be assessed. */
   builds: z.array(z.string()),
+  /** What each level means for this skill, specifically (the generic criteria still apply). */
+  levels: z.object({ bronze: z.string().min(1), silver: z.string().min(1), gold: z.string().min(1) }),
 });
 export type Skill = z.infer<typeof SkillSchema>;
 
@@ -114,6 +130,10 @@ export const JourneySchema = z
       if ((n.kind === 'boss') !== !!n.rubric?.length) ctx.addIssue({ code: 'custom', message: `${n.id}: a rubric belongs to bosses, and every boss needs one` });
       const acts = [...n.activities.required, ...n.activities.mastery];
       if (new Set(acts).size !== acts.length) ctx.addIssue({ code: 'custom', message: `${n.id}: activity listed twice` });
+      // One step per activity, no more, no less.
+      const stepActs = n.steps.map((s) => s.activity);
+      if (new Set(stepActs).size !== stepActs.length || stepActs.length !== acts.length || !acts.every((a) => stepActs.includes(a)))
+        ctx.addIssue({ code: 'custom', message: `${n.id}: needs exactly one step per activity` });
     }
     for (const w of j.worlds) {
       const mine = j.nodes.filter((n) => n.world === w.id);

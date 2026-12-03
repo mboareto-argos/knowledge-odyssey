@@ -41,6 +41,9 @@ const GLYPHS = {
   'deep-learning': ['kk......kk', 'kCk....kck', '.kkk..kkk.', '...kkkk...', '..kWCCck..', '..kCCcnk..', '...kkkk...', '.kkk..kkk.', 'kck....kck', 'kk......kk'],
   engineering: ['.kk...kk..', 'kMk...kMk.', 'kMMkkkMmk.', '.kMMMMmk..', '..kMMmk...', '...kmk....', '...kpk....', '...kpk....', '...kppk...', '....kk....'],
   research: ['....k.....', '...kvk....', '...kVk....', 'kkkkXkkkk.', 'kvVXWXVvk.', '.kkkXkkk..', '...kVk....', '...kvk....', '....k.....', '..........'],
+  agents: ['....kk....', '....kk....', '.kkkkkkkk.', 'kMMMMMMMMk', 'kMCCMMCCMk', 'kMMMMMMMMk', 'kMMkkkkMMk', 'kMMMMMMMNk', '.kkkkkkkk.', '..........'],
+  production: ['...kkkk...', '.kkMMMMkk.', '.kMMMMMMk.', 'kkMMkkMNkk', 'kMMk..kMNk', 'kMMk..kNNk', 'kkMMkkNNkk', '.kMMNNNNk.', '.kkNNNNkk.', '...kkkk...'],
+  english: ['..........', '.kkkkkkkk.', 'kWWWWWWWWk', 'kWkkWkkkWk', 'kWWWWWWWWk', 'kWkkkkWkWk', 'kWWWWWWWWk', '.kkWkkkkk.', '..kWk.....', '..kk......'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type GlyphName = keyof typeof GLYPHS;

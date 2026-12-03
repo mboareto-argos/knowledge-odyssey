@@ -7,10 +7,37 @@ import { canVisit, EMPTY_PROGRESS, heroLocation, missingPrerequisites, nodeState
 const J = JOURNEY;
 
 describe('content', () => {
-  it('is valid demo content with six worlds of seven places', () => {
-    expect(J.demo).toBe(true);
+  it('is the real curriculum (not demo content) with six worlds of seven places', () => {
+    expect(J.demo).toBe(false);
     expect(J.worlds).toHaveLength(6);
     for (const w of J.worlds) expect(J.nodes.filter((n) => n.world === w.id)).toHaveLength(7);
+  });
+
+  it('gives every place an objective, a step per activity, a mastery criterion and at most three resources', () => {
+    for (const n of J.nodes) {
+      const acts = [...n.activities.required, ...n.activities.mastery];
+      expect(n.steps.map((x) => x.activity).sort(), n.id).toEqual(acts.sort());
+      expect(n.objective.length, n.id).toBeGreaterThan(20);
+      expect(n.mastery.length, n.id).toBeGreaterThan(20);
+      expect(n.resources.length, n.id).toBeLessThanOrEqual(3);
+    }
+    // Every place but the bosses practises English for mastery.
+    for (const n of J.nodes.filter((x) => x.kind !== 'boss' && x.kind !== 'challenge')) expect(n.activities.mastery, n.id).toContain('englishPractice');
+  });
+
+  it('judges every boss on explanation, problem solving, implementation, critical analysis and justification', () => {
+    for (const n of J.nodes.filter((x) => x.kind === 'boss')) expect(n.rubric!.map((c) => c.id), n.id).toEqual(['explain', 'solve', 'implement', 'analyse', 'justify']);
+  });
+
+  it('plans about a year of study: 470 XP and one gear-gated deep dive per world', () => {
+    const weeks = J.nodes.reduce((t, n) => t + n.weeks, 0);
+    expect(weeks).toBeGreaterThanOrEqual(46);
+    expect(weeks).toBeLessThanOrEqual(54);
+    for (const w of J.worlds) {
+      const ns = J.nodes.filter((n) => n.world === w.id);
+      expect(ns.reduce((t, n) => t + xpAvailable(n), 0), w.id).toBe(470);
+      expect(ns.filter((n) => J.items.some((i) => i.opens.includes(n.id))), w.id).toHaveLength(1);
+    }
   });
 
   it('rejects prerequisite cycles and unknown ids', () => {
@@ -74,7 +101,7 @@ describe('unlocking', () => {
 describe('xp', () => {
   it('comes from the balance table, and a boss is worth 100', () => {
     expect(xpAvailable(J.nodes.find((n) => n.kind === 'boss')!)).toBe(100);
-    expect(xpAvailable(J.nodes.find((n) => n.id === 'w1-library')!)).toBe(60);
+    expect(xpAvailable(J.nodes.find((n) => n.id === 'w1-library')!)).toBe(80);
   });
 });
 

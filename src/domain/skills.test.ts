@@ -28,15 +28,25 @@ const libraryStarted = () => run(EMPTY_JOURNAL, rec('w1-camp', 'activeReview'), 
 
 describe('skill tree content', () => {
   it('has the brief’s groups and a skill for every world', () => {
-    expect(J.groups.map((g) => g.name)).toEqual(expect.arrayContaining(['AI Fundamentals', 'Deep Learning', 'AI Engineering']));
+    expect(J.groups.map((g) => g.name)).toEqual(expect.arrayContaining(['AI Fundamentals', 'Deep Learning', 'LLM Engineering', 'Agentic Systems', 'Production AI', 'Research Frontier', 'Professional English']));
     for (const w of J.worlds) expect(J.skills.some((s) => s.places.some((p) => J.nodes.find((n) => n.id === p)!.world === w.id))).toBe(true);
   });
 
+  it('says what Bronze, Silver and Gold mean for every skill, and practises English at every boss', () => {
+    for (const s of J.skills) for (const l of ['bronze', 'silver', 'gold'] as const) expect(s.levels[l].length, `${s.id} ${l}`).toBeGreaterThan(20);
+    const english = J.skills.filter((s) => s.group === 'english');
+    expect(english.length).toBeGreaterThanOrEqual(6);
+    // The English track runs through every world, and every boss practises it.
+    for (const w of J.worlds) expect(english.some((s) => s.places.some((p) => J.nodes.find((n) => n.id === p)!.world === w.id)), w.id).toBe(true);
+    for (const b of J.nodes.filter((n) => n.kind === 'boss')) expect(english.some((s) => s.places.includes(b.id)), b.id).toBe(true);
+  });
+
   it('rejects unknown places, unknown base skills and cycles', () => {
+    const LV = { bronze: 'b', silver: 's', gold: 'g' };
     const base = { ...J, groups: [...J.groups], skills: [...J.skills] };
     const bad = (skills: typeof J.skills) => JourneySchema.safeParse({ ...base, skills }).success;
-    expect(bad([...J.skills, { id: 'x', group: 'fundamentals', name: 'X', summary: 'X', places: ['w9-nowhere'], builds: [] }])).toBe(false);
-    expect(bad([...J.skills, { id: 'x', group: 'fundamentals', name: 'X', summary: 'X', places: ['w1-library'], builds: ['nope'] }])).toBe(false);
+    expect(bad([...J.skills, { id: 'x', group: 'fundamentals', name: 'X', summary: 'X', places: ['w9-nowhere'], builds: [], levels: LV }])).toBe(false);
+    expect(bad([...J.skills, { id: 'x', group: 'fundamentals', name: 'X', summary: 'X', places: ['w1-library'], builds: ['nope'], levels: LV }])).toBe(false);
     expect(bad(J.skills.map((s) => (s.id === 'linear-algebra' ? { ...s, builds: ['machine-learning'] } : s)))).toBe(false);
     expect(bad(J.skills)).toBe(true);
   });
@@ -55,11 +65,11 @@ describe('skill mastery', () => {
 
   it('needs Bronze in the skills it builds on', () => {
     const j = run(libraryStarted(), rec('w1-library', 'guidedExercise'), rec('w1-library', 'independentExercise'), { type: 'start', node: 'w1-observatory' });
-    // Machine Learning builds on Linear Algebra, Calculus and Probability.
-    expect(skillGate(J, fold(J, j).progress, {}, 'machine-learning')).toContain('Start a mission');
-    const ready = run(j, rec('w1-observatory', 'guidedExercise'), rec('w1-observatory', 'independentExercise'), { type: 'start', node: 'w1-yard' });
-    const r = apply(J, ready, assess('machine-learning', 'bronze'), now());
-    expect(r).toMatchObject({ ok: false, error: expect.stringContaining('Reach Bronze in Linear Algebra, Calculus, Probability') });
+    // Machine Learning (taught from the first camp) builds on Linear Algebra, Calculus and Probability.
+    const need = 'Reach Bronze in Linear Algebra, Calculus and Optimisation, Probability and Statistics';
+    expect(skillGate(J, fold(J, j).progress, {}, 'machine-learning')).toContain(need);
+    const r = apply(J, j, assess('machine-learning', 'bronze'), now());
+    expect(r).toMatchObject({ ok: false, error: expect.stringContaining(need) });
   });
 
   it('goes Bronze → Silver → Gold, one level at a time', () => {

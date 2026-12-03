@@ -32,6 +32,7 @@ function readyForBoss(): Journal {
     rec('w1-library', 'independentExercise'),
     rec('w1-observatory', 'guidedExercise'),
     rec('w1-observatory', 'independentExercise'),
+    rec('w1-cottage', 'guidedExercise'),
     rec('w1-yard', 'practicalChallenge'),
   );
 }
@@ -64,8 +65,10 @@ describe('journal', () => {
     const r1 = apply(J, EMPTY_JOURNAL, rec('w1-camp', 'activeReview'), now());
     expect(r1.ok && r1.outcome).toMatchObject({ xp: ACTIVITY_XP.activeReview, completed: ['w1-camp'], unlocked: ['w1-library'] });
     const r2 = r1.ok ? apply(J, r1.journal, rec('w1-camp', 'explainWithoutNotes'), now()) : r1;
-    expect(r2.ok && r2.outcome).toMatchObject({ mastered: ['w1-camp'] });
-    expect(r2.ok && r2.ledger.records['w1-camp']!.xp).toBe(xpAvailable(J.nodes[0]!));
+    expect(r2.ok && r2.outcome.mastered).toEqual([]);
+    const r3 = r2.ok ? apply(J, r2.journal, rec('w1-camp', 'englishPractice'), now()) : r2;
+    expect(r3.ok && r3.outcome).toMatchObject({ mastered: ['w1-camp'] });
+    expect(r3.ok && r3.ledger.records['w1-camp']!.xp).toBe(xpAvailable(J.nodes[0]!));
   });
 
   it('never lets a boss be recorded as an activity', () => {
@@ -85,7 +88,7 @@ describe('journal', () => {
     expect(lost.ok && lost.outcome.boss).toMatchObject({ passed: false, xp: 0 });
     expect(lost.ok && lost.outcome.xp).toBe(0);
     expect(lost.ok && nodeState(J, lost.ledger.progress, 'w1-guardian')).toBe('inProgress');
-    expect(lost.ok && lost.outcome.boss!.hp).toBe(0.25);
+    expect(lost.ok && lost.outcome.boss!.hp).toBe(0.2);
 
     const won = lost.ok ? apply(J, lost.journal, { type: 'fightBoss', node: 'w1-guardian', scores: scores('meets'), notes: notes() }, now()) : lost;
     expect(won.ok && won.outcome).toMatchObject({ xp: ACTIVITY_XP.bossPassed, worldsOpened: ['w2'], completed: ['w1-guardian'] });

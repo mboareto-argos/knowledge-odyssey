@@ -54,7 +54,7 @@ describe('missions in the store', () => {
     const s = useApp.getState();
     expect(s.ledger.xp).toBe(10);
     expect(s.progress.nodes['w1-camp']).toBe('completed');
-    expect(feedbackLines(JOURNEY, s.feedback.at(-1)!.outcome).map((l) => l.text)).toEqual(['+10 XP', 'Completed: Trailhead: Setting Out', 'Unlocked: Vectors and Matrices']);
+    expect(feedbackLines(JOURNEY, s.feedback.at(-1)!.outcome).map((l) => l.text)).toEqual(['+10 XP', 'Completed: The Learning Problem', 'Unlocked: Vectors and Matrices']);
   });
 });
 
@@ -90,9 +90,13 @@ describe('panels', () => {
   it('splits activities into required and mastery, with the XP each pays', () => {
     const p = nodePanel(JOURNEY, EMPTY, 'w1-camp');
     expect(p.action.kind).toBe('start');
+    expect(p.objective).toBeTruthy();
+    expect(p.mastery).toBeTruthy();
+    expect(p.activities.every((a) => a.step && a.step.title && a.step.task)).toBe(true);
     expect(p.activities.map((a) => [a.kind, a.required, a.xp])).toEqual([
       ['activeReview', true, 10],
       ['explainWithoutNotes', false, 20],
+      ['englishPractice', false, 20],
     ]);
     expect(p.attempts).toEqual([]);
   });
@@ -108,7 +112,7 @@ describe('skill tree', () => {
 
   it('starts with every skill unmastered and closed', () => {
     const t = skillTree(JOURNEY, fold(JOURNEY, EMPTY_JOURNAL));
-    expect(t.groups.map((g) => g.name)).toEqual(['AI Fundamentals', 'Deep Learning', 'AI Engineering', 'Research Frontier']);
+    expect(t.groups.map((g) => g.name)).toEqual(['AI Fundamentals', 'Deep Learning', 'LLM Engineering', 'Agentic Systems', 'Production AI', 'Research Frontier', 'Professional English']);
     expect(t.reached).toEqual({ bronze: 0, silver: 0, gold: 0 });
     const la = t.groups[0]!.skills.find((s) => s.id === 'linear-algebra')!;
     expect(la).toMatchObject({ level: null, next: 'bronze', gate: expect.stringContaining('Vectors and Matrices') });
@@ -170,7 +174,7 @@ describe('inventory', () => {
     useApp.getState().assessSkill('backpropagation', 'bronze', ev(['explain']));
     expect(useApp.getState().assessSkill('backpropagation', 'silver', ev(['solve', 'implement']))).toBeNull();
     const lines = feedbackLines(JOURNEY, useApp.getState().feedback.at(-1)!.outcome);
-    expect(lines).toEqual(expect.arrayContaining([{ kind: 'item', text: 'New item: Gradient Gauntlets' }, { kind: 'unlock', text: 'Unlocked: Pretraining and Fine-tuning' }]));
+    expect(lines).toEqual(expect.arrayContaining([{ kind: 'item', text: 'New item: Gradient Gauntlets' }, { kind: 'unlock', text: 'Unlocked: The Deep Well' }]));
   });
 });
 
