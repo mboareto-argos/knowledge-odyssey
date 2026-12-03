@@ -26,6 +26,15 @@ describe('where the learner walked the explorer', () => {
     }
   });
 
+  it('forgets the place the explorer walks to when the map changes or another progress loads', () => {
+    useApp.getState().setArriving('w1-library');
+    useApp.getState().openWorld('w1');
+    expect(useApp.getState().arriving).toBeNull();
+    useApp.getState().setArriving('w1-library');
+    useApp.getState().loadDemo('midJourney');
+    expect(useApp.getState().arriving).toBeNull();
+  });
+
   it('starts with the panel on the right', () => {
     expect(useApp.getState().panelSide).toBe('right');
     useApp.getState().setPanelSide('top');

@@ -5,13 +5,13 @@ import { heroWearing } from '../art/v2/gear';
 import { portraitWearing } from '../art/v2/portrait';
 import type { GlyphName } from '../art/v2/ui';
 import { JOURNEY } from '../content/journey';
-import { worldUnlocked, type Progress } from '../domain/progress';
+import { worldUnlocked } from '../domain/progress';
 import type { GearSlot } from '../content/items';
 import { MASTERY, SKILL_LEVELS } from '../content/skills';
 import { Glyph, ItemIcon, PixelCanvas, SlotOutline } from './PixelArt';
 import { Medal, SkillsTab } from './SkillTree';
 import { useApp } from './store';
-import { hud, inventory, skillTree, STATE_LABEL, type InventoryView, type ItemView, type SlotView } from './viewModel';
+import { hud, inventory, itemUsable, skillTree, STATE_LABEL, type InventoryView, type ItemView, type SlotView } from './viewModel';
 
 const TABS = [
   { id: 'character', label: 'Character', icon: 'character' },
@@ -493,7 +493,7 @@ function ItemDetail({ item, onBack, onShow, onUse }: { item: ItemView; onBack():
                 {item.worn ? 'Take off' : 'Wear'}
               </button>
             )}
-            <button type="button" className="small-primary" onClick={() => onUse(item.id)} disabled={!usable(item, progress)}>
+            <button type="button" className="small-primary" onClick={() => onUse(item.id)} disabled={!itemUsable(JOURNEY, item, progress)}>
               Use
             </button>
           </span>
@@ -504,7 +504,3 @@ function ItemDetail({ item, onBack, onShow, onUse }: { item: ItemView; onBack():
   );
 }
 
-/** An item can be used once the map it plays on is open. */
-function usable(item: ItemView, progress: Progress): boolean {
-  return item.kind === 'relic' || item.opens.some((p) => worldUnlocked(JOURNEY, progress, p.world));
-}

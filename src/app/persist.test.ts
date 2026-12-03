@@ -54,6 +54,23 @@ describe('persistence', () => {
     expect(useApp.getState().equipped).toEqual({ tool: null });
   });
 
+  it('keeps the map-only view as a preference apart from the save, and ignores damaged preferences', () => {
+    const s = new MemoryStore();
+    disconnect = connectPersistence(s);
+    useApp.getState().setMapOnly(true);
+    expect(JSON.parse(s.getItem(KEYS.prefs)!)).toEqual({ mapOnly: true });
+    expect(s.getItem(KEYS.save)).toBeNull();
+    disconnect();
+    useApp.setState(initial, true);
+    disconnect = connectPersistence(s);
+    expect(useApp.getState().mapOnly).toBe(true);
+    disconnect();
+    useApp.setState(initial, true);
+    s.setItem(KEYS.prefs, '{not json');
+    disconnect = connectPersistence(s);
+    expect(useApp.getState().mapOnly).toBe(false);
+  });
+
   it('restores the saved journey on the next visit', () => {
     const s = new MemoryStore();
     disconnect = connectPersistence(s);

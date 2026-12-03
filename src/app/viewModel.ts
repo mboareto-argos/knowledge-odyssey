@@ -429,3 +429,24 @@ export function inventory(j: Journey, ledger: Ledger, equipped: Equipped): Inven
     looks: Object.values(worn).map((i) => i.look),
   };
 }
+
+/** An item can be used once the map it plays on is open (a relic always plays on the overworld). */
+export function itemUsable(j: Journey, item: Pick<ItemView, 'kind' | 'opens'>, p: Progress): boolean {
+  return item.kind === 'relic' || item.opens.some((o) => worldUnlocked(j, p, o.world));
+}
+
+export interface QuickItem {
+  readonly id: string;
+  readonly name: string;
+  readonly look: string;
+  readonly usable: boolean;
+  /** Keyboard shortcut (1–9), for the first nine. */
+  readonly key: string | null;
+}
+
+/** The map HUD's hotbar: the items held, relics first, each with a number key. */
+export function quickItems(j: Journey, inv: InventoryView, p: Progress): QuickItem[] {
+  return [...inv.relics, ...inv.gear]
+    .filter((i) => i.held)
+    .map((i, n) => ({ id: i.id, name: i.name, look: i.look, usable: itemUsable(j, i, p), key: n < 9 ? String(n + 1) : null }));
+}

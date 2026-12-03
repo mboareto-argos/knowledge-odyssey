@@ -7,12 +7,15 @@ import { BossFight } from './BossFight';
 import { Feedback } from './Feedback';
 import { Hud, WorldStrip } from './Hud';
 import { MapHost } from './MapHost';
+import { MapHud, useMapOnlyKey } from './MapHud';
 import { Panel } from './Panel';
 import { SaveNotice } from './SaveMenu';
 import { useApp } from './store';
 
 export function App() {
   const root = useRef<HTMLDivElement>(null);
+  const mapOnly = useApp((s) => s.mapOnly);
+  useMapOnlyKey();
   // Overlays (panel, toasts, notices) sit just below the HUD and world strip, whose height changes with the screen.
   useLayoutEffect(() => {
     const el = root.current!;
@@ -24,12 +27,13 @@ export function App() {
     ro.observe(strip);
     update();
     return () => ro.disconnect();
-  }, []);
+  }, [mapOnly]);
   return (
-    <div className="app" ref={root}>
+    <div className={`app${mapOnly ? ' map-only' : ''}`} ref={root}>
       <Hud />
       <WorldStrip />
       <MapHost />
+      {mapOnly && <MapHud />}
       <Panel />
       {/* Above full-screen dialogs (the skill tree records mastery and shows its toast over itself). */}
       {createPortal(

@@ -17,6 +17,22 @@ export function connectPersistence(store: KeyValue | null, opts: { now?: () => D
     return () => {};
   }
 
+  // View preferences: not progress, so they live apart from the save and are kept during demos too.
+  try {
+    const prefs: unknown = JSON.parse(store.getItem(KEYS.prefs) ?? '{}');
+    if (prefs && typeof prefs === 'object' && (prefs as { mapOnly?: unknown }).mapOnly === true) app().setMapOnly(true);
+  } catch {
+    // Damaged preferences are ignored.
+  }
+  const unsubscribePrefs = useApp.subscribe((s, prev) => {
+    if (s.mapOnly === prev.mapOnly) return;
+    try {
+      store.setItem(KEYS.prefs, JSON.stringify({ mapOnly: s.mapOnly }));
+    } catch {
+      // A preference that cannot be saved is not worth a notice.
+    }
+  });
+
   const loaded = loadSave(store, now());
   if (loaded.save) app().replaceProgress(loaded.save);
   app().setSaveStatus({ status: 'saved', savedAt: loaded.save?.savedAt ?? null, notice: loaded.notice });
@@ -64,6 +80,7 @@ export function connectPersistence(store: KeyValue | null, opts: { now?: () => D
 
   return () => {
     unsubscribe();
+    unsubscribePrefs();
     target?.removeEventListener('storage', onStorage as EventListener);
   };
 }
