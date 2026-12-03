@@ -5,12 +5,13 @@ import { JOURNEY } from '../content/journey';
 import { PLAYER_DEFAULTS } from '../content/player';
 import { apply, EMPTY_JOURNAL, fold, type Command, type Journal, type Ledger, type Outcome } from '../domain/journal';
 import { worldUnlocked, type Progress } from '../domain/progress';
+import type { SaveData } from '../persistence/save';
 import { demoCompleteCurrent, demoJournal, type DemoScenario, type DemoState } from './demo';
 
 /**
  * UI state. The journal is the only progress data; the ledger (progress, XP,
- * level, records) is folded from it by the domain. Not persisted yet — local
- * persistence arrives in Etapa 5.
+ * level, records) is folded from it by the domain. Saving is wired from
+ * outside (persist.ts), so this store has no storage code.
  */
 export type ViewId = 'overworld' | string;
 
@@ -18,6 +19,15 @@ export type ViewId = 'overworld' | string;
 export interface Feedback {
   readonly id: number;
   readonly outcome: Outcome;
+}
+
+/** How saving is going, for the HUD and the save menu. */
+export interface SaveStatus {
+  /** saved: on disk · off: storage unavailable · demo: paused while a demo runs · error: the last write failed. */
+  readonly status: 'saved' | 'off' | 'demo' | 'error';
+  readonly savedAt: string | null;
+  /** A message the learner should read (recovered from backup, storage full…). */
+  readonly notice: string | null;
 }
 
 interface AppState {
@@ -31,6 +41,9 @@ interface AppState {
   readonly bossFight: string | null;
   readonly name: string;
   readonly demo: DemoState | null;
+  /** The real progress, set aside while a demo runs. */
+  readonly real: SaveData | null;
+  readonly save: SaveStatus;
   readonly feedback: readonly Feedback[];
   select(id: string | null): void;
   openWorld(id: string): void;
@@ -41,8 +54,16 @@ interface AppState {
   fightBoss(node: string, scores: Record<string, RubricLevel>, notes: Record<string, string>): { error: string } | { outcome: Outcome };
   openBossFight(node: string | null): void;
   dismissFeedback(id: number): void;
-  loadDemo(s: DemoScenario): void;
+  /** Show a demo scenario, or 'real' to return to the learner's own progress. */
+  loadDemo(s: DemoScenario | 'real'): void;
   demoComplete(): void;
+  /** Replace the progress with a loaded or imported save (leaves any demo). */
+  replaceProgress(data: SaveData): void;
+  /** Take progress saved by another tab, staying where the learner is. */
+  syncProgress(data: SaveData): void;
+  /** Start the journey over (the caller confirms first). */
+  resetProgress(): void;
+  setSaveStatus(s: Partial<SaveStatus>): void;
 }
 
 let feedbackId = 0;
@@ -74,6 +95,8 @@ export const useApp = create<AppState>((set, get) => {
     bossFight: null,
     name: PLAYER_DEFAULTS.name,
     demo: null,
+    real: null,
+    save: { status: 'saved', savedAt: null, notice: null },
     feedback: [],
     select: (id) => set({ selected: id }),
     openWorld: (id) => {
@@ -102,7 +125,24 @@ export const useApp = create<AppState>((set, get) => {
     },
     openBossFight: (node) => set({ bossFight: node }),
     dismissFeedback: (id) => set({ feedback: get().feedback.filter((f) => f.id !== id) }),
-    loadDemo: (s) => set({ ...withJournal(demoJournal(JOURNEY, s)), demo: s === 'fresh' ? null : s, selected: null, bossFight: null, feedback: [] }),
-    demoComplete: () => set({ ...withJournal(demoCompleteCurrent(JOURNEY, get().journal)), demo: 'edited' }),
+    loadDemo: (s) => {
+      const { demo, real, journal, name } = get();
+      const reset = { selected: null, bossFight: null, feedback: [] };
+      if (s === 'real') {
+        if (demo && real) set({ ...withJournal(real.journal), name: real.name, demo: null, real: null, ...reset });
+        return;
+      }
+      set({ ...withJournal(demoJournal(JOURNEY, s)), demo: s, real: demo ? real : { journal, name }, ...reset });
+    },
+    demoComplete: () => {
+      const { demo, real, journal, name } = get();
+      set({ ...withJournal(demoCompleteCurrent(JOURNEY, journal)), demo: 'edited', real: demo ? real : { journal, name } });
+    },
+    replaceProgress: (data) =>
+      set({ ...withJournal(data.journal), name: data.name, demo: null, real: null, selected: null, bossFight: null, feedback: [], view: 'overworld' }),
+    syncProgress: (data) => set({ ...withJournal(data.journal), name: data.name }),
+    resetProgress: () =>
+      set({ ...withJournal(EMPTY_JOURNAL), demo: null, real: null, selected: null, bossFight: null, feedback: [], view: 'overworld' }),
+    setSaveStatus: (s) => set({ save: { ...get().save, ...s } }),
   };
 });

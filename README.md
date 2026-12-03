@@ -11,8 +11,8 @@ foundations, deep learning, LLMs, agents, production and research.
 | 2. Art Direction | ✅ v2 style approved; all six worlds + overworld + hero — `style.html`, `docs/ART_DIRECTION.md` (v1 Art Bible kept at `art.html`) |
 | 3. Overworld MVP | ✅ Map engine, six worlds, paths, node states, explorer, HUD, read-only panels — `docs/adr/0003-overworld-mvp.md` |
 | 4. Gameplay systems | ✅ Missions with evidence, XP, levels and titles, unlocks, boss fights (rubric) — `docs/adr/0004-journal-xp-and-bosses.md` |
-| 5. Save system | next — local persistence of the journal, JSON export/import |
-| 6. Polish | — |
+| 5. Save system | ✅ Local save with backup and recovery, demo isolation, multi-tab merge, JSON export/import, reset — `docs/adr/0005-save-system.md` |
+| 6. Polish | next |
 
 ## Commands
 
@@ -40,4 +40,11 @@ every criterion must meet the bar. All XP numbers, levels and titles live in `sr
 
 In development a **DEMO** bar switches between the real fresh start and a mid-journey demo, and can record placeholder
 evidence for the current place. Demo events are tagged and the HUD labels their XP "demo data"; the bar is not in
-production builds. Progress is not saved yet (Etapa 5).
+production builds. Demo progress is never saved: choose **Your progress (saved)** to return to the real journey.
+
+## Saving
+
+Progress is saved automatically in this browser after every change; the dot on the **Save** button shows the state
+(green saved, rose demo running, gold storage blocked or failing). From the Save menu you can **Export JSON** (a copy to keep or
+move to another device), **Import JSON** (shows a summary and asks before replacing your progress) and **Reset progress**
+(type "start over"). The previous save is kept as a backup and a damaged save is never deleted — see ADR 0005.

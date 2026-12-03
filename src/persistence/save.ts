@@ -1,0 +1,202 @@
+import { z } from 'zod';
+
+import { ACTIVITY_XP, RUBRIC_LEVELS, type ActivityKind } from '../content/balance';
+import { PLAYER_DEFAULTS } from '../content/player';
+import type { Journal, JournalEvent } from '../domain/journal';
+
+/**
+ * The save file. Only the journal (the learner's events) and the character's
+ * name are stored — everything else is folded from the journal, and folding
+ * re-checks every rule, so a hand-edited save or backup cannot award what the
+ * app would refuse. The same format is used for local saves and JSON exports.
+ */
+export const APP_ID = 'knowledge-odyssey';
+export const SAVE_VERSION = 1;
+
+export const KEYS = {
+  save: `${APP_ID}:save`,
+  backup: `${APP_ID}:save:backup`,
+  corrupt: `${APP_ID}:corrupt:`,
+} as const;
+
+const iso = z.string().refine((s) => !Number.isNaN(Date.parse(s)), 'not a date');
+const demo = z.literal(true).optional();
+const activity = z.enum(Object.keys(ACTIVITY_XP) as [ActivityKind, ...ActivityKind[]]);
+
+const EventSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('started'), node: z.string(), at: iso, demo }),
+  z.object({ type: z.literal('activity'), node: z.string(), activity, evidence: z.string(), at: iso, demo }),
+  z.object({
+    type: z.literal('bossAttempt'),
+    node: z.string(),
+    scores: z.record(z.string(), z.enum(RUBRIC_LEVELS)),
+    notes: z.record(z.string(), z.string()),
+    at: iso,
+    demo,
+  }),
+]);
+
+const SaveSchema = z.object({
+  app: z.literal(APP_ID),
+  version: z.number().int(),
+  savedAt: iso,
+  name: z.string().max(PLAYER_DEFAULTS.maxNameLength),
+  journal: z.object({ events: z.array(EventSchema) }),
+});
+
+export interface SaveData {
+  readonly name: string;
+  readonly journal: Journal;
+}
+
+export interface ParsedSave extends SaveData {
+  readonly savedAt: string;
+}
+
+export type Migration = (old: Record<string, unknown>) => Record<string, unknown>;
+
+/**
+ * Upgrades from older save versions, keyed by the version they upgrade *from*.
+ * Version 1 is the first format, so none exist yet; add `1: (v1) => v2` when
+ * the format changes and bump SAVE_VERSION.
+ */
+export const MIGRATIONS: Readonly<Record<number, Migration>> = {};
+
+export function serialize(data: SaveData, now: Date): string {
+  return JSON.stringify({ app: APP_ID, version: SAVE_VERSION, savedAt: now.toISOString(), name: data.name, journal: data.journal }, null, 2);
+}
+
+export type ParseResult = { readonly ok: true; readonly save: ParsedSave } | { readonly ok: false; readonly error: string };
+
+/** Parse, migrate and validate a save or export. Never throws. */
+export function parseSave(raw: string, migrations: Readonly<Record<number, Migration>> = MIGRATIONS, current = SAVE_VERSION): ParseResult {
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return { ok: false, error: 'the data is not valid JSON' };
+  }
+  if (!value || typeof value !== 'object' || (value as { app?: unknown }).app !== APP_ID) return { ok: false, error: 'this is not a Knowledge Odyssey save' };
+  let doc = value as Record<string, unknown>;
+  let version = typeof doc.version === 'number' ? doc.version : NaN;
+  if (!Number.isInteger(version) || version < 1) return { ok: false, error: 'the save has no valid version' };
+  if (version > current) return { ok: false, error: `this save comes from a newer version of the app (format ${version})` };
+  while (version < current) {
+    const up = migrations[version];
+    if (!up) return { ok: false, error: `no upgrade from save format ${version}` };
+    doc = { ...up(doc), version: version + 1 };
+    version++;
+  }
+  const r = SaveSchema.safeParse(doc);
+  if (!r.success) {
+    const issue = r.error.issues[0];
+    return { ok: false, error: `the save is damaged (${issue ? `${issue.path.join('.') || 'file'}: ${issue.message}` : 'invalid'})` };
+  }
+  return { ok: true, save: { name: r.data.name || PLAYER_DEFAULTS.name, journal: { events: r.data.journal.events as JournalEvent[] }, savedAt: r.data.savedAt } };
+}
+
+/** The part of the Web Storage API we use; tests pass an in-memory one. */
+export interface KeyValue {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export interface LoadResult {
+  readonly save: ParsedSave | null;
+  readonly from: 'save' | 'backup' | 'empty';
+  /** Something the learner should know (recovered from backup, damaged save set aside). */
+  readonly notice: string | null;
+}
+
+/**
+ * Load the save. A damaged save is never deleted: it is copied aside under a
+ * `corrupt:` key, and the previous good copy (the backup) is tried instead.
+ */
+export function loadSave(store: KeyValue, now: Date): LoadResult {
+  const raw = store.getItem(KEYS.save);
+  if (raw === null) return { save: null, from: 'empty', notice: null };
+  const main = parseSave(raw);
+  if (main.ok) return { save: main.save, from: 'save', notice: null };
+
+  const aside = `${KEYS.corrupt}${now.toISOString()}`;
+  try {
+    store.setItem(aside, raw);
+  } catch {
+    /* keep going: the damaged save is still under its own key */
+  }
+  const backupRaw = store.getItem(KEYS.backup);
+  const backup = backupRaw === null ? null : parseSave(backupRaw);
+  if (backup?.ok) {
+    return {
+      save: backup.save,
+      from: 'backup',
+      notice: `Your save was damaged (${main.error}) and was restored from the copy made on ${new Date(backup.save.savedAt).toLocaleString('en-GB')}. The damaged save was kept under "${aside}".`,
+    };
+  }
+  return {
+    save: null,
+    from: 'empty',
+    notice: `Your save was damaged (${main.error}) and no good copy was found, so the journey starts empty. Nothing was deleted: the damaged save was kept under "${aside}".`,
+  };
+}
+
+export type WriteResult = { readonly ok: true; readonly savedAt: string } | { readonly ok: false; readonly error: string };
+
+/** Write the save, first moving the current good save to the backup slot. */
+export function writeSave(store: KeyValue, data: SaveData, now: Date): WriteResult {
+  try {
+    const current = store.getItem(KEYS.save);
+    if (current !== null && parseSave(current).ok) store.setItem(KEYS.backup, current);
+    store.setItem(KEYS.save, serialize(data, now));
+    return { ok: true, savedAt: now.toISOString() };
+  } catch (e) {
+    const quota = e instanceof DOMException && (e.name === 'QuotaExceededError' || e.code === 22);
+    return { ok: false, error: quota ? 'Browser storage is full.' : 'Browser storage is not available.' };
+  }
+}
+
+/** Remove the save and its backup (damaged copies set aside are kept). */
+export function clearSave(store: KeyValue): void {
+  store.removeItem(KEYS.save);
+  store.removeItem(KEYS.backup);
+}
+
+/** The browser's localStorage, or null where it is blocked (private modes, policies). */
+export function browserStorage(): KeyValue | null {
+  try {
+    const s = globalThis.localStorage;
+    const probe = `${APP_ID}:probe`;
+    s.setItem(probe, '1');
+    s.removeItem(probe);
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+const eventKey = (e: JournalEvent) => JSON.stringify(e);
+
+/**
+ * Merge two journals without losing events (another tab wrote while this one
+ * was open): the union of both, in time order. Folding re-validates the result,
+ * so a duplicate activity from two tabs pays once.
+ */
+export function mergeJournals(a: Journal, b: Journal): Journal {
+  const seen = new Set<string>();
+  const out: JournalEvent[] = [];
+  for (const e of [...a.events, ...b.events]) {
+    const k = eventKey(e);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(e);
+  }
+  // Stable sort keeps same-instant events in their original order.
+  return { events: out.map((e, i) => ({ e, i })).sort((x, y) => x.e.at.localeCompare(y.e.at) || x.i - y.i).map((x) => x.e) };
+}
+
+/** The file name for an export made on a given (local) day. */
+export function exportFileName(now: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${APP_ID}-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`;
+}

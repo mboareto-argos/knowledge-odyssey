@@ -3,16 +3,17 @@ import { apply, EMPTY_JOURNAL, fold, type Command, type Journal } from '../domai
 import { heroLocation } from '../domain/progress';
 
 /**
- * DEMO SCENARIOS — development only, never the default. Every event they add
- * is tagged `demo`, so the HUD says the XP on screen is demo data and a real
- * journal can always tell the difference.
+ * DEMO SCENARIOS — development only, never the default, never saved. While a
+ * demo runs, the real progress is set aside and restored by choosing "Your
+ * progress". Every event a demo adds is tagged `demo`, so the HUD says the XP
+ * on screen is demo data and a journal can always tell the difference.
  */
 export type DemoScenario = 'fresh' | 'midJourney';
 /** What the demo bar shows: a loaded scenario, or progress changed by hand. */
 export type DemoState = DemoScenario | 'edited';
 
 export const DEMO_LABEL: Record<DemoScenario, string> = {
-  fresh: 'Fresh start (real default)',
+  fresh: 'Empty journey (demo)',
   midJourney: 'Mid-journey (demo)',
 };
 
