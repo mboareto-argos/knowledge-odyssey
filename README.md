@@ -15,6 +15,7 @@ foundations, deep learning, LLMs, agents, production and research.
 | 6. Polish | ✅ Scene cache and idle pre-building (state changes 3–11 ms instead of ~140 ms), lighter render loop, reduced motion on the map, state-change flashes and map fades, phone portrait/landscape layouts, safe areas — `docs/adr/0006-polish-performance-and-responsiveness.md` |
 | Post-MVP: Skill tree | ✅ Bronze/Silver/Gold mastery with its own evidence, 22 skills in 4 groups — `docs/adr/0007-skill-tree-and-mastery.md` |
 | Post-MVP: Player menu and gear | ✅ Character, Inventory and Skills tabs; 6 relics and 6 pieces of gear earned by bosses and Silver mastery, opening optional places and worn on the explorer — `docs/adr/0008-player-menu-items-and-gear.md` |
+| Post-MVP: Item reveals | ✅ Using a relic or gear plays on the map: item raised, trail of light to what it opens, burst, then the unlock — `docs/adr/0009-item-reveal-animations.md` |
 
 ## Commands
 
@@ -58,6 +59,13 @@ Items are never bought or dropped at random:
 
 The main path never needs gear. Items are worked out from the journal, never stored; only the gear you chose to wear
 is saved. Items are data in `src/content/items.ts`. See ADR 0008.
+
+Using an item plays on the map: the explorer raises it and a trail of light runs along the road to what it opens, which
+lights up when the trail arrives. This happens on its own when you earn the item:
+- **gear:** when you close the menu;
+- **relic:** when you return to the overworld; the explorer then walks to the new world.
+
+**Use** in the Inventory plays it again. See ADR 0009.
 
 ## Skill tree
 

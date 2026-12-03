@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 
-import { heroWearing } from '../art/v2/gear';
+import { heroWearing, itemIcon } from '../art/v2/gear';
 import { prepareLiveView } from '../art/v2/preview/live';
 import { JOURNEY } from '../content/journey';
 import { wornGear } from '../domain/items';
@@ -41,7 +41,16 @@ export function MapHost() {
   /** World the explorer last stood at on the overworld, to walk the road when it changes. */
   const worldStop = useRef<string | null>(null);
   const view = useApp((s) => s.view);
-  const progress = useApp((s) => s.progress);
+  const real = useApp((s) => s.progress);
+  const reveals = useApp((s) => s.reveals);
+  /** The next item reveal that can play: one on this map, else one that may travel to its (open) map. */
+  const reveal = useMemo(
+    () => reveals.find((r) => r.view === view) ?? reveals.find((r) => r.travel && (r.view === 'overworld' || worldUnlocked(JOURNEY, real, r.view))) ?? null,
+    [reveals, view, real],
+  );
+  /** While a reveal plays here, the map shows the progress from before the item, so its target still looks locked. */
+  const progress = reveal && reveal.view === view ? reveal.before : real;
+  const playing = useRef<number | null>(null);
   const selected = useApp((s) => s.selected);
   const covered = useApp((s) => s.bossFight !== null || s.overlays.length > 0);
   /** The gear the explorer wears, as art keys ("+"-joined so the selector stays stable). */
@@ -134,6 +143,35 @@ export function MapHost() {
   }, [selected]);
 
   useEffect(() => map.current?.setPaused(covered), [covered]);
+
+  // Play the next item reveal once the map is in view: travel to its map first if needed.
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !reveal || covered) return;
+    if (reveal.view !== view) {
+      const s = useApp.getState();
+      if (reveal.view === 'overworld') s.backToOverworld();
+      else s.openWorld(reveal.view);
+      return;
+    }
+    if (playing.current === reveal.id) return;
+    playing.current = reveal.id;
+    const item = JOURNEY.items.find((i) => i.id === reveal.item);
+    // A beat for the map to settle (scene shown, explorer placed) before the item comes out.
+    let fired = false;
+    const timer = window.setTimeout(() => {
+      fired = true;
+      const finish = () => useApp.getState().finishReveal(reveal.id);
+      if (!item) return finish();
+      void m.reveal({ icon: itemIcon(item.look), to: reveal.target, tone: item.kind }).then(finish);
+    }, 450);
+    return () => {
+      // Not started yet: let it start again when the map is back. Once started, it plays to the end.
+      if (fired) return;
+      window.clearTimeout(timer);
+      if (playing.current === reveal.id) playing.current = null;
+    };
+  }, [reveal, covered, view]);
   useEffect(() => map.current?.setHero(heroWearing(looks ? looks.split('+') : [])), [looks]);
 
   return (

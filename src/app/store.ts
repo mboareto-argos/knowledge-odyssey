@@ -24,6 +24,23 @@ export interface Feedback {
   readonly outcome: Outcome;
 }
 
+/**
+ * An item being used on the map (see engine/reveal.ts): the explorer raises it
+ * and a trail runs to what it opens. `before` is the progress to show while it
+ * plays, so the target still looks locked until the trail reaches it.
+ */
+export interface Reveal {
+  readonly id: number;
+  readonly item: string;
+  /** The map it plays on: 'overworld' for relics, the place's world for gear. */
+  readonly view: string;
+  /** A world (relics) or place (gear) on that map. */
+  readonly target: string;
+  readonly before: Progress;
+  /** Go to its map on its own (gear just earned, or the learner pressed Use); a relic waits for the overworld. */
+  readonly travel: boolean;
+}
+
 /** How saving is going, for the HUD and the save menu. */
 export interface SaveStatus {
   /** saved: on disk · off: storage unavailable · demo: paused while a demo runs · error: the last write failed. */
@@ -52,6 +69,12 @@ interface AppState {
   readonly feedback: readonly Feedback[];
   /** Dialogs open over the map (the map stops drawing while any is open). */
   readonly overlays: readonly string[];
+  /** Item reveals waiting to play on the map, first first. */
+  readonly reveals: readonly Reveal[];
+  /** Use an item again from the inventory: play its reveal. */
+  useItem(item: string): void;
+  /** The map finished (or skipped) a reveal. */
+  finishReveal(id: number): void;
   select(id: string | null): void;
   setOverlay(id: string, open: boolean): void;
   openWorld(id: string): void;
@@ -79,6 +102,20 @@ interface AppState {
 }
 
 let feedbackId = 0;
+let revealId = 0;
+
+/** The reveals an item plays: one per place gear opens, or the next world for a relic (none after the last). */
+export function revealsFor(item: string, before: Progress, travel: boolean): Reveal[] {
+  const it = JOURNEY.items.find((i) => i.id === item);
+  if (!it) return [];
+  const src = it.source;
+  if (src.type === 'boss') {
+    const n = JOURNEY.worlds.find((w) => w.id === src.world)?.n ?? 0;
+    const next = JOURNEY.worlds.find((w) => w.n === n + 1);
+    return next ? [{ id: ++revealId, item, view: 'overworld', target: next.id, before, travel }] : [];
+  }
+  return it.opens.map((place) => ({ id: ++revealId, item, view: JOURNEY.nodes.find((x) => x.id === place)!.world, target: place, before, travel }));
+}
 const withJournal = (journal: Journal) => {
   const ledger = fold(JOURNEY, journal);
   return { journal, ledger, progress: ledger.progress };
@@ -89,12 +126,19 @@ export const useApp = create<AppState>((set, get) => {
   const exec = (cmd: Command): ReturnType<typeof apply> => {
     const r = apply(JOURNEY, get().journal, cmd, new Date());
     if (r.ok) {
+      const before = get().progress;
+      // Gear travels to its place's world when that world is open; relics wait for the overworld.
+      const travels = (id: string) => JOURNEY.items.find((i) => i.id === id)?.kind === 'gear';
+      const reveals = r.outcome.items
+        .flatMap((id) => revealsFor(id, before, travels(id)))
+        .map((v) => (v.view !== 'overworld' && !worldUnlocked(JOURNEY, r.ledger.progress, v.view) ? { ...v, travel: false } : v));
       const show = r.outcome.xp || r.outcome.completed.length || r.outcome.unlocked.length || r.outcome.boss || r.outcome.skill || r.outcome.items.length;
       set({
         journal: r.journal,
         ledger: r.ledger,
         progress: r.ledger.progress,
         feedback: show ? [...get().feedback, { id: ++feedbackId, outcome: r.outcome }] : get().feedback,
+        reveals: reveals.length ? [...get().reveals, ...reveals] : get().reveals,
       });
     }
     return r;
@@ -112,6 +156,13 @@ export const useApp = create<AppState>((set, get) => {
     save: { status: 'saved', savedAt: null, notice: null },
     feedback: [],
     overlays: [],
+    reveals: [],
+    useItem: (item) => {
+      const p = get().progress;
+      const open = revealsFor(item, p, true).filter((r) => r.view === 'overworld' || worldUnlocked(JOURNEY, p, r.view));
+      set({ reveals: [...get().reveals, ...open] });
+    },
+    finishReveal: (id) => set({ reveals: get().reveals.filter((r) => r.id !== id) }),
     setOverlay: (id, open) => {
       const rest = get().overlays.filter((o) => o !== id);
       set({ overlays: open ? [...rest, id] : rest });
@@ -150,7 +201,7 @@ export const useApp = create<AppState>((set, get) => {
     dismissFeedback: (id) => set({ feedback: get().feedback.filter((f) => f.id !== id) }),
     loadDemo: (s) => {
       const { demo, real, journal, name, equipped } = get();
-      const reset = { selected: null, bossFight: null, feedback: [] };
+      const reset = { selected: null, bossFight: null, feedback: [], reveals: [] };
       if (s === 'real') {
         if (demo && real) set({ ...withJournal(real.journal), name: real.name, equipped: real.equipped ?? {}, demo: null, real: null, ...reset });
         return;
@@ -162,10 +213,10 @@ export const useApp = create<AppState>((set, get) => {
       set({ ...withJournal(demoCompleteCurrent(JOURNEY, journal)), demo: 'edited', real: demo ? real : { journal, name, equipped } });
     },
     replaceProgress: (data) =>
-      set({ ...withJournal(data.journal), name: data.name, equipped: data.equipped ?? {}, demo: null, real: null, selected: null, bossFight: null, feedback: [], view: 'overworld' }),
+      set({ ...withJournal(data.journal), name: data.name, equipped: data.equipped ?? {}, demo: null, real: null, selected: null, bossFight: null, feedback: [], reveals: [], view: 'overworld' }),
     syncProgress: (data) => set({ ...withJournal(data.journal), name: data.name, equipped: data.equipped ?? get().equipped }),
     resetProgress: () =>
-      set({ ...withJournal(EMPTY_JOURNAL), equipped: {}, demo: null, real: null, selected: null, bossFight: null, feedback: [], view: 'overworld' }),
+      set({ ...withJournal(EMPTY_JOURNAL), equipped: {}, demo: null, real: null, selected: null, bossFight: null, feedback: [], reveals: [], view: 'overworld' }),
     setSaveStatus: (s) => set({ save: { ...get().save, ...s } }),
   };
 });

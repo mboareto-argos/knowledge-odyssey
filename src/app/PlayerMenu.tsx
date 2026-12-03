@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { heroWearing } from '../art/v2/gear';
 import type { Facing } from '../art/sprites/character';
 import { JOURNEY } from '../content/journey';
-import { worldUnlocked } from '../domain/progress';
+import { worldUnlocked, type Progress } from '../domain/progress';
 import type { GearSlot } from '../content/items';
 import { MASTERY, SKILL_LEVELS } from '../content/skills';
 import { ItemIcon, PixelCanvas } from './PixelArt';
@@ -120,7 +120,17 @@ function PlayerMenu({ tab, onTab, onClose }: { tab: MenuTab; onTab(t: MenuTab): 
         </header>
         <div className="menu-body" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
           {tab === 'character' && <CharacterTab onInventory={() => onTab('inventory')} />}
-          {tab === 'inventory' && <InventoryTab selected={item} onSelect={setItem} onShow={showOnMap} />}
+          {tab === 'inventory' && (
+            <InventoryTab
+              selected={item}
+              onSelect={setItem}
+              onShow={showOnMap}
+              onUse={(id) => {
+                onClose();
+                useApp.getState().useItem(id);
+              }}
+            />
+          )}
           {tab === 'skills' && <SkillsTab selected={skill} onSelect={setSkill} onShow={showOnMap} />}
         </div>
       </div>
@@ -242,7 +252,7 @@ function Avatar({ looks, facing }: { looks: readonly string[]; facing: Facing })
 
 // ── Inventory ──
 
-function InventoryTab({ selected, onSelect, onShow }: { selected: string | null; onSelect(id: string | null): void; onShow(place: string, world: string): void }) {
+function InventoryTab({ selected, onSelect, onShow, onUse }: { selected: string | null; onSelect(id: string | null): void; onShow(place: string, world: string): void; onUse(id: string): void }) {
   const ledger = useApp((s) => s.ledger);
   const equipped = useApp((s) => s.equipped);
   const inv: InventoryView = useMemo(() => inventory(JOURNEY, ledger, equipped), [ledger, equipped]);
@@ -282,7 +292,7 @@ function InventoryTab({ selected, onSelect, onShow }: { selected: string | null;
           {grid('Relics', 'One for each guardian you defeat: the key to the next world.', inv.relics)}
         </div>
         {item ? (
-          <ItemDetail key={item.id} item={item} onBack={() => onSelect(null)} onShow={onShow} />
+          <ItemDetail key={item.id} item={item} onBack={() => onSelect(null)} onShow={onShow} onUse={onUse} />
         ) : (
           <aside className="item-detail split-detail empty">
             <p className="muted">Choose an item to see what it does and how to earn it.</p>
@@ -296,7 +306,7 @@ function InventoryTab({ selected, onSelect, onShow }: { selected: string | null;
   );
 }
 
-function ItemDetail({ item, onBack, onShow }: { item: ItemView; onBack(): void; onShow(place: string, world: string): void }) {
+function ItemDetail({ item, onBack, onShow, onUse }: { item: ItemView; onBack(): void; onShow(place: string, world: string): void; onUse(id: string): void }) {
   const equip = useApp((s) => s.equip);
   const progress = useApp((s) => s.progress);
   return (
@@ -348,14 +358,26 @@ function ItemDetail({ item, onBack, onShow }: { item: ItemView; onBack(): void; 
         </>
       )}
 
-      {item.kind === 'gear' && item.held && item.slot && (
-        <div className="form-row">
-          <span className="small muted">Wearing it changes how your explorer looks.</span>
-          <button type="button" className="small-primary" onClick={() => equip(item.slot!, item.worn ? null : item.id)}>
-            {item.worn ? 'Take off' : 'Wear'}
-          </button>
+      {item.held && (item.kind === 'gear' || item.opensWorld) && (
+        <div className="form-row item-actions">
+          <span className="small muted">{item.kind === 'gear' ? 'Use it to see the way it opens; wear it to change how your explorer looks.' : 'Use it to see the world it opens.'}</span>
+          <span className="buttons">
+            {item.kind === 'gear' && item.slot && (
+              <button type="button" className="ghost" onClick={() => equip(item.slot!, item.worn ? null : item.id)}>
+                {item.worn ? 'Take off' : 'Wear'}
+              </button>
+            )}
+            <button type="button" className="small-primary" onClick={() => onUse(item.id)} disabled={!usable(item, progress)}>
+              Use
+            </button>
+          </span>
         </div>
       )}
     </article>
   );
+}
+
+/** An item can be used once the map it plays on is open. */
+function usable(item: ItemView, progress: Progress): boolean {
+  return item.kind === 'relic' || item.opens.some((p) => worldUnlocked(JOURNEY, progress, p.world));
 }

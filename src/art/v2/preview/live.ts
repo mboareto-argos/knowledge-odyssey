@@ -34,7 +34,7 @@ export interface LiveView {
 }
 
 const sprites = new WeakMap<PixelBuffer, HTMLCanvasElement>();
-function spriteCanvas(buf: PixelBuffer): HTMLCanvasElement {
+export function spriteCanvas(buf: PixelBuffer): HTMLCanvasElement {
   let c = sprites.get(buf);
   if (c) return c;
   c = document.createElement('canvas');

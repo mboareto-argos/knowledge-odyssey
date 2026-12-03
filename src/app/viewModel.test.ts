@@ -4,7 +4,7 @@ import { JOURNEY } from '../content/journey';
 import { PLAYER_DEFAULTS } from '../content/player';
 import { EMPTY_JOURNAL, fold } from '../domain/journal';
 import { demoCompleteCurrent, demoJournal } from './demo';
-import { useApp } from './store';
+import { revealsFor, useApp } from './store';
 import { feedbackLines, heroStop, hud, inventory, nodePanel, skillStatusLine, skillTree, worldPanel } from './viewModel';
 
 const EMPTY = fold(JOURNEY, EMPTY_JOURNAL);
@@ -171,5 +171,37 @@ describe('inventory', () => {
     expect(useApp.getState().assessSkill('backpropagation', 'silver', ev(['solve', 'implement']))).toBeNull();
     const lines = feedbackLines(JOURNEY, useApp.getState().feedback.at(-1)!.outcome);
     expect(lines).toEqual(expect.arrayContaining([{ kind: 'item', text: 'New item: Gradient Gauntlets' }, { kind: 'unlock', text: 'Unlocked: Pretraining and Fine-tuning' }]));
+  });
+});
+
+describe('item reveals', () => {
+  it('queue one per place gear opens, travelling to its open world, and change no progress', () => {
+    useApp.getState().loadDemo('midJourney');
+    useApp.getState().recordActivity('w2-shrine', 'independentExercise', 'Built the perceptron by hand and compared three activation functions.');
+    useApp.getState().startMission('w2-tree');
+    const ev = (ids: string[]) => Object.fromEntries(ids.map((k) => [k, 'Derived backprop for a two-layer network by hand and checked it numerically.']));
+    useApp.getState().assessSkill('calculus', 'silver', ev(['solve', 'implement']));
+    useApp.getState().assessSkill('backpropagation', 'bronze', ev(['explain']));
+    const before = useApp.getState().progress;
+    useApp.getState().assessSkill('backpropagation', 'silver', ev(['solve', 'implement']));
+    const s = useApp.getState();
+    expect(s.reveals).toEqual([expect.objectContaining({ item: 'gradient-gauntlets', view: 'w2', target: 'w2-well', travel: true, before })]);
+    expect(s.progress.nodes).toEqual(s.ledger.progress.nodes);
+    s.finishReveal(s.reveals[0]!.id);
+    expect(useApp.getState().reveals).toEqual([]);
+  });
+
+  it('play a relic towards the next world, and none for the last relic or an unknown item', () => {
+    const p = fold(JOURNEY, EMPTY_JOURNAL).progress;
+    expect(revealsFor('axiom-sigil', p, false)).toEqual([expect.objectContaining({ view: 'overworld', target: 'w2', travel: false })]);
+    expect(revealsFor('horizon-crown', p, true)).toEqual([]);
+    expect(revealsFor('nope', p, true)).toEqual([]);
+  });
+
+  it('replay on Use only where the map is open', () => {
+    useApp.getState().loadDemo('midJourney');
+    useApp.getState().useItem('vector-lens');
+    useApp.getState().useItem('star-visor'); // World 6 is still closed
+    expect(useApp.getState().reveals.map((r) => [r.item, r.target, r.travel])).toEqual([['vector-lens', 'w1-stones', true]]);
   });
 });
