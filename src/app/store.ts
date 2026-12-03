@@ -45,7 +45,10 @@ interface AppState {
   readonly real: SaveData | null;
   readonly save: SaveStatus;
   readonly feedback: readonly Feedback[];
+  /** Dialogs open over the map (the map stops drawing while any is open). */
+  readonly overlays: readonly string[];
   select(id: string | null): void;
+  setOverlay(id: string, open: boolean): void;
   openWorld(id: string): void;
   backToOverworld(): void;
   rename(name: string): void;
@@ -98,6 +101,11 @@ export const useApp = create<AppState>((set, get) => {
     real: null,
     save: { status: 'saved', savedAt: null, notice: null },
     feedback: [],
+    overlays: [],
+    setOverlay: (id, open) => {
+      const rest = get().overlays.filter((o) => o !== id);
+      set({ overlays: open ? [...rest, id] : rest });
+    },
     select: (id) => set({ selected: id }),
     openWorld: (id) => {
       if (!worldUnlocked(JOURNEY, get().progress, id)) return;

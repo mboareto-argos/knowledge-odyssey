@@ -81,6 +81,12 @@ function SaveDialog({ onClose }: { onClose(): void }) {
   const file = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    const { setOverlay } = useApp.getState();
+    setOverlay('save', true);
+    return () => setOverlay('save', false);
+  }, []);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);

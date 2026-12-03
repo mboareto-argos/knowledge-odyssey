@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from 'react';
+
 import { JOURNEY } from '../content/journey';
 import { DEMO_LABEL, type DemoScenario } from './demo';
 import { BossFight } from './BossFight';
@@ -9,8 +11,20 @@ import { SaveNotice } from './SaveMenu';
 import { useApp } from './store';
 
 export function App() {
+  const root = useRef<HTMLDivElement>(null);
+  // Overlays (panel, toasts, notices) sit just below the HUD and world strip, whose height changes with the screen.
+  useLayoutEffect(() => {
+    const el = root.current!;
+    const strip = el.querySelector('.worlds')!;
+    const update = () => el.style.setProperty('--chrome', `${Math.round(strip.getBoundingClientRect().bottom)}px`);
+    const ro = new ResizeObserver(update);
+    ro.observe(el.querySelector('.hud')!);
+    ro.observe(strip);
+    update();
+    return () => ro.disconnect();
+  }, []);
   return (
-    <div className="app">
+    <div className="app" ref={root}>
       <Hud />
       <WorldStrip />
       <MapHost />

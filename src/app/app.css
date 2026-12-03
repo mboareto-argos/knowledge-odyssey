@@ -14,10 +14,11 @@ button { font: inherit; color: inherit; }
 .small { font-size: 12px; }
 .kicker { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--neon); }
 
-.app { position: fixed; inset: 0; display: grid; grid-template-rows: auto auto 1fr; }
+.app { --chrome: 112px; position: fixed; inset: 0; display: grid; grid-template-rows: auto auto 1fr; }
 
 /* ── HUD ── */
-.hud { display: flex; align-items: center; gap: 18px; padding: 8px 14px calc(8px) max(14px, env(safe-area-inset-left));
+.hud { display: flex; align-items: center; gap: 18px;
+  padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left));
   background: var(--ink); border-bottom: 2px solid var(--dusk); z-index: 3; flex-wrap: wrap; }
 .brand { display: flex; flex-direction: column; min-width: 0; }
 .name, .name-input { font-family: var(--title); font-size: 22px; line-height: 1.1; color: var(--bone); text-shadow: 2px 2px 0 #372268;
@@ -32,7 +33,7 @@ button { font: inherit; color: inherit; }
 .bar span { display: block; height: 100%; background: var(--gold); }
 
 /* ── World strip (region selection) ── */
-.worlds { display: flex; gap: 6px; padding: 6px 14px; background: var(--night); border-bottom: 2px solid var(--dusk); overflow-x: auto; z-index: 3; }
+.worlds { display: flex; gap: 6px; padding: 6px max(14px, env(safe-area-inset-right)) 6px max(14px, env(safe-area-inset-left)); scrollbar-width: none; background: var(--night); border-bottom: 2px solid var(--dusk); overflow-x: auto; z-index: 3; }
 .worlds button { position: relative; font-family: var(--mono); font-size: 11px; background: var(--dusk); border: 2px solid var(--edge);
   padding: 5px 10px; cursor: pointer; white-space: nowrap; min-height: 32px; }
 .worlds button.active { background: var(--gold); color: var(--ink); border-color: var(--gold); }
@@ -45,13 +46,15 @@ button { font: inherit; color: inherit; }
 .map-canvas { display: block; cursor: grab; image-rendering: pixelated; }
 .map-canvas:active { cursor: grabbing; }
 .map-canvas:focus-visible { outline: 2px solid var(--neon); outline-offset: -4px; }
-.map-controls { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 2; }
+.map-controls { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 6px; z-index: 2; }
 .map-controls button { width: 40px; height: 40px; font-family: var(--mono); font-size: 18px; background: var(--night);
   border: 2px solid var(--edge); color: var(--bone); cursor: pointer; box-shadow: 3px 3px 0 #000; }
 .map-controls button:hover { border-color: var(--gold); }
+/* An open side panel would cover the controls: move them beside it (on phones the bottom sheet hides them; pinch still zooms). */
+.app:has(.panel) .map-controls { right: calc(max(12px, env(safe-area-inset-right)) + min(380px, 100vw - 24px) + 12px); }
 
 /* ── Detail panel ── */
-.panel { position: fixed; z-index: 4; right: 12px; top: 112px; bottom: 12px; width: min(380px, calc(100vw - 24px)); overflow-y: auto;
+.panel { position: fixed; z-index: 4; right: max(12px, env(safe-area-inset-right)); top: calc(var(--chrome) + 8px); bottom: max(12px, env(safe-area-inset-bottom)); width: min(380px, calc(100vw - 24px)); overflow-y: auto;
   background: var(--night); border: 2px solid var(--edge); box-shadow: 6px 6px 0 #000; padding: 16px 18px 20px; overscroll-behavior: contain; }
 .panel h2 { font-family: var(--title); font-size: 22px; line-height: 1.15; color: var(--bone); margin: 4px 28px 6px 0; }
 .panel h3 { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); margin: 16px 0 4px; }
@@ -84,23 +87,26 @@ button { font: inherit; color: inherit; }
 .state-mastered { color: #c79cff; }
 
 /* ── Demo bar (development only) ── */
-.demo { position: fixed; left: 12px; bottom: 12px; z-index: 3; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; max-width: calc(100vw - 84px);
+.demo { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 3; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; max-width: calc(100vw - 84px);
   background: #2a1020ee; border: 2px dashed var(--rose); padding: 6px 10px; font-size: 12px; }
 .demo strong { font-family: var(--mono); color: var(--rose); }
 .demo select, .demo button { font-size: 12px; background: var(--night); border: 2px solid var(--edge); padding: 3px 6px; cursor: pointer; }
 
 @media (max-width: 720px) {
-  .hud { gap: 10px; padding: 6px 10px; }
+  .hud { gap: 6px 10px; padding: max(6px, env(safe-area-inset-top)) 10px 6px; }
   .name, .name-input { font-size: 18px; }
-  .stats { gap: 10px; }
+  /* Two rows under the name: level and XP, then the journey and the next boss (what is left before the boss matters most). */
+  .stats { order: 3; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 4px 12px; }
   .stats .where { display: none; }
-  .bar { width: 56px; }
+  .stats .next-boss button { overflow: hidden; text-overflow: ellipsis; max-width: 100%; text-align: left; }
+  .bar { width: 56px; flex: 1; min-width: 32px; max-width: 120px; }
   .worlds { padding: 5px 10px; }
   /* Bottom sheet: the map stays visible above it. */
-  .panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 52vh; border-width: 2px 0 0; box-shadow: 0 -6px 0 #000;
+  .panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 52vh; max-height: 52dvh; border-width: 2px 0 0; box-shadow: 0 -6px 0 #000;
     padding-bottom: max(20px, env(safe-area-inset-bottom)); }
-  .demo { bottom: 8px; left: 8px; right: 60px; max-width: none; flex-wrap: nowrap; gap: 6px; padding: 4px 6px; font-size: 11px; }
+  .demo { bottom: max(8px, env(safe-area-inset-bottom)); left: 8px; right: 60px; max-width: none; flex-wrap: nowrap; gap: 6px; padding: 4px 6px; font-size: 11px; }
   .demo .muted { display: none; }
+  .app:has(.panel) .map-controls { display: none; }
   .demo select { max-width: 40vw; }
   .demo button { white-space: nowrap; }
 }
@@ -143,7 +149,7 @@ textarea:focus { border-color: var(--neon); outline: none; }
 .history b { font-family: var(--mono); font-size: 10px; color: var(--gold); font-weight: 400; }
 
 /* ── Feedback toasts ── */
-.toasts { position: fixed; z-index: 6; top: 116px; left: 50%; transform: translateX(-50%); display: grid; gap: 8px; justify-items: center; pointer-events: none; }
+.toasts { position: fixed; z-index: 6; top: calc(var(--chrome) + 4px); left: 50%; transform: translateX(-50%); display: grid; gap: 8px; justify-items: center; pointer-events: none; }
 .toast { pointer-events: auto; display: grid; gap: 2px; text-align: center; background: var(--night); border: 2px solid var(--gold); box-shadow: 4px 4px 0 #000;
   padding: 8px 16px; cursor: pointer; animation: toast-in .35s cubic-bezier(.2,.8,.2,1); }
 .toast .line { font-size: 12px; }
@@ -157,7 +163,7 @@ textarea:focus { border-color: var(--neon); outline: none; }
 
 /* ── Boss fight ── */
 .boss-screen { position: fixed; inset: 0; z-index: 8; background: #07050ccc; display: grid; place-items: center; padding: 16px; overflow-y: auto; }
-.boss-card { position: relative; width: min(980px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; background: var(--night); border: 2px solid var(--rose);
+.boss-card { position: relative; width: min(980px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; background: var(--night); border: 2px solid var(--rose);
   box-shadow: 8px 8px 0 #000; padding: 18px 22px 22px; }
 .boss-card .close { position: absolute; right: 8px; top: 6px; width: 36px; height: 36px; background: none; border: 0; font-size: 24px; cursor: pointer; color: var(--mist); }
 .boss-head { display: flex; gap: 20px; align-items: flex-end; border-bottom: 2px solid var(--dusk); padding-bottom: 14px; }
@@ -188,10 +194,9 @@ textarea:focus { border-color: var(--neon); outline: none; }
 .levels label:has(input:focus-visible) { outline: 2px solid var(--neon); outline-offset: 2px; }
 
 @media (max-width: 720px) {
-  .stats .next-boss, .stats .journey { display: none; }
-  .toasts { top: 132px; width: calc(100vw - 24px); }
+  .toasts { width: calc(100vw - 24px); }
   .boss-screen { padding: 0; }
-  .boss-card { max-height: 100vh; height: 100%; border-width: 0; padding: 14px; }
+  .boss-card { max-height: 100vh; max-height: 100dvh; height: 100%; border-width: 0; padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)); }
   .boss-head { flex-direction: column; align-items: flex-start; }
   .boss-cols { grid-template-columns: 1fr; gap: 0; }
   .boss-name { font-size: 24px; }
@@ -206,7 +211,7 @@ textarea:focus { border-color: var(--neon); outline: none; }
 .save-btn.demo i, .save-status.demo i { background: var(--rose); }
 .save-btn.off i, .save-btn.error i, .save-status.off i, .save-status.error i { background: var(--gold); }
 .save-screen { position: fixed; inset: 0; z-index: 9; background: #07050ccc; display: grid; place-items: center; padding: 16px; }
-.save-card { position: relative; width: min(520px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; background: var(--night);
+.save-card { position: relative; width: min(520px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; background: var(--night);
   border: 2px solid var(--edge); box-shadow: 8px 8px 0 #000; padding: 18px 22px 22px; }
 .save-card h2 { font-family: var(--title); font-size: 24px; color: var(--bone); margin: 2px 0 6px; }
 .save-card h3 { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); margin: 18px 0 6px; }
@@ -220,9 +225,35 @@ textarea:focus { border-color: var(--neon); outline: none; }
 .small-primary.danger { background: var(--rose); color: var(--ink); }
 .small-primary.danger:disabled { background: var(--dusk); color: #8d88a0; border-color: var(--edge) !important; }
 .text-input { width: 100%; font: 14px system-ui, sans-serif; color: var(--bone); background: var(--ink); border: 2px solid var(--edge); padding: 6px; margin-top: 6px; }
-.notice { position: fixed; z-index: 7; left: 50%; top: 112px; transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); display: flex; gap: 12px;
+.notice { position: fixed; z-index: 7; left: 50%; top: calc(var(--chrome) + 4px); transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); display: flex; gap: 12px;
   align-items: center; background: #2a2210; border: 2px solid var(--gold); box-shadow: 4px 4px 0 #000; padding: 8px 12px; font-size: 13px; }
 .notice p { margin: 0; flex: 1; }
 @media (max-width: 720px) { .save-btn { padding: 4px 8px; } .save-card { padding: 14px; } }
+
+/* ── Short landscape screens (phones on their side): one compact HUD row so the map keeps the height ── */
+@media (max-height: 520px) and (orientation: landscape) {
+  .hud { flex-wrap: nowrap; gap: 14px; padding-top: max(4px, env(safe-area-inset-top)); padding-bottom: 4px; }
+  .hud .kicker { display: none; }
+  .name, .name-input { font-size: 17px; max-width: 12ch; }
+  .stats { flex-wrap: nowrap; gap: 12px; }
+  .stats .where { display: none; }
+  .stats dd { font-size: 11px; }
+  .stats .lvl dd { font-size: 12px; }
+  .bar { width: 56px; height: 6px; }
+  .next-boss button { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; }
+  .worlds { padding-top: 3px; padding-bottom: 3px; }
+  .worlds button { min-height: 26px; padding: 2px 8px; }
+  .map-controls { flex-direction: row; }
+  .boss-screen, .save-screen { padding: 0; }
+  .boss-card, .save-card { max-height: 100vh; max-height: 100dvh; }
+}
+
+/* ── Pressed: pixel buttons sink into their shadow ── */
+.primary, .small-primary, .ghost, .map-controls button, .save-btn, .worlds button, .toast, .levels label { transition: transform .06s, box-shadow .06s; }
+.primary:not(:disabled):active, .map-controls button:active { transform: translate(3px, 3px); box-shadow: 0 0 0 #000; }
+.small-primary:not(:disabled):active, .ghost:not(:disabled):active, .save-btn:active, .worlds button:not([aria-disabled='true']):active, .levels label:active { transform: translate(1px, 1px); }
+.toast:active { transform: translate(4px, 4px); box-shadow: 0 0 0 #000; }
+.primary:not(:disabled):hover, .small-primary:not(:disabled):hover { filter: brightness(1.08); }
+.worlds button:not(.locked):not(.active):hover { border-color: var(--gold); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

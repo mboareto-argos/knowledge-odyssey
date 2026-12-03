@@ -1,20 +1,33 @@
 import { useEffect, useMemo, useRef } from 'react';
 
-import { buildOverworld, type OverworldScene } from '../art/v2/overworld';
-import type { RegionScene } from '../art/v2/region';
-import { REGIONS } from '../art/v2/regions';
+import { prepareLiveView } from '../art/v2/preview/live';
 import { JOURNEY } from '../content/journey';
 import { nodeStates, worldUnlocked, type Progress } from '../domain/progress';
 import { CELEBRATE_MS } from '../engine/hero';
 import { createMapView, type MapController } from '../engine/mapView';
+import { createSceneCache } from './sceneCache';
 import { useApp } from './store';
 import { heroStop } from './viewModel';
 
-function buildScene(view: string, progress: Progress): RegionScene | OverworldScene {
-  if (view === 'overworld') return buildOverworld(new Set(JOURNEY.worlds.filter((w) => worldUnlocked(JOURNEY, progress, w.id)).map((w) => w.id)));
-  const states = nodeStates(JOURNEY, progress);
-  const own = Object.fromEntries(Object.entries(states).filter(([id]) => id.startsWith(`${view}-`)));
-  return REGIONS[view]!(own);
+const scenes = createSceneCache(JOURNEY);
+const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 2000 }) : setTimeout(f, 300));
+
+/**
+ * Build, while the browser is idle, the scenes the learner will most likely
+ * need next: from the overworld, the world the explorer stands at; inside a
+ * world, how it will look once each place in progress is completed (completing
+ * a place unlocks others, which changes the scene). Then finishing a mission or
+ * entering a world does not stall on a ~100 ms build.
+ */
+function prepareNext(view: string, progress: Progress) {
+  const next: Progress[] = [];
+  if (view === 'overworld') next.push(progress);
+  else
+    for (const [id, s] of Object.entries(progress.nodes))
+      if (s === 'inProgress' && id.startsWith(`${view}-`)) next.push({ ...progress, nodes: { ...progress.nodes, [id]: 'completed' } });
+  const target = view === 'overworld' ? heroStop(JOURNEY, progress, 'overworld') : view;
+  if (!target || target === 'overworld') return;
+  for (const p of next.slice(0, 2)) if (!scenes.has(target, p)) idle(() => prepareLiveView(scenes.sceneFor(target, p).scene));
 }
 
 /** Hosts the canvas map and keeps it in step with the store. */
@@ -28,6 +41,7 @@ export function MapHost() {
   const view = useApp((s) => s.view);
   const progress = useApp((s) => s.progress);
   const selected = useApp((s) => s.selected);
+  const covered = useApp((s) => s.bossFight !== null || s.overlays.length > 0);
 
   useEffect(() => {
     const { select, openWorld, backToOverworld, openBossFight } = useApp.getState();
@@ -62,13 +76,15 @@ export function MapHost() {
     const stop = heroStop(JOURNEY, progress, view);
     const prev = shown.current;
     if (prev && prev.view === view && prev.key === key) return;
-    const scene = buildScene(view, progress);
+    const { scene, states } = scenes.sceneFor(view, progress);
     const sel = useApp.getState().selected;
     const finished = prev && prev.view === view && prev.stop !== stop ? node(prev.stop) : undefined;
     const seq = ++sequence.current;
     if (finished && ['completed', 'mastered'].includes(progress.nodes[finished.id] ?? '')) {
       // A mission was completed here: celebrate on the spot, then walk on (a boss ends the world).
       m.show(scene, finished.id, sel);
+      m.setStates(states);
+      prepareNext(view, progress);
       const boss = finished.kind === 'boss';
       void m.walkTo(finished.id, boss ? 'victory' : 'celebrate').then(() => {
         if (boss) return;
@@ -82,6 +98,8 @@ export function MapHost() {
       m.show(scene, worldStop.current, sel);
       void m.walkTo(stop, 'celebrate');
     } else m.show(scene, stop, sel);
+    m.setStates(states);
+    prepareNext(view, progress);
     if (view === 'overworld') worldStop.current = stop;
     else if (!worldStop.current) worldStop.current = heroStop(JOURNEY, progress, 'overworld');
     shown.current = { view, stop, key };
@@ -92,9 +110,22 @@ export function MapHost() {
     if (!m) return;
     m.select(selected, false);
     // The detail panel covers part of the map: a side panel on wide screens, a bottom sheet on narrow ones.
-    const narrow = matchMedia('(max-width: 720px)').matches;
-    m.setCovered(selected ? (narrow ? { right: 0, bottom: innerHeight * 0.52 } : { right: 404, bottom: 0 }) : { right: 0, bottom: 0 });
+    const cover = () => {
+      const panel = document.querySelector('.panel')?.getBoundingClientRect();
+      const narrow = matchMedia('(max-width: 720px)').matches;
+      m.setCovered(!selected ? { right: 0, bottom: 0 } : narrow ? { right: 0, bottom: panel?.height ?? innerHeight * 0.52 } : { right: panel ? innerWidth - panel.left : 404, bottom: 0 });
+    };
+    cover();
+    // Measure again once the panel has laid out, and whenever the screen turns or resizes.
+    const raf = requestAnimationFrame(cover);
+    addEventListener('resize', cover);
+    return () => {
+      cancelAnimationFrame(raf);
+      removeEventListener('resize', cover);
+    };
   }, [selected]);
+
+  useEffect(() => map.current?.setPaused(covered), [covered]);
 
   return (
     <div className="map" ref={host}>
