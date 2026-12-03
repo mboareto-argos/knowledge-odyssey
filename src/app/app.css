@@ -52,12 +52,19 @@ button { font: inherit; color: inherit; }
 .map-controls button { width: 40px; height: 40px; font-family: var(--mono); font-size: 18px; background: var(--night);
   border: 2px solid var(--edge); color: var(--bone); cursor: pointer; box-shadow: 3px 3px 0 #000; }
 .map-controls button:hover { border-color: var(--gold); }
-/* An open side panel would cover the controls: move them beside it (on phones the bottom sheet hides them; pinch still zooms). */
-.app:has(.panel) .map-controls { right: calc(max(12px, env(safe-area-inset-right)) + min(380px, 100vw - 24px) + 12px); }
+/* A panel on the right would cover the controls: move them beside it (on phones an open sheet hides them; pinch still zooms). */
+.app:has(.panel.side-right) .map-controls { right: calc(max(12px, env(safe-area-inset-right)) + min(380px, 100vw - 24px) + 12px); }
 
 /* ── Detail panel ── */
 .panel { position: fixed; z-index: 4; right: max(12px, env(safe-area-inset-right)); top: calc(var(--chrome) + 8px); bottom: max(12px, env(safe-area-inset-bottom)); width: min(380px, calc(100vw - 24px)); overflow-y: auto;
   background: var(--night); border: 2px solid var(--edge); box-shadow: 6px 6px 0 #000; padding: 16px 18px 20px; overscroll-behavior: contain; }
+/* It opens on the side away from the selected place, sliding in from that side. */
+.panel.side-left { right: auto; left: max(12px, env(safe-area-inset-left)); animation: panel-from-left .18s ease-out; }
+.panel.side-right { animation: panel-from-right .18s ease-out; }
+@keyframes panel-from-left { from { transform: translateX(-24px); opacity: 0; } }
+@keyframes panel-from-right { from { transform: translateX(24px); opacity: 0; } }
+@keyframes panel-from-top { from { transform: translateY(-24px); opacity: 0; } }
+@keyframes panel-from-bottom { from { transform: translateY(24px); opacity: 0; } }
 .panel h2 { font-family: var(--title); font-size: 22px; line-height: 1.15; color: var(--bone); margin: 4px 28px 6px 0; }
 .panel h3 { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); margin: 16px 0 4px; }
 .panel p { margin: 4px 0; }
@@ -106,6 +113,9 @@ button { font: inherit; color: inherit; }
   /* Bottom sheet: the map stays visible above it. */
   .panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 52vh; max-height: 52dvh; border-width: 2px 0 0; box-shadow: 0 -6px 0 #000;
     padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+  /* A place low on the screen: the sheet hangs from the top instead. */
+  .panel.side-bottom { animation: panel-from-bottom .18s ease-out; }
+  .panel.side-top { top: var(--chrome); bottom: auto; border-width: 0 0 2px; box-shadow: 0 6px 0 #000; padding-bottom: 20px; animation: panel-from-top .18s ease-out; }
   .demo { bottom: max(8px, env(safe-area-inset-bottom)); left: 8px; right: 60px; max-width: none; flex-wrap: nowrap; gap: 6px; padding: 4px 6px; font-size: 11px; }
   .demo .muted { display: none; }
   .app:has(.panel) .map-controls { display: none; }

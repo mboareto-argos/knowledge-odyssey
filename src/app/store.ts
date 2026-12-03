@@ -8,6 +8,7 @@ import { JOURNEY } from '../content/journey';
 import { PLAYER_DEFAULTS } from '../content/player';
 import { apply, EMPTY_JOURNAL, fold, type Command, type Journal, type Ledger, type Outcome } from '../domain/journal';
 import { worldUnlocked, type Progress } from '../domain/progress';
+import type { PanelSide } from '../engine/focus';
 import type { SaveData } from '../persistence/save';
 import { demoCompleteCurrent, demoJournal, type DemoScenario, type DemoState } from './demo';
 
@@ -71,6 +72,15 @@ interface AppState {
   readonly overlays: readonly string[];
   /** Item reveals waiting to play on the map, first first. */
   readonly reveals: readonly Reveal[];
+  /** Where the learner walked the explorer, per map (view → stop). Not saved: the explorer's spot comes from progress. */
+  readonly standing: Readonly<Record<string, string>>;
+  /** Counts loads of a whole other progress (demo, import, reset), so the map does not celebrate them. */
+  readonly epoch: number;
+  /** The side of the screen the detail panel opens on, away from the selected place. */
+  readonly panelSide: PanelSide;
+  /** The learner walked the explorer to a stop on a map (null: back to where progress puts it). */
+  stand(view: string, id: string | null): void;
+  setPanelSide(side: PanelSide): void;
   /** Use an item again from the inventory: play its reveal. */
   useItem(item: string): void;
   /** The map finished (or skipped) a reveal. */
@@ -157,6 +167,14 @@ export const useApp = create<AppState>((set, get) => {
     feedback: [],
     overlays: [],
     reveals: [],
+    standing: {},
+    epoch: 0,
+    panelSide: 'right',
+    stand: (view, id) => {
+      const { [view]: _, ...rest } = get().standing;
+      set({ standing: id ? { ...rest, [view]: id } : rest });
+    },
+    setPanelSide: (side) => get().panelSide !== side && set({ panelSide: side }),
     useItem: (item) => {
       const p = get().progress;
       const open = revealsFor(item, p, true).filter((r) => r.view === 'overworld' || worldUnlocked(JOURNEY, p, r.view));
@@ -201,7 +219,7 @@ export const useApp = create<AppState>((set, get) => {
     dismissFeedback: (id) => set({ feedback: get().feedback.filter((f) => f.id !== id) }),
     loadDemo: (s) => {
       const { demo, real, journal, name, equipped } = get();
-      const reset = { selected: null, bossFight: null, feedback: [], reveals: [] };
+      const reset = { selected: null, bossFight: null, feedback: [], reveals: [], standing: {}, epoch: get().epoch + 1 };
       if (s === 'real') {
         if (demo && real) set({ ...withJournal(real.journal), name: real.name, equipped: real.equipped ?? {}, demo: null, real: null, ...reset });
         return;
@@ -213,10 +231,10 @@ export const useApp = create<AppState>((set, get) => {
       set({ ...withJournal(demoCompleteCurrent(JOURNEY, journal)), demo: 'edited', real: demo ? real : { journal, name, equipped } });
     },
     replaceProgress: (data) =>
-      set({ ...withJournal(data.journal), name: data.name, equipped: data.equipped ?? {}, demo: null, real: null, selected: null, bossFight: null, feedback: [], reveals: [], view: 'overworld' }),
+      set({ ...withJournal(data.journal), name: data.name, equipped: data.equipped ?? {}, demo: null, real: null, selected: null, bossFight: null, feedback: [], reveals: [], standing: {}, epoch: get().epoch + 1, view: 'overworld' }),
     syncProgress: (data) => set({ ...withJournal(data.journal), name: data.name, equipped: data.equipped ?? get().equipped }),
     resetProgress: () =>
-      set({ ...withJournal(EMPTY_JOURNAL), equipped: {}, demo: null, real: null, selected: null, bossFight: null, feedback: [], reveals: [], view: 'overworld' }),
+      set({ ...withJournal(EMPTY_JOURNAL), equipped: {}, demo: null, real: null, selected: null, bossFight: null, feedback: [], reveals: [], standing: {}, epoch: get().epoch + 1, view: 'overworld' }),
     setSaveStatus: (s) => set({ save: { ...get().save, ...s } }),
   };
 });

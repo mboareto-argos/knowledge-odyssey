@@ -11,10 +11,12 @@ export function Panel() {
   const ledger = useApp((s) => s.ledger);
   const selected = useApp((s) => s.selected);
   const select = useApp((s) => s.select);
+  const side = useApp((s) => s.panelSide);
   const panel = panelFor(JOURNEY, ledger, selected);
   if (!panel) return null;
   return (
-    <aside className="panel" aria-labelledby="panel-title">
+    // Keyed by side, so it slides in again from the new side when it moves.
+    <aside key={side} className={`panel side-${side}`} aria-labelledby="panel-title">
       <button type="button" className="close" onClick={() => select(null)} aria-label="Close panel">
         ×
       </button>

@@ -55,6 +55,17 @@ export function worldUnlocked(j: Journey, p: Progress, worldId: string): boolean
   return !!entry && nodeState(j, p, entry.id) !== 'locked';
 }
 
+/**
+ * Whether the explorer may walk to a stop: a world on the overworld once it is
+ * unlocked, or a place that is not locked. Walking only moves the explorer; it
+ * never changes progress.
+ */
+export function canVisit(j: Journey, p: Progress, id: string): boolean {
+  if (j.worlds.some((w) => w.id === id)) return worldUnlocked(j, p, id);
+  const n = j.nodes.find((x) => x.id === id);
+  return !!n && worldUnlocked(j, p, n.world) && nodeState(j, p, id) !== 'locked';
+}
+
 export function worldCleared(p: Progress, w: World): boolean {
   return done(p.nodes[w.boss.node]);
 }

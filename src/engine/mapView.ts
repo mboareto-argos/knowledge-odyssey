@@ -4,6 +4,7 @@ import type { NodeStates, RegionScene } from '../art/v2/region';
 import type { PixelBuffer } from '../art/pixel';
 import type { CharacterSheet } from '../art/sprites/character';
 import { clamp, crisp, framing, panBy, step, toScene, toView, zoomAt, type Camera, type Size } from './camera';
+import { focusCamera, NO_INSETS, type Insets } from './focus';
 import { HeroController, type HeroMode } from './hero';
 import type { Pt } from './pathGraph';
 import { pathLength, pointAlong, revealAt, revealTimeline } from './reveal';
@@ -21,6 +22,10 @@ export interface MapCallbacks {
   onActivate(id: string): void;
   /** Escape: leave the region for the overworld. */
   onBack(): void;
+  /** Whether the explorer may walk to this stop (an open world, a place that is not locked). */
+  canWalk(id: string): boolean;
+  /** The explorer set off for a stop the learner chose. */
+  onWalk(id: string): void;
 }
 
 export interface MapController {
@@ -45,8 +50,12 @@ export interface MapController {
   /** Walk the explorer to a stop; resolves when it arrives. */
   walkTo(id: string, then?: HeroMode): Promise<void>;
   zoom(dir: 1 | -1): void;
-  /** View area covered by overlays (a side panel, a bottom sheet), in CSS px. */
-  setCovered(covered: { right: number; bottom: number }): void;
+  /** View area covered by overlays (a side panel, a top or bottom sheet), in CSS px. */
+  setCovered(covered: Insets): void;
+  /** Zoom in on a place and centre it in the area the overlays leave free. */
+  focus(id: string): void;
+  /** Where a place is in the view now (CSS px), or null if it is not on this map. */
+  screenPoint(id: string): Pt | null;
   /** Centre the camera on the explorer. */
   recentre(): void;
   destroy(): void;
@@ -87,7 +96,7 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
   let cam: Camera = { x: 0, y: 0, zoom: 2 };
   let goal: Camera | null = null;
   let dragging = false;
-  let covered = { right: 0, bottom: 0 };
+  let covered: Insets = NO_INSETS;
   /** The camera follows a walking explorer until the user selects or moves the map. */
   let follow = false;
   let states: NodeStates | null = null;
@@ -128,14 +137,16 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
   /** Bring a point on screen if it is near the edge. */
   function keepVisible(p: Pt, margin = 0.18) {
     const v = toView(cam, view, p.x, p.y);
-    const w = Math.max(80, view.width - covered.right);
-    const h = Math.max(80, view.height - covered.bottom);
+    const w = Math.max(80, view.width - covered.left - covered.right);
+    const h = Math.max(80, view.height - covered.top - covered.bottom);
     const mx = w * margin;
     const my = h * margin;
-    if (v.x >= mx && v.x <= w - mx && v.y >= my && v.y <= h - my) return;
+    const x = v.x - covered.left;
+    const y = v.y - covered.top;
+    if (x >= mx && x <= w - mx && y >= my && y <= h - my) return;
     // Centre it in the uncovered part of the view.
-    const dx = (view.width - w) / 2 / cam.zoom;
-    const dy = (view.height - h) / 2 / cam.zoom;
+    const dx = (covered.right - covered.left) / 2 / cam.zoom;
+    const dy = (covered.bottom - covered.top) / 2 / cam.zoom;
     focusOn({ x: p.x + dx, y: p.y + dy });
   }
 
@@ -170,11 +181,11 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
     if (t && focus) keepVisible(t);
   }
 
-  function walkTo(id: string, then: HeroMode = 'celebrate'): Promise<void> {
+  function walkTo(id: string, then: HeroMode = 'celebrate', followHero = true): Promise<void> {
     if (!stops) return Promise.resolve();
     const route = routeBetween(stops, heroStop, id);
     heroStop = id;
-    follow = route.length > 1;
+    follow = followHero && route.length > 1;
     if (!route.length) {
       const p = stopPoint(stops, id);
       if (p) hero.place(p);
@@ -277,6 +288,15 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
     selected = hit?.id ?? null;
     if (selected) follow = false;
     cb.onSelect(selected);
+    if (selected) roam(selected);
+  }
+
+  /** Walk the explorer to a stop the learner chose, if it is open and nothing else is playing. */
+  function roam(id: string) {
+    if (!stops || id === heroStop || reveal || hero.busy || stops.stop[id] === undefined || !cb.canWalk(id)) return;
+    cb.onWalk(id);
+    // The camera is already focusing the place: do not chase the explorer.
+    void walkTo(id, 'idle', false);
   }
 
   canvas.addEventListener(
@@ -314,6 +334,7 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
     if (best) {
       select(best.id);
       cb.onSelect(best.id);
+      roam(best.id);
     }
   }
   canvas.addEventListener('keydown', (e) => {
@@ -522,6 +543,20 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
     select,
     walkTo,
     zoom: (dir) => zoom(dir),
+    focus(id) {
+      const t = targets.find((m) => m.id === id);
+      if (!t) return;
+      follow = false;
+      const next = focusCamera(goal ?? cam, sceneSize(), view, t, covered, dpr);
+      if (reducedMotion()) {
+        cam = next;
+        goal = null;
+      } else goal = next;
+    },
+    screenPoint(id) {
+      const t = targets.find((m) => m.id === id);
+      return t ? toView(cam, view, t.x, t.y) : null;
+    },
     setCovered(c) {
       covered = c;
       const t = targets.find((m) => m.id === selected);
