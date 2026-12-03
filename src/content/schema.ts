@@ -13,6 +13,22 @@ export type NodeKind = (typeof NODE_KINDS)[number];
 
 const activity = z.enum(Object.keys(ACTIVITY_XP) as [ActivityKind, ...ActivityKind[]]);
 
+export const RESOURCE_KINDS = ['video', 'book', 'course', 'docs', 'paper', 'code', 'site'] as const;
+export type ResourceKind = (typeof RESOURCE_KINDS)[number];
+
+/**
+ * A study resource. `url` is left out when no official address could be
+ * checked: the resource is then shown as pending, never with a guessed link.
+ */
+export const ResourceSchema = z.object({
+  title: z.string().min(1),
+  url: z.string().url().optional(),
+  kind: z.enum(RESOURCE_KINDS).optional(),
+  /** One line on what it is and what to use it for. */
+  note: z.string().min(1).optional(),
+});
+export type Resource = z.infer<typeof ResourceSchema>;
+
 export const NodeSchema = z.object({
   id: z.string().regex(/^w[1-9]-[a-z0-9-]+$/),
   world: z.string(),
@@ -43,7 +59,7 @@ export const NodeSchema = z.object({
   /** What mastering the place means, beyond completing it. */
   mastery: z.string().min(1),
   /** A few high-quality references (at most three). */
-  resources: z.array(z.object({ title: z.string().min(1), url: z.string().url().optional() })).max(3),
+  resources: z.array(ResourceSchema).max(4),
   /** Boss only: what the assessment checks. */
   rubric: z.array(z.object({ id: z.string(), label: z.string(), description: z.string() })).optional(),
   /** What counts as done. */

@@ -109,3 +109,17 @@ describe('hero controller', () => {
     expect(h.pose()).toMatchObject({ x: 3, y: 4, mode: 'idle' });
   });
 });
+
+describe('steering the explorer', () => {
+  it('walks while steered and stands when halted, without restarting the walk cycle', async () => {
+    const { HeroController } = await import('./hero');
+    const h = new HeroController({ x: 0, y: 0 });
+    h.steer({ x: 1, y: 0 }, 'right');
+    h.update(100);
+    h.steer({ x: 2, y: 0 }, 'right');
+    h.update(100);
+    expect(h.pose()).toMatchObject({ x: 2, y: 0, facing: 'right', mode: 'walk', t: 200 });
+    h.halt();
+    expect(h.pose().mode).toBe('idle');
+  });
+});

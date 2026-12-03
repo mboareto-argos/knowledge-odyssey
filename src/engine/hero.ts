@@ -35,6 +35,8 @@ export class HeroController {
   private path: Pt[] = [];
   private then: HeroMode = 'idle';
   private arrived: (() => void) | undefined;
+  /** Moved by keys: walking with no route, until halted. */
+  private steering = false;
 
   constructor(at: Pt, private readonly speed = WALK_SPEED) {
     this.x = at.x;
@@ -46,6 +48,7 @@ export class HeroController {
     this.x = at.x;
     this.y = at.y;
     this.path = [];
+    this.steering = false;
     this.set('idle');
   }
 
@@ -54,8 +57,33 @@ export class HeroController {
     this.path = route.filter((p, i) => i > 0 || Math.hypot(p.x - this.x, p.y - this.y) > 0.5).map((p) => ({ x: p.x, y: p.y }));
     this.then = then;
     this.arrived = arrived;
+    this.steering = false;
     if (this.path.length) this.set('walk');
     else this.finish();
+  }
+
+  /**
+   * Steered by the learner (keys, inside an interior): move to the next spot
+   * at once, facing the way it moved. The walk cycle keeps playing while
+   * steering continues; `halt` stands still again.
+   */
+  steer(to: Pt, facing: Facing): void {
+    this.path = [];
+    this.arrived = undefined;
+    this.then = 'idle';
+    this.x = to.x;
+    this.y = to.y;
+    this.facing = facing;
+    this.steering = true;
+    if (this.mode !== 'walk') this.set('walk');
+  }
+
+  /** Stop steering (or walking) and stand. */
+  halt(): void {
+    this.path = [];
+    this.arrived = undefined;
+    this.steering = false;
+    if (this.mode === 'walk') this.set('idle');
   }
 
   get busy(): boolean {
@@ -64,6 +92,7 @@ export class HeroController {
 
   update(dt: number): void {
     this.t += dt;
+    if (this.mode === 'walk' && this.steering) return;
     if (this.mode === 'walk') {
       let budget = dt * this.speed;
       while (budget > 0 && this.path.length) {

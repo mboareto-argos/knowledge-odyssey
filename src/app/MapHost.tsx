@@ -57,7 +57,7 @@ export function MapHost() {
   const selected = useApp((s) => s.selected);
   /** The selected place once its panel may open (not while the explorer is still walking to it). */
   const ready = useApp((s) => (s.selected && s.selected !== s.arriving ? s.selected : null));
-  const covered = useApp((s) => s.bossFight !== null || s.overlays.length > 0);
+  const covered = useApp((s) => s.bossFight !== null || s.interior !== null || s.overlays.length > 0);
   /** The gear the explorer wears, as art keys ("+"-joined so the selector stays stable). */
   const looks = useApp((s) =>
     Object.values(wornGear(JOURNEY, s.progress, s.equipped))

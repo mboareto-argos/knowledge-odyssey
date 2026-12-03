@@ -236,3 +236,31 @@ describe('map HUD hotbar', () => {
     expect(itemUsable(JOURNEY, { kind: 'gear', opens: [{ id: 'w6-x', title: '', world: 'w6', state: 'locked' }] }, p)).toBe(false);
   });
 });
+
+describe('interiors in the store', () => {
+  it('enters only an open place that has an interior, and leaves the map as it was', () => {
+    const s = () => useApp.getState();
+    s().openWorld('w1');
+    s().enterInterior('w1-library');
+    expect(s().interior).toBeNull(); // still locked
+    s().enterInterior('w1-camp');
+    expect(s().interior).toBeNull(); // no interior
+    s().recordActivity('w1-camp', 'activeReview', EVIDENCE);
+    s().enterInterior('w1-library');
+    expect(s()).toMatchObject({ interior: 'w1-library', selected: 'w1-library', view: 'w1' });
+    expect(nodePanel(JOURNEY, s().ledger, 'w1-library').interior).toEqual({ name: 'The Great Library' });
+    // Evidence recorded inside is the same journal as on the map.
+    expect(s().recordActivity('w1-library', 'guidedExercise', EVIDENCE)).toBeNull();
+    s().leaveInterior();
+    expect(s()).toMatchObject({ interior: null, selected: 'w1-library', view: 'w1' });
+    expect(s().ledger.records['w1-library']!.activities.guidedExercise).toBeTruthy();
+  });
+
+  it('leaves the interior when another progress is loaded', () => {
+    const s = () => useApp.getState();
+    s().recordActivity('w1-camp', 'activeReview', EVIDENCE);
+    s().enterInterior('w1-library');
+    s().loadDemo('fresh');
+    expect(s().interior).toBeNull();
+  });
+});
