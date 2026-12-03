@@ -5,6 +5,7 @@ import { Feedback } from './Feedback';
 import { Hud, WorldStrip } from './Hud';
 import { MapHost } from './MapHost';
 import { Panel } from './Panel';
+import { SaveNotice } from './SaveMenu';
 import { useApp } from './store';
 
 export function App() {
@@ -14,6 +15,7 @@ export function App() {
       <WorldStrip />
       <MapHost />
       <Panel />
+      <SaveNotice />
       <Feedback />
       <BossFight />
       {import.meta.env.DEV && <DemoBar />}
@@ -29,7 +31,8 @@ function DemoBar() {
   return (
     <section className="demo" aria-label="Demo controls (development only)">
       <strong>DEMO</strong>
-      <select value={demo ?? 'fresh'} onChange={(e) => loadDemo(e.target.value as DemoScenario)} aria-label="Demo scenario">
+      <select value={demo ?? 'real'} onChange={(e) => loadDemo(e.target.value as DemoScenario | 'real')} aria-label="Demo scenario">
+        <option value="real">Your progress (saved)</option>
         {demo === 'edited' && (
           <option value="edited" disabled>
             Edited by demo controls
@@ -41,10 +44,10 @@ function DemoBar() {
           </option>
         ))}
       </select>
-      <button type="button" onClick={complete} title="Record demo evidence for the explorer's current place. Its XP is tagged as demo data.">
+      <button type="button" onClick={complete} title="Switch to a demo copy and record placeholder evidence for the current place. Your real progress is not touched.">
         Complete current place
       </button>
-      {(demo || JOURNEY.demo) && <span className="muted">{demo ? 'Demo progress · demo XP' : 'Quest texts are demo content'}</span>}
+      {(demo || JOURNEY.demo) && <span className="muted">{demo ? 'Demo · not saved' : 'Quest texts are demo content'}</span>}
     </section>
   );
 }
