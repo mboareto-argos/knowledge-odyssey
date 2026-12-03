@@ -19,24 +19,24 @@ const WORN: Readonly<Record<string, HeroLook>> = {
   'vector-lens': { overlays: [lens] },
 };
 
-/** A brass lens with a short handle, at the hip (on the pack when seen from the side). */
+/** A brass lens hanging from the belt (at the hip when seen from the side). */
 function lens(buf: PixelBuffer, pose: HeroPoseKind): void {
-  const [x, y] = pose === 'right' ? [2, 16] : [1, 19];
-  const rows = ['.kkk.', 'kyBBk', 'kyBWk', 'kyyBk', '.kkkh'];
-  const ink: Record<string, string> = { k: 'ink1', y: 'gold4', B: 'water6', W: 'water8', h: 'wood3' };
+  const [x, y] = pose === 'right' ? [9, 15] : [3, 17];
+  const rows = ['.kkk.', 'kyBBk', 'kyBWk', 'kyyBk', '.kkk.'];
+  const ink: Record<string, string> = { k: 'ink1', y: 'gold4', B: 'water6', W: 'water8' };
   rows.forEach((r, dy) => [...r].forEach((c, dx) => c !== '.' && buf.set(x + dx, y + dy, ink[c]!)));
 }
 
 /** Goggles across the eyes; from behind, the strap round the head. */
 function visor(buf: PixelBuffer, pose: HeroPoseKind): void {
   if (pose === 'up') {
-    for (let x = 4; x <= 13; x++) buf.set(x, 11, 'violet4');
+    for (let x = 5; x <= 12; x++) buf.set(x, 7, 'violet4');
     return;
   }
-  const [from, to, top, eyes] = pose === 'down' ? [4, 13, 11, [5, 6, 11, 12]] : [9, 15, 10, [12, 13]];
+  const [from, to, lenses] = pose === 'down' ? [5, 12, [6, 7, 10, 11]] : [9, 12, [11, 12]];
   for (let x = from; x <= to; x++) {
-    const eye = eyes.includes(x);
-    buf.set(x, top, eye ? 'neon6' : 'violet6').set(x, top + 1, eye ? 'neon4' : 'violet4');
+    const glass = lenses.includes(x);
+    buf.set(x, 6, glass ? 'violet6' : 'violet5').set(x, 7, glass ? 'neon5' : 'violet4');
   }
 }
 

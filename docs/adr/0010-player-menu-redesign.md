@@ -44,8 +44,8 @@ References looked at:
     cheeks) read as a chubby child. It was redrawn with explorer proportions
     taken from pixel-art character guides: about four heads tall, longer legs,
     a narrower torso, a plain face with small eyes, and no blush.
-  - The silhouette says "explorer": a straw hat with a pinched crown and a
-    wide brim, a knotted scarf with a hanging tail, an open field jacket with
+  - The silhouette says "explorer": a khaki bush hat with a pinched crown, a
+    crimson band and a brim at most 1.8× the head's width, a knotted scarf with a hanging tail, an open field jacket with
     pockets, a satchel on a cross-body strap, a belt with a pouch, and tall
     boots with a cuff and a buckle.
   - The pose is asymmetric: one arm hangs, and the other hand rests on the
@@ -59,6 +59,20 @@ References looked at:
     tide suit, riveted gauntlet cuffs, boot studs and toe caps, goggles for
     the visor, and the lens hanging from the belt.
   - The map sprite is shown beside it.
+- **Hat and map sprite.** The second draft kept the old wide straw hat. Its
+  brim was nearly three times the head's width and read as a sombrero. It was
+  replaced, in the portrait and on the map, by a khaki bush hat with a
+  crimson band.
+  - The map sprite (`hero.ts`, still 18×26) was redrawn in the portrait's
+    style. Hat and head now take ten rows instead of fifteen, and it shows the
+    open jacket and shirt, the scarf, the satchel strap (and the satchel from
+    behind and from the side), and boots.
+  - Legs are seven rows, so the walk cycle lifts a boot clear of the ground.
+  - Breathing moves the chest only. The cheer pose raises both arms beside
+    the hat, in the coat's current colour.
+  - The lens and visor overlays were moved onto the new body.
+  - Tests check the brim against the head (menu and map, front and side) and
+    that hat and head stay under 45% of the map sprite's height.
 - **Slots.** Five 64 px slots sit around the portrait: head, outfit and hands
   on the left; tool and feet on the right, level with the body and the boots.
 - **Picker.** A slot opens a pixel picker in place of the select.

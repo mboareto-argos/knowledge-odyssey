@@ -2,7 +2,7 @@ import { PixelBuffer } from '../pixel';
 
 /**
  * The explorer's portrait for the player menu: the same character as the map
- * sprite (wide straw hat, crimson scarf, teal field coat, leather strap),
+ * sprite (khaki bush hat with a crimson band, crimson scarf, teal field coat, leather strap),
  * drawn front-on at 36×64 with explorer proportions (about four heads tall,
  * long legs, satchel, tall boots) so gear reads clearly. It uses the hero's letters
  * for the parts gear recolours (coat C D F G, trousers L M, boots x y, hands
@@ -16,7 +16,7 @@ export const PORTRAIT_H = 64;
 
 export const PORTRAIT_LEGEND: Readonly<Record<string, string>> = {
   k: 'ink1',
-  e: 'wheat1', a: 'wheat2', b: 'wheat3', c: 'wheat4', d: 'wheat5',
+  a: 'dirt3', b: 'sand1', c: 'sand2', d: 'sand3',
   I: 'crimson3', J: 'crimson4', K: 'crimson2',
   m: 'dirt1', n: 'dirt2', o: 'dirt3',
   h: 'skin4', H: 'skin3', j: 'skin5', q: 'rose4', r: 'skin2',
@@ -28,22 +28,22 @@ export const PORTRAIT_LEGEND: Readonly<Record<string, string>> = {
   N: 'roofB1', L: 'roofB2', M: 'roofB3',
   x: 'wood1', z: 'wood2', y: 'wood3',
   g: 'skin4', Q: 'skin3',
-  s: 'sand4', t: 'sand3',
+  s: 'plaster5', t: 'plaster4',
 };
 
 /** The portrait's rows, top to bottom. */
 const ROWS = [
-  '.............kkkk..kkkk.............',
-  '............kddcckkbbbbk............',
-  '...........kdddccaacccbbk...........',
-  '...........kdddccbbcccbbk...........',
-  '...........kdddcccccccbbk...........',
-  '...........kIIKYIIIIIIKKk...........',
-  '......kkkkkkJJJJJJJJJJKKkkkkkk......',
-  '....kkddddddccccccccccccddddddkk....',
-  '...kddddccccccccccccccccccbbbbbbk...',
-  '....kbbkkkkkkknnnnnnnnkkkkkkkaak....',
-  '.....kk......knnHHHHnnk......kk.....',
+  '....................................',
+  '...............kkkkkk...............',
+  '..............kccbbcck..............',
+  '.............kddcbbccbk.............',
+  '............kdddcbcccbbk............',
+  '............kIIIIIIIIJJk............',
+  '..........kkkJJJJJJJJKKkkk..........',
+  '.........kddddcccccccccbbbk.........',
+  '........kabbbaaaaaaaaaabbbak........',
+  '.........kkkkknnnnnnnnkkkkk.........',
+  '.............knnHHHHnnk.............',
   '.............kohhhhhhmk.............',
   '............khnoohhoomHk............',
   '............khnwEhhEwmHk............',

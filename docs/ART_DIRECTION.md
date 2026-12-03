@@ -125,9 +125,12 @@ liquid, light and architecture (`regions/w1.ts` … `regions/w6.ts`, sprites in
 | W5 Production Empire | Night | Deck plates, concrete, asphalt, rails; molten channel | Maintenance Post · Foundry · Server Hall · Dispatch Booth · Assembly Line · Scrap Heap · Colossus | Steam, embers, sparks |
 | W6 Beyond Intelligence | Starlight | Floating islands over open space; light bridges, floating steps | Starfall Camp · Interpretability Lens · Alignment Compass · Paper Tree · Paradox Stairs · Silent Monolith · Singularity | Motes, twinkling stars |
 
-**The hero** (`hero.ts`) is hand-placed at 18×26: big head, wide straw hat,
-crimson scarf, teal coat, leather pack; four facings, walk, idle, cheer and
-victory poses.
+**The hero** (`hero.ts`) is 18×26 on the map. Hat and head take ten of the 26
+rows, so it reads as an explorer, not a bobblehead. It wears a khaki bush hat
+with a crimson band (brim about 1.5× the head), a crimson scarf, an open teal
+field jacket, a satchel on a cross-body strap, and tall boots. It has four
+facings, plus walk, idle, cheer and victory poses. The menu shows the same
+character as a 36×64 portrait (`portrait.ts`).
 
 On the overworld each biome uses its region's colours and landmark: W3 is
 desert with a turquoise dome and the Attention Spire, W4 tropical green with
