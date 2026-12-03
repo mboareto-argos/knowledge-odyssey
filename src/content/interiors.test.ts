@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { interiorArt } from '../art/v2/interiors';
 import { canStand, route } from '../engine/interiorNav';
 import { POINT_KINDS, INTERIORS, interiorOf } from './interiors';
 import { JOURNEY } from './journey';
@@ -39,5 +40,17 @@ describe('interiors', () => {
     expect(canStand(d, desk.box.x + 10, desk.box.y + 25)).toBe(false);
     const r = route(d, d.spawn, { x: 60, y: 120 });
     expect(r.every((q) => canStand(d, q.x, q.y))).toBe(true);
+  });
+
+  it('draws furniture inside the room, standing on the floor where the explorer cannot walk', () => {
+    for (const d of INTERIORS) {
+      const art = interiorArt(d);
+      expect(art.base.width).toBe(d.width);
+      for (const q of art.props) {
+        expect(q.x >= 0 && q.y >= 0 && q.x + q.buf.width <= d.width && q.y + q.buf.height <= d.height).toBe(true);
+        // The row it stands on is solid, so nobody walks through it.
+        expect(canStand(d, q.x + q.buf.width / 2, q.baseY - 2)).toBe(false);
+      }
+    }
   });
 });

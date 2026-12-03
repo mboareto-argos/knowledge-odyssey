@@ -37,7 +37,7 @@ The six point kinds each show part of the place's node from `journey.ts`:
 | mentor | The Scholar | Greeting, objective, steps with progress, completion and mastery criteria, Start mission |
 | resources | Bookshelf | The node's resources, each with its type, a note and an official link (new tab), or "pending" when there is no link |
 | lesson | Study Desk | A lesson prompt for ChatGPT, Gemini or Claude, built from the node and the chosen step (by default the next step without evidence); Copy and Open buttons |
-| practice | Practice Board | The node's steps except English, using the map's `Activity` row; criterion: completion for required steps, mastery for the others |
+| practice | Practice Table | The node's steps except English, using the map's `Activity` row; criterion: completion for required steps, mastery for the others |
 | archive | Knowledge Archive | Evidence recorded here, attempt history, and the skills taught here with their level and what the next level asks |
 | english | English Corner | The node's English step (recordable) and a speaking-practice prompt |
 
@@ -74,15 +74,25 @@ is the Scholar's greeting, which is dialogue.
   directly and the walk cycle keeps playing. Clicked routes use the existing
   `walk`.
 - **`engine/interiorView.ts`:**
-  - draws the room, baked and lit once with `lightScene`, then the people and
-    the explorer, back to front;
+  - draws the room's floor and walls, baked and lit once with `lightScene`;
+    tall furniture (counter, stacks, cart, catalogue, reading nook) comes as
+    separate lit props, each with the floor line it stands on, and is sorted
+    with the people and the explorer by that line, so the explorer can walk
+    behind a bookcase;
+  - draws the rings after every sprite, so furniture never hides them;
   - draws a gold ring on the point in reach or open, and a "!" over the
     mentor until greeted;
   - shows the point's name in an HTML tag, so it stays legible;
   - the room scales by whole numbers. Below 640 px it shows at least 2× and
     the camera follows the explorer.
 - **Art (`art/v2/interiors/`):**
-  - the library is painted with the v2 palette and kit;
+  - the library is painted with the v2 palette and kit, and reads as a
+    library rather than a classroom: two tiers of wall shelves with a gallery
+    and a rolling ladder, a rose window, the Scholar behind a librarian's
+    counter at the end of a runner, freestanding stacks either side of the
+    aisle, a reading carrel with a green banker's lamp, a map table (the
+    practice point) instead of a chalkboard, a card catalogue, a book cart and
+    a reading nook with a wingback chair;
   - the interactive furniture is drawn at the points' boxes, so the data and
     the art line up;
   - the Scholar is an original 18×28 sprite with idle frames: breathing,

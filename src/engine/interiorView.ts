@@ -60,6 +60,15 @@ export function createInteriorView(host: HTMLElement, d: Interior, sheet: Charac
   host.append(canvas, tag);
   const g = canvas.getContext('2d')!;
 
+  // Furniture that stands up from the floor, lit like the room and drawn in depth order.
+  const props = art.props.map((q) => {
+    const c = document.createElement('canvas');
+    c.width = q.buf.width;
+    c.height = q.buf.height;
+    const lit = lightScene(q.buf, art.lights.map((l) => ({ ...l, x: l.x - q.x, y: l.y - q.y })), art.grade);
+    c.getContext('2d')!.putImageData(new ImageData(lit as Uint8ClampedArray<ArrayBuffer>, c.width, c.height), 0, 0);
+    return { canvas: c, x: q.x, y: q.y, baseY: q.baseY };
+  });
   const people = d.npcs.map((n) => ({ ...n, frames: personFrames(n.look).map((f) => spriteCanvas(gradeSprite(f, ambient))) }));
   let hero = gradeHero(sheet, ambient);
   const ctl = new HeroController(d.spawn, SPEED);
@@ -202,16 +211,16 @@ export function createInteriorView(host: HTMLElement, d: Interior, sheet: Charac
     const still = reducedMotion();
     const open = o.open();
     const ringed = d.points.filter((p) => p.id === near || p.id === open);
-    for (const p of ringed) ring(g, p.box.x - camX, p.box.y - camY, p.box.w, p.box.h, still ? 0 : now);
 
-    // People and the explorer, back to front.
-    const sprites: { y: number; draw: () => void }[] = people.map((n) => ({
+    // Furniture, people and the explorer, back to front.
+    const sprites: { y: number; draw: () => void }[] = props.map((q) => ({ y: q.baseY, draw: () => g.drawImage(q.canvas, q.x - camX, q.y - camY) }));
+    sprites.push(...people.map((n) => ({
       y: n.at.y,
       draw: () => {
         const f = n.frames[still ? 0 : Math.floor(now / 520) % n.frames.length]!;
         g.drawImage(f, Math.round(n.at.x - f.width / 2 - camX), Math.round(n.at.y - f.height + 1 - camY));
       },
-    }));
+    })));
     sprites.push({
       y: pose.y,
       draw: () => {
@@ -227,6 +236,8 @@ export function createInteriorView(host: HTMLElement, d: Interior, sheet: Charac
       },
     });
     sprites.sort((a, b) => a.y - b.y).forEach((s) => s.draw());
+    // Rings over the furniture they mark (props are drawn above the floor).
+    for (const p of ringed) ring(g, p.box.x - camX, p.box.y - camY, p.box.w, p.box.h, still ? 0 : now);
 
     // "!" over points not visited yet.
     for (const id of o.fresh()) {

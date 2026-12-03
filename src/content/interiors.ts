@@ -90,26 +90,28 @@ const LIBRARY: Interior = {
   spawn: { x: 160, y: 176 },
   exit: { x: 146, y: 189, w: 28, h: 11 },
   solid: [
-    // Walls: back wall (with the shelves on it), sides, and the front wall on each side of the door.
-    { x: 0, y: 0, w: 320, h: 56 },
+    // Walls: the back wall of shelves, the sides, and the front wall on each side of the door.
+    { x: 0, y: 0, w: 320, h: 62 },
     { x: 0, y: 0, w: 12, h: 200 },
     { x: 308, y: 0, w: 12, h: 200 },
     { x: 0, y: 190, w: 148, h: 10 },
     { x: 172, y: 190, w: 148, h: 10 },
     // Furniture.
-    { x: 142, y: 62, w: 52, h: 14 }, // scholar and lectern
-    { x: 240, y: 56, w: 52, h: 14 }, // practice board easel
-    { x: 26, y: 108, w: 68, h: 22 }, // study desk
-    { x: 268, y: 106, w: 40, h: 30 }, // archive cabinet
-    { x: 12, y: 162, w: 44, h: 26 }, // english corner armchair and globe
-    { x: 226, y: 160, w: 44, h: 18 }, // reading table
+    { x: 128, y: 62, w: 64, h: 34 }, // the counter, with the Scholar behind it
+    { x: 18, y: 94, w: 64, h: 24 }, // reading carrel
+    { x: 214, y: 90, w: 78, h: 26 }, // map table
+    { x: 96, y: 138, w: 48, h: 14 }, // stacks either side of the aisle
+    { x: 176, y: 138, w: 48, h: 14 },
+    { x: 228, y: 152, w: 24, h: 12 }, // book cart
+    { x: 266, y: 164, w: 42, h: 20 }, // card catalogue
+    { x: 12, y: 166, w: 50, h: 22 }, // reading nook
   ],
   npcs: [
     {
       id: 'scholar',
       name: 'The Scholar',
       look: 'scholar',
-      at: { x: 156, y: 74 },
+      at: { x: 160, y: 80 },
       greeting: [
         'Welcome, explorer. Here, we study the mathematical language behind Machine Learning.',
         'Vectors represent information. Matrices transform it. Together, they form the foundation of many intelligent systems.',
@@ -118,12 +120,12 @@ const LIBRARY: Interior = {
     },
   ],
   points: [
-    { id: 'scholar', kind: 'mentor', label: 'The Scholar', hint: 'Your mentor here: the objective, the steps and your progress.', box: { x: 146, y: 46, w: 20, h: 30 }, stand: { x: 158, y: 92 }, npc: 'scholar' },
-    { id: 'bookshelf', kind: 'resources', label: 'Bookshelf', hint: 'Study materials for this place.', box: { x: 16, y: 6, w: 76, h: 50 }, stand: { x: 54, y: 66 } },
-    { id: 'desk', kind: 'lesson', label: 'Study Desk', hint: 'Start a lesson with an AI tutor.', box: { x: 26, y: 92, w: 68, h: 38 }, stand: { x: 60, y: 142 } },
-    { id: 'board', kind: 'practice', label: 'Practice Board', hint: 'The exercises of this place, and your evidence.', box: { x: 238, y: 18, w: 56, h: 52 }, stand: { x: 266, y: 82 } },
-    { id: 'archive', kind: 'archive', label: 'Knowledge Archive', hint: 'What you have recorded here, and your skills.', box: { x: 268, y: 90, w: 40, h: 46 }, stand: { x: 254, y: 144 } },
-    { id: 'english', kind: 'english', label: 'English Corner', hint: 'This place’s English practice.', box: { x: 12, y: 146, w: 46, h: 42 }, stand: { x: 70, y: 178 } },
+    { id: 'scholar', kind: 'mentor', label: 'The Scholar', hint: 'Your mentor here: the objective, the steps and your progress.', box: { x: 148, y: 52, w: 24, h: 30 }, stand: { x: 160, y: 106 }, npc: 'scholar' },
+    { id: 'bookshelf', kind: 'resources', label: 'Bookshelf', hint: 'Study materials for this place.', box: { x: 14, y: 4, w: 70, h: 56 }, stand: { x: 50, y: 72 } },
+    { id: 'desk', kind: 'lesson', label: 'Study Desk', hint: 'Start a lesson with an AI tutor.', box: { x: 18, y: 84, w: 64, h: 34 }, stand: { x: 50, y: 128 } },
+    { id: 'board', kind: 'practice', label: 'Practice Table', hint: 'The exercises of this place, and your evidence.', box: { x: 214, y: 84, w: 78, h: 32 }, stand: { x: 252, y: 124 } },
+    { id: 'archive', kind: 'archive', label: 'Knowledge Archive', hint: 'What you have recorded here, and your skills.', box: { x: 266, y: 124, w: 40, h: 60 }, stand: { x: 252, y: 176 } },
+    { id: 'english', kind: 'english', label: 'English Corner', hint: 'This place’s English practice.', box: { x: 12, y: 140, w: 52, h: 50 }, stand: { x: 76, y: 178 } },
   ],
 };
 

@@ -217,7 +217,7 @@ function Mentor({ def, point, p, greeted, onGreeted }: { def: InteriorDef; point
               Start mission
             </button>
           )}
-          <p className="muted small">The exercises are on the Practice Board; a lesson can start at the Study Desk.</p>
+          <p className="muted small">The exercises are on the Practice Table; a lesson can start at the Study Desk.</p>
         </>
       )}
     </>
@@ -397,7 +397,7 @@ function Archive({ place, p }: { place: string; p: NodePanel }) {
           ))}
         </ul>
       ) : (
-        <p className="muted">Nothing recorded yet. Evidence you record at the Practice Board or the English Corner is kept here.</p>
+        <p className="muted">Nothing recorded yet. Evidence you record at the Practice Table or the English Corner is kept here.</p>
       )}
       <h3>Skills taught here</h3>
       <ul className="archive-skills">
