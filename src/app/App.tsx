@@ -6,6 +6,7 @@ import { DEMO_LABEL, type DemoScenario } from './demo';
 import { BossFight } from './BossFight';
 import { Feedback } from './Feedback';
 import { Hud, WorldStrip } from './Hud';
+import { Interior } from './Interior';
 import { MapHost } from './MapHost';
 import { MapHud, useMapOnlyKey } from './MapHud';
 import { Panel } from './Panel';
@@ -44,6 +45,7 @@ export function App() {
         document.body,
       )}
       <BossFight />
+      <Interior />
       {import.meta.env.DEV && <DemoBar />}
     </div>
   );

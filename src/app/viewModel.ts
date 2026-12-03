@@ -1,4 +1,6 @@
 import { ACTIVITY_LABEL, ACTIVITY_PROMPT, ACTIVITY_XP, RUBRIC_LABEL, type ActivityKind } from '../content/balance';
+import { interiorOf } from '../content/interiors';
+import type { Resource } from '../content/schema';
 import { GEAR_SLOTS, SLOT_LABEL, type GearSlot } from '../content/items';
 import type { Item, Journey, NodeKind } from '../content/schema';
 import { MASTERY, SKILL_LEVELS, type SkillLevel } from '../content/skills';
@@ -133,8 +135,10 @@ export interface NodePanel {
   readonly completion: string;
   /** What mastery of this place looks like. */
   readonly mastery: string;
-  readonly resources: readonly { readonly title: string; readonly url?: string }[];
+  readonly resources: readonly Resource[];
   readonly bossName: string | null;
+  /** The place's interior, when it has one. */
+  readonly interior: { readonly name: string } | null;
   readonly attempts: readonly AttemptRow[];
   /** What the main button does. */
   readonly action: { readonly label: string; readonly kind: 'start' | 'continue' | 'boss' | 'review' | 'none'; readonly enabled: boolean };
@@ -203,6 +207,7 @@ export function nodePanel(j: Journey, l: Ledger, id: string): NodePanel {
     mastery: n.mastery,
     resources: n.resources,
     bossName: boss ? w.boss.name : null,
+    interior: interiorOf(id) ? { name: interiorOf(id)!.name } : null,
     attempts: attemptRows(n, r),
     action,
   };
@@ -466,4 +471,15 @@ export function quickItems(j: Journey, inv: InventoryView, p: Progress): QuickIt
   return [...inv.relics, ...inv.gear]
     .filter((i) => i.held)
     .map((i, n) => ({ id: i.id, name: i.name, look: i.look, usable: itemUsable(j, i, p), key: n < 9 ? String(n + 1) : null }));
+}
+
+/** The skills a place teaches, with the learner's level and what the next level asks of that skill. */
+export function placeSkills(j: Journey, ledger: Ledger, place: string): { id: string; name: string; level: SkillLevel | null; next: SkillLevel | null; goal: string | null }[] {
+  return j.skills
+    .filter((s) => s.places.includes(place))
+    .map((s) => {
+      const level = ledger.skills[s.id]?.level ?? null;
+      const next = nextLevel(level);
+      return { id: s.id, name: s.name, level, next, goal: next ? s.levels[next] : null };
+    });
 }

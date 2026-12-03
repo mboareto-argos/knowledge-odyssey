@@ -20,6 +20,7 @@ foundations, deep learning, LLMs, agents, production and research.
 | Post-MVP: Free roam and focus | ✅ The explorer walks to any open place you pick; the camera zooms in on the selected place and the panel opens on the side away from it — `docs/adr/0011-free-roam-and-place-focus.md` |
 | Post-MVP: Map HUD | ✅ The panel of an open place waits for the explorer to arrive; map-only view (H) hides the top bar and shows a HUD on the map with a status plate and an item hotbar (1–9) — `docs/adr/0012-map-only-view-and-hud.md` |
 | Real learning content | ✅ A 12-month AI curriculum in the 42 places, each with an objective, steps with concrete tasks, completion and mastery criteria and resources; 31 skills in 7 groups with Bronze/Silver/Gold levels; an English track; six integrator projects; five-criterion bosses; save format 3 — `docs/CONTENT_PLAN.md`, `docs/adr/0013-real-learning-content.md` |
+| Location interiors (prototype) | ✅ Walk into the World 01 library: a pixel-art room with the Scholar, Bookshelf, Study Desk (AI lesson prompts for ChatGPT, Gemini and Claude), Practice Board, Knowledge Archive and English Corner, all built from the place's data and recording evidence in the same journal — `docs/adr/0014-location-interiors.md` |
 
 ## Commands
 
@@ -63,6 +64,23 @@ every one of the five criteria (explain, solve, implement, analyse, justify) mus
 In development a **DEMO** bar switches between the real fresh start and a mid-journey demo, and can record placeholder
 evidence for the current place. Demo events are tagged and the HUD labels their XP "demo data"; the bar is not in
 production builds. Demo progress is never saved: choose **Your progress (saved)** to return to the real journey.
+
+## Interiors
+
+Some places can be entered: their panel shows **Enter …** once they are open (so far only the World 01 library,
+*The Great Library*). Inside, walk with WASD or the arrow keys, or click or tap where to go, and press E (or click an
+object) to use what is in reach. The dock at the bottom lists every object.
+
+- **The Scholar:** the place's objective, steps and progress.
+- **Bookshelf:** its resources, opened in a new tab.
+- **Study Desk:** a lesson prompt for ChatGPT, Gemini or Claude, written from the place and the step you pick. Copy
+  it and open the assistant; nothing is sent by the app.
+- **Practice Board:** the exercises, recorded as evidence exactly as on the map.
+- **Knowledge Archive:** what you have recorded here, and the skills taught here.
+- **English Corner:** the English step, and a speaking-practice prompt.
+
+**Back to the map**, Esc or the doormat returns to the map as you left it. Interiors are data in
+`src/content/interiors.ts`, separate from what is studied. See ADR 0014.
 
 ## Player menu, items and gear
 

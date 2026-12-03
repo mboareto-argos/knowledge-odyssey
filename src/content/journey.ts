@@ -34,7 +34,7 @@ const ACTIVITIES: Record<NodeKind, { required: ActivityKind[]; mastery: Activity
 /** A step: its title and the specific task (what to do, what to hand in). */
 type Step = readonly [title: string, task: string];
 type Steps = Partial<Record<ActivityKind, Step>>;
-type Resource = { title: string; url?: string };
+type Resource = import('./schema').Resource;
 
 interface Stop {
   place: string;
@@ -81,12 +81,14 @@ function rubric(explain: string, solve: string, implement: string, analyse: stri
 }
 
 const R = {
-  la3b1b: { title: '3Blue1Brown — Essence of Linear Algebra', url: 'https://www.3blue1brown.com/topics/linear-algebra' },
+  la3b1b: { title: '3Blue1Brown — Essence of Linear Algebra', url: 'https://www.3blue1brown.com/topics/linear-algebra', kind: 'video', note: 'A short animated series that builds the geometric intuition: vectors, linear transformations, matrix multiplication as composition, determinants.' },
   calc3b1b: { title: '3Blue1Brown — Essence of Calculus', url: 'https://www.3blue1brown.com/topics/calculus' },
   nn3b1b: { title: '3Blue1Brown — Neural Networks', url: 'https://www.3blue1brown.com/topics/neural-networks' },
-  mml: { title: 'Mathematics for Machine Learning (Deisenroth, Faisal, Ong)', url: 'https://mml-book.github.io/' },
+  mml: { title: 'Mathematics for Machine Learning (Deisenroth, Faisal, Ong)', url: 'https://mml-book.github.io/', kind: 'book', note: 'The free textbook for the formal side, with exercises: linear algebra, analytic geometry, calculus and probability for ML.' },
   cs229: { title: 'Stanford CS229 — Machine Learning', url: 'https://cs229.stanford.edu/' },
-  d2l: { title: 'Dive into Deep Learning', url: 'https://d2l.ai/' },
+  d2l: { title: 'Dive into Deep Learning', url: 'https://d2l.ai/', kind: 'book', note: 'An interactive deep learning book where every idea comes with runnable code.' },
+  d2lLinalg: { title: 'Dive into Deep Learning — Linear Algebra', url: 'https://d2l.ai/chapter_preliminaries/linear-algebra.html', kind: 'book', note: 'Scalars, vectors, matrices and tensors as code uses them, with reductions, dot products and norms.' },
+  numpy: { title: 'NumPy — the absolute basics for beginners', url: 'https://numpy.org/doc/stable/user/absolute_beginners.html', kind: 'docs', note: 'The official guide to arrays, shapes, broadcasting and the matrix operations you will check your own code against.' },
   micrograd: { title: 'Karpathy — micrograd', url: 'https://github.com/karpathy/micrograd' },
   minbpe: { title: 'Karpathy — minbpe', url: 'https://github.com/karpathy/minbpe' },
   nanogpt: { title: 'Karpathy — nanoGPT', url: 'https://github.com/karpathy/nanoGPT' },
@@ -164,7 +166,7 @@ const PLANS: WorldPlan[] = [
         },
         completion: 'The exercise set and your own implementations are done and checked against NumPy.',
         mastery: 'You explain matrices as transformations without notes, and the English summary is written.',
-        resources: [R.la3b1b, R.mml],
+        resources: [R.la3b1b, R.mml, R.d2lLinalg, R.numpy],
       },
       {
         place: 'w1-observatory',

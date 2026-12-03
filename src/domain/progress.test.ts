@@ -13,13 +13,13 @@ describe('content', () => {
     for (const w of J.worlds) expect(J.nodes.filter((n) => n.world === w.id)).toHaveLength(7);
   });
 
-  it('gives every place an objective, a step per activity, a mastery criterion and at most three resources', () => {
+  it('gives every place an objective, a step per activity, a mastery criterion and at most four resources', () => {
     for (const n of J.nodes) {
       const acts = [...n.activities.required, ...n.activities.mastery];
       expect(n.steps.map((x) => x.activity).sort(), n.id).toEqual(acts.sort());
       expect(n.objective.length, n.id).toBeGreaterThan(20);
       expect(n.mastery.length, n.id).toBeGreaterThan(20);
-      expect(n.resources.length, n.id).toBeLessThanOrEqual(3);
+      expect(n.resources.length, n.id).toBeLessThanOrEqual(4);
     }
     // Every place but the bosses practises English for mastery.
     for (const n of J.nodes.filter((x) => x.kind !== 'boss' && x.kind !== 'challenge')) expect(n.activities.mastery, n.id).toContain('englishPractice');

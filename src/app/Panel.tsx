@@ -14,8 +14,10 @@ export function Panel() {
   const side = useApp((s) => s.panelSide);
   // While the explorer walks to the place, its panel waits, so the walk can be watched.
   const arriving = useApp((s) => s.arriving);
+  // Inside an interior, the room's own panels take over; this one is back on leaving.
+  const inside = useApp((s) => s.interior !== null);
   const panel = panelFor(JOURNEY, ledger, selected === arriving ? null : selected);
-  if (!panel) return null;
+  if (!panel || inside) return null;
   return (
     // Keyed by side, so it slides in again from the new side when it moves.
     <aside key={side} className={`panel side-${side}`} aria-labelledby="panel-title">
@@ -53,6 +55,7 @@ function World({ p }: { p: WorldPanel }) {
 function Node({ p }: { p: NodePanel }) {
   const start = useApp((s) => s.startMission);
   const openBoss = useApp((s) => s.openBossFight);
+  const enter = useApp((s) => s.enterInterior);
   const [open, setOpen] = useState<string | null>(null);
   const locked = p.state === 'locked';
   const missing = p.prerequisites.filter((r) => !r.done).length;
@@ -79,6 +82,11 @@ function Node({ p }: { p: NodePanel }) {
       {p.action.kind !== 'none' && (
         <button type="button" className="primary" disabled={!p.action.enabled} onClick={act}>
           {p.action.label}
+        </button>
+      )}
+      {p.interior && (
+        <button type="button" className="enter-interior" disabled={locked} onClick={() => enter(p.id)}>
+          <span aria-hidden="true">⌂</span> {locked ? `${p.interior.name} · locked` : `Enter ${p.interior.name}`}
         </button>
       )}
 
@@ -187,7 +195,8 @@ function Node({ p }: { p: NodePanel }) {
   );
 }
 
-function Activity(props: { node: string; a: ActivityRow; locked: boolean; open: boolean; onOpen(): void; onDone(): void }) {
+/** One activity of a place, with its step and the form to record evidence. Also used inside interiors. */
+export function Activity(props: { node: string; a: ActivityRow; locked: boolean; open: boolean; onOpen(): void; onDone(): void }) {
   const { node, a, locked, open } = props;
   const record = useApp((s) => s.recordActivity);
   const [text, setText] = useState('');

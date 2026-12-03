@@ -7,7 +7,8 @@ import type { Equipped } from '../domain/items';
 import { JOURNEY } from '../content/journey';
 import { PLAYER_DEFAULTS } from '../content/player';
 import { apply, EMPTY_JOURNAL, fold, type Command, type Journal, type Ledger, type Outcome } from '../domain/journal';
-import { worldUnlocked, type Progress } from '../domain/progress';
+import { interiorOf } from '../content/interiors';
+import { nodeState, worldUnlocked, type Progress } from '../domain/progress';
 import type { PanelSide } from '../engine/focus';
 import type { SaveData } from '../persistence/save';
 import { demoCompleteCurrent, demoJournal, type DemoScenario, type DemoState } from './demo';
@@ -60,6 +61,11 @@ interface AppState {
   readonly selected: string | null;
   /** Boss whose fight screen is open. */
   readonly bossFight: string | null;
+  /** The place whose interior the explorer is in (the map stays as it was, underneath). */
+  readonly interior: string | null;
+  /** Walk into a place's interior, if it has one and is not locked. */
+  enterInterior(place: string): void;
+  leaveInterior(): void;
   readonly name: string;
   /** Gear chosen per slot (what is held comes from the journal). */
   readonly equipped: Equipped;
@@ -165,6 +171,7 @@ export const useApp = create<AppState>((set, get) => {
     view: 'overworld',
     selected: null,
     bossFight: null,
+    interior: null,
     name: PLAYER_DEFAULTS.name,
     equipped: {},
     demo: null,
@@ -226,10 +233,16 @@ export const useApp = create<AppState>((set, get) => {
       return r.ok ? { outcome: r.outcome } : { error: r.error };
     },
     openBossFight: (node) => set({ bossFight: node }),
+    enterInterior: (place) => {
+      const n = JOURNEY.nodes.find((x) => x.id === place);
+      if (!n || !interiorOf(place) || nodeState(JOURNEY, get().progress, place) === 'locked') return;
+      set({ interior: place, selected: place, arriving: null });
+    },
+    leaveInterior: () => set({ interior: null }),
     dismissFeedback: (id) => set({ feedback: get().feedback.filter((f) => f.id !== id) }),
     loadDemo: (s) => {
       const { demo, real, journal, name, equipped } = get();
-      const reset = { selected: null, bossFight: null, feedback: [], reveals: [], standing: {}, arriving: null, epoch: get().epoch + 1 };
+      const reset = { selected: null, bossFight: null, interior: null, feedback: [], reveals: [], standing: {}, arriving: null, epoch: get().epoch + 1 };
       if (s === 'real') {
         if (demo && real) set({ ...withJournal(real.journal), name: real.name, equipped: real.equipped ?? {}, demo: null, real: null, ...reset });
         return;
@@ -241,10 +254,10 @@ export const useApp = create<AppState>((set, get) => {
       set({ ...withJournal(demoCompleteCurrent(JOURNEY, journal)), demo: 'edited', real: demo ? real : { journal, name, equipped } });
     },
     replaceProgress: (data) =>
-      set({ ...withJournal(data.journal), name: data.name, equipped: data.equipped ?? {}, demo: null, real: null, selected: null, bossFight: null, feedback: [], reveals: [], standing: {}, arriving: null, epoch: get().epoch + 1, view: 'overworld' }),
+      set({ ...withJournal(data.journal), name: data.name, equipped: data.equipped ?? {}, demo: null, real: null, selected: null, bossFight: null, interior: null, feedback: [], reveals: [], standing: {}, arriving: null, epoch: get().epoch + 1, view: 'overworld' }),
     syncProgress: (data) => set({ ...withJournal(data.journal), name: data.name, equipped: data.equipped ?? get().equipped }),
     resetProgress: () =>
-      set({ ...withJournal(EMPTY_JOURNAL), equipped: {}, demo: null, real: null, selected: null, bossFight: null, feedback: [], reveals: [], standing: {}, arriving: null, epoch: get().epoch + 1, view: 'overworld' }),
+      set({ ...withJournal(EMPTY_JOURNAL), equipped: {}, demo: null, real: null, selected: null, bossFight: null, interior: null, feedback: [], reveals: [], standing: {}, arriving: null, epoch: get().epoch + 1, view: 'overworld' }),
     setSaveStatus: (s) => set({ save: { ...get().save, ...s } }),
   };
 });
