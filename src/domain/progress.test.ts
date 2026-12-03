@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { JOURNEY } from '../content/journey';
 import { JourneySchema } from '../content/schema';
-import { EMPTY_PROGRESS, heroLocation, missingPrerequisites, nodeState, nodeStates, summarize, worldUnlocked, xpAvailable, type Progress } from './progress';
+import { canVisit, EMPTY_PROGRESS, heroLocation, missingPrerequisites, nodeState, nodeStates, summarize, worldUnlocked, xpAvailable, type Progress } from './progress';
 
 const J = JOURNEY;
 
@@ -75,5 +75,24 @@ describe('xp', () => {
   it('comes from the balance table, and a boss is worth 100', () => {
     expect(xpAvailable(J.nodes.find((n) => n.kind === 'boss')!)).toBe(100);
     expect(xpAvailable(J.nodes.find((n) => n.id === 'w1-library')!)).toBe(60);
+  });
+});
+
+describe('free movement', () => {
+  it('lets the explorer visit open worlds and places that are not locked, nothing else', () => {
+    const p = EMPTY_PROGRESS;
+    expect(canVisit(J, p, 'w1')).toBe(true);
+    expect(canVisit(J, p, 'w2')).toBe(false);
+    for (const n of J.nodes) expect([n.id, canVisit(J, p, n.id)]).toEqual([n.id, n.world === 'w1' && nodeState(J, p, n.id) !== 'locked']);
+    expect(canVisit(J, p, 'nowhere')).toBe(false);
+  });
+
+  it('opens up as places are completed, and never needs progress to change', () => {
+    const first = J.nodes.find((n) => n.world === 'w1' && n.kind === 'checkpoint')!;
+    const next = J.nodes.find((n) => n.requires.length === 1 && n.requires[0] === first.id)!;
+    expect(canVisit(J, EMPTY_PROGRESS, next.id)).toBe(false);
+    const p: Progress = { nodes: { [first.id]: 'completed' } };
+    expect(canVisit(J, p, next.id)).toBe(nodeState(J, p, next.id) !== 'locked');
+    expect(canVisit(J, p, first.id)).toBe(true);
   });
 });

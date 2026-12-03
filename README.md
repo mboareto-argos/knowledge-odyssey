@@ -17,6 +17,7 @@ foundations, deep learning, LLMs, agents, production and research.
 | Post-MVP: Player menu and gear | ✅ Character, Inventory and Skills tabs; 6 relics and 6 pieces of gear earned by bosses and Silver mastery, opening optional places and worn on the explorer — `docs/adr/0008-player-menu-items-and-gear.md` |
 | Post-MVP: Item reveals | ✅ Using a relic or gear plays on the map: item raised, trail of light to what it opens, burst, then the unlock — `docs/adr/0009-item-reveal-animations.md` |
 | Post-MVP: Menu redesign | ✅ Pixel frame and tabs, paper doll with a detailed portrait and slot pickers, uniform inventory slots, skill tree drawn as a dependency graph — `docs/adr/0010-player-menu-redesign.md` |
+| Post-MVP: Free roam and focus | ✅ The explorer walks to any open place you pick; the camera zooms in on the selected place and the panel opens on the side away from it — `docs/adr/0011-free-roam-and-place-focus.md` |
 
 ## Commands
 
@@ -34,6 +35,12 @@ npx tsx scripts/export-v2.ts art-export/v2 2   # v2 maps as PNG (args: outDir sc
 
 Drag or swipe to pan · wheel or pinch to zoom · click/tap a place to select it, double-click/tap or Enter to open ·
 arrow keys move between places · W A S D pan · + / − zoom · C recentres on the explorer · Esc closes the panel, then goes back.
+
+Picking a place you can visit (an open world, a place that is not locked) walks the explorer there; a locked place is only
+selected. The camera zooms in on the selected place and centres it in the part of the map the panel leaves free. The panel
+opens on the side away from the place: left or right on wide screens, top or bottom on phones. Where you walked the explorer
+lasts until you complete a place (it celebrates there, then walks on as usual), load a demo, import a save or start over;
+it is not saved (ADR 0011).
 
 ## Playing
 

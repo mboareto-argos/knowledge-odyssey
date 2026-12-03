@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 
 import { heroWearing, itemIcon } from '../art/v2/gear';
 import { prepareLiveView } from '../art/v2/preview/live';
 import { JOURNEY } from '../content/journey';
 import { wornGear } from '../domain/items';
-import { nodeStates, worldUnlocked, type Progress } from '../domain/progress';
+import { canVisit, nodeStates, worldUnlocked, type Progress } from '../domain/progress';
+import { NO_INSETS, panelSide, type Insets } from '../engine/focus';
 import { CELEBRATE_MS } from '../engine/hero';
 import { createMapView, type MapController } from '../engine/mapView';
 import { createSceneCache } from './sceneCache';
@@ -36,10 +37,12 @@ function prepareNext(view: string, progress: Progress) {
 export function MapHost() {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<MapController | null>(null);
-  const shown = useRef<{ view: string; stop: string; key: string } | null>(null);
+  const shown = useRef<{ view: string; stop: string; key: string; done: readonly string[]; epoch: number } | null>(null);
   const sequence = useRef(0);
-  /** World the explorer last stood at on the overworld, to walk the road when it changes. */
+  /** World the explorer last stood at on the overworld. */
   const worldStop = useRef<string | null>(null);
+  /** The newest open world when the overworld was last shown, to walk the road when another opens. */
+  const newestWorld = useRef<string | null>(null);
   const view = useApp((s) => s.view);
   const real = useApp((s) => s.progress);
   const reveals = useApp((s) => s.reveals);
@@ -61,8 +64,15 @@ export function MapHost() {
   );
 
   useEffect(() => {
-    const { select, openWorld, backToOverworld, openBossFight } = useApp.getState();
+    const { select, openWorld, backToOverworld, openBossFight, stand } = useApp.getState();
     map.current = createMapView(host.current!, {
+      canWalk: (id) => canVisit(JOURNEY, useApp.getState().progress, id),
+      onWalk: (id) => {
+        const v = useApp.getState().view;
+        stand(v, id);
+        if (shown.current?.view === v) shown.current = { ...shown.current, stop: id };
+        if (v === 'overworld') worldStop.current = id;
+      },
       onSelect: select,
       onActivate: (id) => {
         if (JOURNEY.worlds.some((w) => w.id === id)) return openWorld(id);
@@ -90,55 +100,74 @@ export function MapHost() {
   useEffect(() => {
     const m = map.current;
     if (!m) return;
-    const stop = heroStop(JOURNEY, progress, view);
     const prev = shown.current;
     if (prev && prev.view === view && prev.key === key) return;
     const { scene, states } = scenes.sceneFor(view, progress);
-    const sel = useApp.getState().selected;
-    const finished = prev && prev.view === view && prev.stop !== stop ? node(prev.stop) : undefined;
+    const { selected: sel, standing, epoch, stand } = useApp.getState();
+    // Where progress puts the explorer, unless the learner walked it somewhere still open.
+    const home = heroStop(JOURNEY, progress, view);
+    const chosen = standing[view];
+    const stop = chosen && canVisit(JOURNEY, progress, chosen) ? chosen : home;
+    const done = completedIn(view, progress);
+    // One place completed here since the last frame (not a demo, import or reset): celebrate it.
+    const fresh = prev && prev.view === view && prev.epoch === epoch ? done.filter((id) => !prev.done.includes(id)) : [];
+    const finished = fresh.length === 1 ? node(fresh[0]!) : undefined;
     const seq = ++sequence.current;
-    if (finished && ['completed', 'mastered'].includes(progress.nodes[finished.id] ?? '')) {
-      // A mission was completed here: celebrate on the spot, then walk on (a boss ends the world).
-      m.show(scene, finished.id, sel);
-      m.setStates(states);
-      prepareNext(view, progress);
+    m.show(scene, finished ? prev!.stop : view === 'overworld' && newestWorld.current && newestWorld.current !== home ? (worldStop.current ?? stop) : stop, sel);
+    m.setStates(states);
+    prepareNext(view, progress);
+    if (finished) {
+      // Walk to the place (if the explorer is elsewhere), celebrate on the spot, then walk on (a boss ends the world).
+      stand(view, null);
       const boss = finished.kind === 'boss';
       void m.walkTo(finished.id, boss ? 'victory' : 'celebrate').then(() => {
         if (boss) return;
-        window.setTimeout(() => sequence.current === seq && void m.walkTo(stop, 'idle'), CELEBRATE_MS);
+        window.setTimeout(() => sequence.current === seq && void m.walkTo(home, 'idle'), CELEBRATE_MS);
       });
-      shown.current = { view, stop: boss ? finished.id : stop, key };
+      shown.current = { view, stop: boss ? finished.id : home, key, done, epoch };
       return;
     }
-    if (view === 'overworld' && worldStop.current && worldStop.current !== stop) {
-      // A new world opened since the explorer was last here: walk the road to it.
-      m.show(scene, worldStop.current, sel);
-      void m.walkTo(stop, 'celebrate');
-    } else m.show(scene, stop, sel);
-    m.setStates(states);
-    prepareNext(view, progress);
-    if (view === 'overworld') worldStop.current = stop;
-    else if (!worldStop.current) worldStop.current = heroStop(JOURNEY, progress, 'overworld');
-    shown.current = { view, stop, key };
+    let at = stop;
+    if (view === 'overworld') {
+      if (newestWorld.current && newestWorld.current !== home) {
+        // A new world opened since the explorer was last here: walk the road to it.
+        stand(view, null);
+        void m.walkTo(home, 'celebrate');
+        at = home;
+      }
+      worldStop.current = at;
+      newestWorld.current = home;
+    } else if (!worldStop.current) {
+      worldStop.current = heroStop(JOURNEY, progress, 'overworld');
+      newestWorld.current = worldStop.current;
+    }
+    shown.current = { view, stop: at, key, done, epoch };
   }, [view, progress, key]);
 
-  useEffect(() => {
+  // On selection: open the panel on the side away from the place, then zoom in on it in the area left free.
+  useLayoutEffect(() => {
     const m = map.current;
-    if (!m) return;
+    const box = host.current;
+    if (!m || !box) return;
     m.select(selected, false);
-    // The detail panel covers part of the map: a side panel on wide screens, a bottom sheet on narrow ones.
-    const cover = () => {
-      const panel = document.querySelector('.panel')?.getBoundingClientRect();
-      const narrow = matchMedia('(max-width: 720px)').matches;
-      m.setCovered(!selected ? { right: 0, bottom: 0 } : narrow ? { right: 0, bottom: panel?.height ?? innerHeight * 0.52 } : { right: panel ? innerWidth - panel.left : 404, bottom: 0 });
+    if (!selected) {
+      m.setCovered(NO_INSETS);
+      return;
+    }
+    const narrow = () => matchMedia('(max-width: 720px)').matches;
+    const pt = m.screenPoint(selected);
+    if (pt) useApp.getState().setPanelSide(panelSide(pt, { width: box.clientWidth, height: box.clientHeight }, narrow()));
+    const measure = (focus: boolean) => {
+      m.setCovered(coveredBy(document.querySelector<HTMLElement>('.panel'), box.getBoundingClientRect()));
+      if (focus) m.focus(selected);
     };
-    cover();
-    // Measure again once the panel has laid out, and whenever the screen turns or resizes.
-    const raf = requestAnimationFrame(cover);
-    addEventListener('resize', cover);
+    // Measure once the panel has laid out; again whenever the screen turns or resizes (without moving the panel).
+    const raf = requestAnimationFrame(() => measure(true));
+    const resize = () => measure(false);
+    addEventListener('resize', resize);
     return () => {
       cancelAnimationFrame(raf);
-      removeEventListener('resize', cover);
+      removeEventListener('resize', resize);
     };
   }, [selected]);
 
@@ -183,6 +212,34 @@ export function MapHost() {
       </div>
     </div>
   );
+}
+
+/** Places on this map that are completed or mastered. */
+function completedIn(view: string, progress: Progress): string[] {
+  if (view === 'overworld') return [];
+  return Object.entries(progress.nodes)
+    .filter(([id, st]) => id.startsWith(`${view}-`) && (st === 'completed' || st === 'mastered'))
+    .map(([id]) => id);
+}
+
+/**
+ * How far the panel reaches into the map from each edge, in CSS px. Read from
+ * its layout box, not its painted one, so the slide-in animation does not count.
+ */
+function coveredBy(panel: HTMLElement | null, map: DOMRect): Insets {
+  if (!panel) return NO_INSETS;
+  const l = panel.offsetLeft;
+  const t = panel.offsetTop;
+  const r = l + panel.offsetWidth;
+  const b = t + panel.offsetHeight;
+  const side = useApp.getState().panelSide;
+  const pos = (n: number) => Math.max(0, Math.round(n));
+  return {
+    left: side === 'left' ? pos(r - map.left) : 0,
+    right: side === 'right' ? pos(map.right - l) : 0,
+    top: side === 'top' ? pos(b - map.top) : 0,
+    bottom: side === 'bottom' ? pos(map.bottom - t) : 0,
+  };
 }
 
 function node(id: string) {
