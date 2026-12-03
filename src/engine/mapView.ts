@@ -24,8 +24,10 @@ export interface MapCallbacks {
   onBack(): void;
   /** Whether the explorer may walk to this stop (an open world, a place that is not locked). */
   canWalk(id: string): boolean;
-  /** The explorer set off for a stop the learner chose. */
+  /** The explorer set off for a stop the learner chose (called before onSelect). */
   onWalk(id: string): void;
+  /** The explorer reached the stop it set off for. */
+  onArrive(id: string): void;
 }
 
 export interface MapController {
@@ -175,8 +177,9 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
   }
 
   function select(id: string | null, focus = true) {
+    // A new selection stops following the explorer; the same one again (the host echoing it) does not.
+    if (id && id !== selected) follow = false;
     selected = id;
-    if (id) follow = false;
     const t = targets.find((m) => m.id === id);
     if (t && focus) keepVisible(t);
   }
@@ -287,16 +290,21 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
     lastTap = { id: hit?.id ?? '', time: now };
     selected = hit?.id ?? null;
     if (selected) follow = false;
+    const walks = !!selected && mayRoam(selected);
+    if (walks) cb.onWalk(selected!);
     cb.onSelect(selected);
-    if (selected) roam(selected);
+    if (walks) roam(selected!);
   }
 
   /** Walk the explorer to a stop the learner chose, if it is open and nothing else is playing. */
+  /** Whether the explorer may set off for a stop now: open, elsewhere, and nothing else playing. */
+  function mayRoam(id: string): boolean {
+    return !!stops && id !== heroStop && !reveal && !hero.busy && stops.stop[id] !== undefined && cb.canWalk(id);
+  }
+
+  /** Walk the explorer to a stop the learner chose, the camera following it; tell the host on arrival. */
   function roam(id: string) {
-    if (!stops || id === heroStop || reveal || hero.busy || stops.stop[id] === undefined || !cb.canWalk(id)) return;
-    cb.onWalk(id);
-    // The camera is already focusing the place: do not chase the explorer.
-    void walkTo(id, 'idle', false);
+    void walkTo(id, 'idle', true).then(() => cb.onArrive(id));
   }
 
   canvas.addEventListener(
@@ -333,8 +341,10 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
     if (!selected && !best) best = targets[0] ?? null;
     if (best) {
       select(best.id);
+      const walks = mayRoam(best.id);
+      if (walks) cb.onWalk(best.id);
       cb.onSelect(best.id);
-      roam(best.id);
+      if (walks) roam(best.id);
     }
   }
   canvas.addEventListener('keydown', (e) => {

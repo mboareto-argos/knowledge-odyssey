@@ -55,6 +55,35 @@ button { font: inherit; color: inherit; }
 /* A panel on the right would cover the controls: move them beside it (on phones an open sheet hides them; pinch still zooms). */
 .app:has(.panel.side-right) .map-controls { right: calc(max(12px, env(safe-area-inset-right)) + min(380px, 100vw - 24px) + 12px); }
 
+/* ── Map-only view: the top bar is hidden and a HUD sits on the map ── */
+.app.map-only { grid-template-rows: 1fr; }
+.app.map-only .hud, .app.map-only .worlds { display: none; }
+.map-hud { display: contents; }
+.hud-plate, .hud-corner, .hotbar { position: fixed; z-index: 3; }
+.hud-plate { left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); display: grid; grid-template-columns: auto auto; align-items: center; gap: 2px 10px;
+  background: var(--night); border: 2px solid var(--edge); box-shadow: 3px 3px 0 #000; padding: 6px 10px; font-family: var(--mono); font-size: 10px; max-width: calc(100vw - 200px); }
+.hud-plate .plate-name { font-family: var(--title); font-size: 16px; color: var(--bone); grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud-plate .plate-lvl { color: var(--gold); white-space: nowrap; }
+.hud-plate .bar { width: 72px; }
+.hud-plate .plate-where, .hud-plate .plate-back { grid-column: 1 / -1; color: var(--mist); }
+.hud-plate .plate-back { justify-self: start; font: inherit; background: var(--dusk); border: 2px solid var(--edge); padding: 2px 6px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.hud-plate .plate-back:hover { border-color: var(--gold); }
+.hud-corner { right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 6px; }
+.hotbar { left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; gap: 4px; padding: 4px;
+  background: var(--night); border: 2px solid var(--edge); box-shadow: 3px 3px 0 #000; max-width: calc(100vw - 140px); overflow-x: auto; scrollbar-width: none; }
+.hot-slot { position: relative; width: 44px; height: 44px; flex: none; display: grid; place-items: center; background: var(--dusk); border: 2px solid var(--edge); cursor: pointer; padding: 0; }
+.hot-slot:not(:disabled):hover { border-color: var(--gold); }
+.hot-slot:disabled { opacity: .45; cursor: not-allowed; }
+.hot-slot kbd { position: absolute; right: 1px; bottom: 0; font-family: var(--mono); font-size: 9px; color: var(--gold); text-shadow: 1px 1px 0 #000; }
+.hot-empty { font-family: var(--mono); font-size: 10px; color: #8d88a0; padding: 8px 10px; white-space: nowrap; }
+/* The development demo bar sits at the bottom too: lift the hotbar above it. */
+.app:has(.demo) .hotbar { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 48px); }
+/* Keep the HUD beside an open side panel, never under it. */
+.app:has(.panel.side-right) .hud-corner { right: calc(max(12px, env(safe-area-inset-right)) + min(380px, 100vw - 24px) + 12px); }
+.app:has(.panel.side-left) .hud-plate { left: calc(max(12px, env(safe-area-inset-left)) + min(380px, 100vw - 24px) + 12px); }
+.app:has(.panel.side-right) .hotbar { left: calc((100vw - min(380px, 100vw - 24px) - 24px) / 2); }
+.app:has(.panel.side-left) .hotbar { left: calc(100vw - (100vw - min(380px, 100vw - 24px) - 24px) / 2); }
+
 /* ── Detail panel ── */
 .panel { position: fixed; z-index: 4; right: max(12px, env(safe-area-inset-right)); top: calc(var(--chrome) + 8px); bottom: max(12px, env(safe-area-inset-bottom)); width: min(380px, calc(100vw - 24px)); overflow-y: auto;
   background: var(--night); border: 2px solid var(--edge); box-shadow: 6px 6px 0 #000; padding: 16px 18px 20px; overscroll-behavior: contain; }
@@ -119,6 +148,13 @@ button { font: inherit; color: inherit; }
   .demo { bottom: max(8px, env(safe-area-inset-bottom)); left: 8px; right: 60px; max-width: none; flex-wrap: nowrap; gap: 6px; padding: 4px 6px; font-size: 11px; }
   .demo .muted { display: none; }
   .app:has(.panel) .map-controls { display: none; }
+  /* Sheets span the width: hide the part of the map HUD they would cover. */
+  .app:has(.panel.side-top) .hud-plate, .app:has(.panel.side-top) .hud-corner, .app:has(.panel.side-bottom) .hotbar { display: none; }
+  /* Icon-only corner buttons (their names stay in title and aria): the status plate needs the width. */
+  .hud-plate { max-width: calc(100vw - 132px); }
+  .hud-corner .hud-btn { padding: 4px 6px; font-size: 0; gap: 0; }
+  .hud-corner .hud-btn .count { font-size: 10px; margin-left: 4px; }
+  .hotbar { max-width: calc(100vw - 80px); left: 12px; transform: none; }
   .demo select { max-width: 40vw; }
   .demo button { white-space: nowrap; }
 }

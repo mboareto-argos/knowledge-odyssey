@@ -19,6 +19,8 @@ export const SAVE_VERSION = 2;
 export const KEYS = {
   save: `${APP_ID}:save`,
   backup: `${APP_ID}:save:backup`,
+  /** View preferences (map-only view), apart from the save. */
+  prefs: `${APP_ID}:prefs`,
   corrupt: `${APP_ID}:corrupt:`,
 } as const;
 

@@ -34,6 +34,8 @@ const GLYPHS = {
   worlds: ['...kkkk...', '..kbbGGk..', '.kbGGGbbk.', 'kbbGGbbbBk', 'kbbbGbbgBk', 'kbbbbbggBk', 'kbGbbbgbBk', '.kbGGbbBk.', '..kBBBBk..', '...kkkk...'],
   items: ['...kkkk...', '..kk..kk..', '.kkkkkkkk.', 'kuuuuuuuok', 'kuYYYYuuok', 'kuuYYuuOok', 'kuuuuuoOOk', 'kuuuoOOOOk', '.kOOOOOOk.', '..kkkkkk..'],
   mastery: ['.kk....kk.', '.kRk..kRk.', '..kRkkRk..', '...kkkk...', '..kYYYYk..', '.kYZYYYyk.', '.kYYYYyyk.', '.kYYYyyyk.', '..kyyyyk..', '...kkkk...'],
+  // Map-only view: show or hide the top bar.
+  eye: ['..........', '...kkkk...', '.kkWWWWkk.', 'kWWkCCkWWk', 'kWkCEECkWk', 'kWWkCCkWWk', '.kkWWWWkk.', '...kkkk...', '..........', '..........'],
   // Skill groups.
   fundamentals: ['.kkkkkkkk.', '.kZYYYYYk.', '..kYkkkkk.', '...kYk....', '....kYk...', '...kYk....', '..kYkkkkk.', '.kYYYYYyk.', '.kkkkkkkk.', '..........'],
   'deep-learning': ['kk......kk', 'kCk....kck', '.kkk..kkk.', '...kkkk...', '..kWCCck..', '..kCCcnk..', '...kkkk...', '.kkk..kkk.', 'kck....kck', 'kk......kk'],

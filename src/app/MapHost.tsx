@@ -55,6 +55,8 @@ export function MapHost() {
   const progress = reveal && reveal.view === view ? reveal.before : real;
   const playing = useRef<number | null>(null);
   const selected = useApp((s) => s.selected);
+  /** The selected place once its panel may open (not while the explorer is still walking to it). */
+  const ready = useApp((s) => (s.selected && s.selected !== s.arriving ? s.selected : null));
   const covered = useApp((s) => s.bossFight !== null || s.overlays.length > 0);
   /** The gear the explorer wears, as art keys ("+"-joined so the selector stays stable). */
   const looks = useApp((s) =>
@@ -64,12 +66,13 @@ export function MapHost() {
   );
 
   useEffect(() => {
-    const { select, openWorld, backToOverworld, openBossFight, stand } = useApp.getState();
+    const { select, openWorld, backToOverworld, openBossFight, stand, setArriving } = useApp.getState();
     map.current = createMapView(host.current!, {
       canWalk: (id) => canVisit(JOURNEY, useApp.getState().progress, id),
       onWalk: (id) => {
         const v = useApp.getState().view;
         stand(v, id);
+        setArriving(id);
         if (shown.current?.view === v) shown.current = { ...shown.current, stop: id };
         if (v === 'overworld') worldStop.current = id;
       },
@@ -79,6 +82,9 @@ export function MapHost() {
         select(id);
         const n = JOURNEY.nodes.find((x) => x.id === id);
         if (n?.kind === 'boss') openBossFight(id);
+      },
+      onArrive: (id) => {
+        if (useApp.getState().arriving === id) setArriving(null);
       },
       onBack: backToOverworld,
     });
@@ -144,12 +150,14 @@ export function MapHost() {
     shown.current = { view, stop: at, key, done, epoch };
   }, [view, progress, key]);
 
-  // On selection: open the panel on the side away from the place, then zoom in on it in the area left free.
+  useEffect(() => map.current?.select(selected, false), [selected]);
+
+  // Once a place's panel may open: open it on the side away from the place, then zoom in on it in the area left free.
   useLayoutEffect(() => {
     const m = map.current;
     const box = host.current;
     if (!m || !box) return;
-    m.select(selected, false);
+    const selected = ready;
     if (!selected) {
       m.setCovered(NO_INSETS);
       return;
@@ -169,7 +177,7 @@ export function MapHost() {
       cancelAnimationFrame(raf);
       removeEventListener('resize', resize);
     };
-  }, [selected]);
+  }, [ready]);
 
   useEffect(() => map.current?.setPaused(covered), [covered]);
 

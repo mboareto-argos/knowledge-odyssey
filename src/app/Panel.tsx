@@ -12,7 +12,9 @@ export function Panel() {
   const selected = useApp((s) => s.selected);
   const select = useApp((s) => s.select);
   const side = useApp((s) => s.panelSide);
-  const panel = panelFor(JOURNEY, ledger, selected);
+  // While the explorer walks to the place, its panel waits, so the walk can be watched.
+  const arriving = useApp((s) => s.arriving);
+  const panel = panelFor(JOURNEY, ledger, selected === arriving ? null : selected);
   if (!panel) return null;
   return (
     // Keyed by side, so it slides in again from the new side when it moves.

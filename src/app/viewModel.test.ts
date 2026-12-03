@@ -5,7 +5,7 @@ import { PLAYER_DEFAULTS } from '../content/player';
 import { EMPTY_JOURNAL, fold } from '../domain/journal';
 import { demoCompleteCurrent, demoJournal } from './demo';
 import { revealsFor, useApp } from './store';
-import { feedbackLines, heroStop, hud, inventory, nodePanel, skillStatusLine, skillTree, worldPanel } from './viewModel';
+import { feedbackLines, heroStop, hud, inventory, itemUsable, nodePanel, quickItems, skillStatusLine, skillTree, worldPanel } from './viewModel';
 
 const EMPTY = fold(JOURNEY, EMPTY_JOURNAL);
 const EVIDENCE = 'Recalled the definitions of span and rank; mixed up column and row space once.';
@@ -203,5 +203,32 @@ describe('item reveals', () => {
     useApp.getState().useItem('vector-lens');
     useApp.getState().useItem('star-visor'); // World 6 is still closed
     expect(useApp.getState().reveals.map((r) => [r.item, r.target, r.travel])).toEqual([['vector-lens', 'w1-stones', true]]);
+  });
+});
+
+describe('map HUD hotbar', () => {
+  it('is empty at the start: nothing is held', () => {
+    const l = fold(JOURNEY, EMPTY_JOURNAL);
+    expect(quickItems(JOURNEY, inventory(JOURNEY, l, {}), l.progress)).toEqual([]);
+  });
+
+  it('lists the items held, relics first, numbered 1–9, usable once their map is open', () => {
+    const l = fold(JOURNEY, demoJournal(JOURNEY, 'midJourney'));
+    const items = quickItems(JOURNEY, inventory(JOURNEY, l, {}), l.progress);
+    const inv = inventory(JOURNEY, l, {});
+    expect(items.map((i) => i.id)).toEqual([...inv.relics, ...inv.gear].filter((i) => i.held).map((i) => i.id));
+    expect(items.length).toBeGreaterThan(0);
+    items.forEach((it, n) => expect(it.key).toBe(n < 9 ? String(n + 1) : null));
+    const relicIds = new Set(inv.relics.map((r) => r.id));
+    const firstGear = items.findIndex((i) => !relicIds.has(i.id));
+    if (firstGear >= 0) expect(items.slice(firstGear).every((i) => !relicIds.has(i.id))).toBe(true);
+    for (const it of items) expect(it.usable).toBe(itemUsable(JOURNEY, [...inv.relics, ...inv.gear].find((i) => i.id === it.id)!, l.progress));
+  });
+
+  it('says gear is not usable until a world it opens a place in is open', () => {
+    const p = fold(JOURNEY, EMPTY_JOURNAL).progress;
+    expect(itemUsable(JOURNEY, { kind: 'relic', opens: [] }, p)).toBe(true);
+    expect(itemUsable(JOURNEY, { kind: 'gear', opens: [{ id: 'w1-stones', title: '', world: 'w1', state: 'locked' }] }, p)).toBe(true);
+    expect(itemUsable(JOURNEY, { kind: 'gear', opens: [{ id: 'w6-x', title: '', world: 'w6', state: 'locked' }] }, p)).toBe(false);
   });
 });

@@ -18,6 +18,7 @@ foundations, deep learning, LLMs, agents, production and research.
 | Post-MVP: Item reveals | ✅ Using a relic or gear plays on the map: item raised, trail of light to what it opens, burst, then the unlock — `docs/adr/0009-item-reveal-animations.md` |
 | Post-MVP: Menu redesign | ✅ Pixel frame and tabs, paper doll with a detailed portrait and slot pickers, uniform inventory slots, skill tree drawn as a dependency graph — `docs/adr/0010-player-menu-redesign.md` |
 | Post-MVP: Free roam and focus | ✅ The explorer walks to any open place you pick; the camera zooms in on the selected place and the panel opens on the side away from it — `docs/adr/0011-free-roam-and-place-focus.md` |
+| Post-MVP: Map HUD | ✅ The panel of an open place waits for the explorer to arrive; map-only view (H) hides the top bar and shows a HUD on the map with a status plate and an item hotbar (1–9) — `docs/adr/0012-map-only-view-and-hud.md` |
 
 ## Commands
 
@@ -40,7 +41,12 @@ Picking a place you can visit (an open world, a place that is not locked) walks 
 selected. The camera zooms in on the selected place and centres it in the part of the map the panel leaves free. The panel
 opens on the side away from the place: left or right on wide screens, top or bottom on phones. Where you walked the explorer
 lasts until you complete a place (it celebrates there, then walks on as usual), load a demo, import a save or start over;
-it is not saved (ADR 0011).
+it is not saved (ADR 0011). When the explorer walks to an open place, the camera follows it and the place's panel opens
+once it arrives; a locked place, or the place it already stands at, opens at once.
+
+**Map only** (the eye button, or H) hides the top bar and the world strip. A HUD on the map then shows your level and XP,
+a way back to the overworld, the menu, and a hotbar with the items you hold: click one, or press its number (1–9), to use
+it without opening the menu. The choice is kept in this browser (ADR 0012).
 
 ## Playing
 

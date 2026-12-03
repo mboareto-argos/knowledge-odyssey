@@ -76,6 +76,12 @@ interface AppState {
   readonly standing: Readonly<Record<string, string>>;
   /** Counts loads of a whole other progress (demo, import, reset), so the map does not celebrate them. */
   readonly epoch: number;
+  /** The place the explorer is walking to for the learner: its panel waits until it arrives. */
+  readonly arriving: string | null;
+  setArriving(id: string | null): void;
+  /** Map-only view: the top bar and world strip are hidden, a HUD sits on the map. Saved as a preference. */
+  readonly mapOnly: boolean;
+  setMapOnly(on: boolean): void;
   /** The side of the screen the detail panel opens on, away from the selected place. */
   readonly panelSide: PanelSide;
   /** The learner walked the explorer to a stop on a map (null: back to where progress puts it). */
@@ -170,6 +176,10 @@ export const useApp = create<AppState>((set, get) => {
     standing: {},
     epoch: 0,
     panelSide: 'right',
+    arriving: null,
+    setArriving: (id) => set({ arriving: id }),
+    mapOnly: false,
+    setMapOnly: (on) => set({ mapOnly: on }),
     stand: (view, id) => {
       const { [view]: _, ...rest } = get().standing;
       set({ standing: id ? { ...rest, [view]: id } : rest });
@@ -188,11 +198,11 @@ export const useApp = create<AppState>((set, get) => {
     select: (id) => set({ selected: id }),
     openWorld: (id) => {
       if (!worldUnlocked(JOURNEY, get().progress, id)) return;
-      set({ view: id, selected: null });
+      set({ view: id, selected: null, arriving: null });
     },
     backToOverworld: () => {
       const from = get().view;
-      set({ view: 'overworld', selected: from === 'overworld' ? null : from, bossFight: null });
+      set({ view: 'overworld', selected: from === 'overworld' ? null : from, bossFight: null, arriving: null });
     },
     rename: (name) => {
       const clean = name.replace(/\s+/g, ' ').trim().slice(0, PLAYER_DEFAULTS.maxNameLength);
@@ -219,7 +229,7 @@ export const useApp = create<AppState>((set, get) => {
     dismissFeedback: (id) => set({ feedback: get().feedback.filter((f) => f.id !== id) }),
     loadDemo: (s) => {
       const { demo, real, journal, name, equipped } = get();
-      const reset = { selected: null, bossFight: null, feedback: [], reveals: [], standing: {}, epoch: get().epoch + 1 };
+      const reset = { selected: null, bossFight: null, feedback: [], reveals: [], standing: {}, arriving: null, epoch: get().epoch + 1 };
       if (s === 'real') {
         if (demo && real) set({ ...withJournal(real.journal), name: real.name, equipped: real.equipped ?? {}, demo: null, real: null, ...reset });
         return;
@@ -231,10 +241,10 @@ export const useApp = create<AppState>((set, get) => {
       set({ ...withJournal(demoCompleteCurrent(JOURNEY, journal)), demo: 'edited', real: demo ? real : { journal, name, equipped } });
     },
     replaceProgress: (data) =>
-      set({ ...withJournal(data.journal), name: data.name, equipped: data.equipped ?? {}, demo: null, real: null, selected: null, bossFight: null, feedback: [], reveals: [], standing: {}, epoch: get().epoch + 1, view: 'overworld' }),
+      set({ ...withJournal(data.journal), name: data.name, equipped: data.equipped ?? {}, demo: null, real: null, selected: null, bossFight: null, feedback: [], reveals: [], standing: {}, arriving: null, epoch: get().epoch + 1, view: 'overworld' }),
     syncProgress: (data) => set({ ...withJournal(data.journal), name: data.name, equipped: data.equipped ?? get().equipped }),
     resetProgress: () =>
-      set({ ...withJournal(EMPTY_JOURNAL), equipped: {}, demo: null, real: null, selected: null, bossFight: null, feedback: [], reveals: [], standing: {}, epoch: get().epoch + 1, view: 'overworld' }),
+      set({ ...withJournal(EMPTY_JOURNAL), equipped: {}, demo: null, real: null, selected: null, bossFight: null, feedback: [], reveals: [], standing: {}, arriving: null, epoch: get().epoch + 1, view: 'overworld' }),
     setSaveStatus: (s) => set({ save: { ...get().save, ...s } }),
   };
 });

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { JOURNEY } from '../content/journey';
 import { PLAYER_DEFAULTS } from '../content/player';
 import { worldUnlocked } from '../domain/progress';
+import { MapOnlyButton } from './MapHud';
 import { MenuButton } from './PlayerMenu';
 import { SaveMenu } from './SaveMenu';
 import { useApp } from './store';
@@ -108,6 +109,7 @@ export function Hud() {
       <div className="hud-actions">
         <MenuButton />
         <SaveMenu />
+        <MapOnlyButton />
       </div>
     </header>
   );
