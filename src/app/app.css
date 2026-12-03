@@ -83,6 +83,13 @@ button { font: inherit; color: inherit; }
 .app:has(.panel.side-left) .hud-plate { left: calc(max(12px, env(safe-area-inset-left)) + min(380px, 100vw - 24px) + 12px); }
 .app:has(.panel.side-right) .hotbar { left: calc((100vw - min(380px, 100vw - 24px) - 24px) / 2); }
 .app:has(.panel.side-left) .hotbar { left: calc(100vw - (100vw - min(380px, 100vw - 24px) - 24px) / 2); }
+/* With a side panel open on a narrower screen (a phone on its side, a small window), the plate and the corner
+   buttons share what is left: the buttons go icon-only and the plate never reaches them. */
+@media (max-width: 1100px), (max-height: 520px) {
+  .app:has(.panel.side-left) .hud-corner .hud-btn, .app:has(.panel.side-right) .hud-corner .hud-btn { padding: 4px 6px; font-size: 0; gap: 0; }
+  .app:has(.panel.side-left) .hud-corner .hud-btn .count, .app:has(.panel.side-right) .hud-corner .hud-btn .count { font-size: 10px; margin-left: 4px; }
+  .app:has(.panel.side-left) .hud-plate, .app:has(.panel.side-right) .hud-plate { max-width: calc(100vw - min(380px, 100vw - 24px) - 36px - 120px); }
+}
 
 /* ── Detail panel ── */
 .panel { position: fixed; z-index: 4; right: max(12px, env(safe-area-inset-right)); top: calc(var(--chrome) + 8px); bottom: max(12px, env(safe-area-inset-bottom)); width: min(380px, calc(100vw - 24px)); overflow-y: auto;
