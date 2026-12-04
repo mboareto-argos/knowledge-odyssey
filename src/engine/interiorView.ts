@@ -5,6 +5,7 @@ import type { PixelBuffer } from '../art/pixel';
 import type { CharacterSheet, Facing } from '../art/sprites/character';
 import type { Interior, InteriorPoint, Point } from '../content/interiors';
 import { facingOf, HeroController } from './hero';
+import { cameraFor, NO_INSETS, scaleFor, toRoomPixels, widest, type Insets } from './interiorCamera';
 import { canStand, inRect, pointInReach, REACH, route, slide } from './interiorNav';
 
 /**
@@ -18,6 +19,12 @@ export interface InteriorView {
   /** Walk to a point and use it on arrival. */
   go(id: string): void;
   setHero(sheet: CharacterSheet): void;
+  /**
+   * What the HUD and an open panel hide of the stage, in stage pixels. The
+   * scale is taken from what the HUD leaves; the camera keeps the explorer
+   * in what both leave. None by default.
+   */
+  setInsets(hud: Insets, panel: Insets): void;
   destroy(): void;
 }
 
@@ -81,15 +88,16 @@ export function createInteriorView(host: HTMLElement, d: Interior, sheet: Charac
   ctl.steer(d.spawn, 'up');
   ctl.halt();
 
-  // Fit: the largest whole scale that shows the room, never below 2×; when the room does not fit, the camera follows.
+  // Fit: the largest whole scale that shows the room in what the HUD leaves, never below 2×; when the room does not fit, the camera follows.
   let scale = 2;
   let camX = 0;
   let camY = 0;
+  let hudInsets: Insets = NO_INSETS;
+  let panelInsets: Insets = NO_INSETS;
   const fit = () => {
     const w = host.clientWidth || 1;
     const h = host.clientHeight || 1;
-    const fits = Math.floor(Math.min(w / d.width, h / d.height));
-    scale = Math.max(fits, 2);
+    scale = scaleFor(d, { width: w, height: h }, hudInsets);
     canvas.width = Math.ceil(w / scale);
     canvas.height = Math.ceil(h / scale);
     canvas.style.width = `${canvas.width * scale}px`;
@@ -204,11 +212,12 @@ export function createInteriorView(host: HTMLElement, d: Interior, sheet: Charac
       o.onNear(near);
     }
 
-    // Camera: centre the room if it fits, else follow the explorer.
+    // Camera: centre the room in what the HUD and a panel leave if it fits, else follow the explorer there.
     const cw = canvas.width;
     const ch = canvas.height;
-    camX = d.width <= cw ? -Math.floor((cw - d.width) / 2) : Math.round(Math.min(d.width - cw, Math.max(0, pose.x - cw / 2)));
-    camY = d.height <= ch ? -Math.floor((ch - d.height) / 2) : Math.round(Math.min(d.height - ch, Math.max(0, pose.y - 20 - ch / 2)));
+    const cam = cameraFor(d, { width: cw, height: ch }, toRoomPixels(widest(hudInsets, panelInsets), scale), pose);
+    camX = cam.x;
+    camY = cam.y;
 
     g.fillStyle = '#0b0912';
     g.fillRect(0, 0, cw, ch);
@@ -266,8 +275,9 @@ export function createInteriorView(host: HTMLElement, d: Interior, sheet: Charac
       // Kept inside the stage, so a point at the edge keeps a readable name.
       const half = tag.offsetWidth / 2 + 4;
       const x = (shown.box.x + shown.box.w / 2 - camX) * scale;
-      tag.style.left = `${Math.min(host.clientWidth - half, Math.max(half, x))}px`;
-      tag.style.top = `${Math.max(0, (shown.box.y - camY) * scale - 6)}px`;
+      const free = widest(hudInsets, panelInsets);
+      tag.style.left = `${Math.min(host.clientWidth - free.right - half, Math.max(free.left + half, x))}px`;
+      tag.style.top = `${Math.max(free.top + tag.offsetHeight, (shown.box.y - camY) * scale - 6)}px`;
     } else tag.hidden = true;
 
     raf = requestAnimationFrame(frame);
@@ -278,6 +288,14 @@ export function createInteriorView(host: HTMLElement, d: Interior, sheet: Charac
     go,
     setHero: (s) => {
       hero = gradeHero(s, ambient);
+    },
+    setInsets: (hud, panel) => {
+      const same = (a: Insets, b: Insets) => a.top === b.top && a.right === b.right && a.bottom === b.bottom && a.left === b.left;
+      if (same(hud, hudInsets) && same(panel, panelInsets)) return;
+      const refit = !same(hud, hudInsets);
+      hudInsets = hud;
+      panelInsets = panel;
+      if (refit) fit();
     },
     destroy: () => {
       cancelAnimationFrame(raf);

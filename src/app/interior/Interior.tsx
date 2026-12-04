@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 
 import { heroWearing } from '../../art/v2/gear';
 import { interiorOf, type Interior as InteriorDef, type InteriorPoint } from '../../content/interiors';
 import { JOURNEY } from '../../content/journey';
 import { studyKit } from '../../content/studyKits';
 import { wornGear } from '../../domain/items';
+import { coverage } from '../../engine/interiorCamera';
 import { createInteriorView, type InteriorView } from '../../engine/interiorView';
+import { Glyph } from '../PixelArt';
 import { useApp } from '../store';
 import { nodePanel, type NodePanel } from '../viewModel';
 import { ContourTable } from './ContourTable';
@@ -15,6 +17,7 @@ import { LearningLoop } from './LearningLoop';
 import { Archive, English, KIND_ICON, Lesson, Mentor, Practice, Resources } from './panels';
 import { warmupPassed } from './Route';
 import { ParcelMap } from './ParcelMap';
+import { useRoomOnly } from './roomOnly';
 import { SlopeScope } from './SlopeScope';
 import { TallyBoard } from './TallyBoard';
 import { newVisit, visitReducer, type Update, type Visit, type VisitAction } from './visit';
@@ -48,8 +51,12 @@ function Room({ def }: { def: InteriorDef }) {
       .map((i) => i.look)
       .join('+'),
   );
+  const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const view = useRef<InteriorView | null>(null);
+  const roomOnly = useRoomOnly();
+  const mapOnly = useApp((s) => s.mapOnly);
+  const setMapOnly = useApp((s) => s.setMapOnly);
   const [open, setOpen] = useState<string | null>(null);
   const [near, setNear] = useState<string | null>(null);
   const [greeted, setGreeted] = useState(false);
@@ -95,6 +102,22 @@ function Room({ def }: { def: InteriorDef }) {
   }, [def]);
   useEffect(() => view.current?.setHero(heroWearing(looks ? looks.split('+') : [])), [looks]);
 
+  // H shows or hides the bar, as on the map; a phone on its side always has the room only.
+  const toggle = useRef(() => {});
+  toggle.current = () => {
+    if (!roomOnly.forced) setMapOnly(!mapOnly);
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'h' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
+      toggle.current();
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -108,34 +131,95 @@ function Room({ def }: { def: InteriorDef }) {
   const point = def.points.find((q) => q.id === open) ?? null;
   const go = (id: string) => (open === id ? setOpen(null) : view.current?.go(id));
 
+  // What the HUD and an open panel hide of the room, measured, so the camera keeps the explorer clear of them.
+  useLayoutEffect(() => {
+    const el = root.current;
+    const st = stage.current;
+    if (!el || !st) return;
+    const pick = (sel: string) => [...el.querySelectorAll<HTMLElement>(sel)];
+    const measure = () => {
+      const s = st.getBoundingClientRect();
+      const rect = (e: HTMLElement) => e.getBoundingClientRect();
+      const hud = coverage(s, pick('.room-plate, .room-corner, .interior-dock').map(rect));
+      const panel = coverage(s, pick('.interior-panel').map(rect));
+      view.current?.setInsets(hud, panel);
+      const dock = el.querySelector<HTMLElement>('.interior-dock');
+      if (dock) el.style.setProperty('--dock-h', `${Math.ceil(s.bottom - dock.getBoundingClientRect().top)}px`);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    for (const e of [st, ...pick('.room-plate, .room-corner, .interior-dock, .interior-panel')]) ro.observe(e);
+    el.addEventListener('animationend', measure);
+    addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      el.removeEventListener('animationend', measure);
+      removeEventListener('resize', measure);
+    };
+  }, [roomOnly.on, roomOnly.forced, open]);
+
+  const progress = (
+    <div className="interior-progress" aria-label={`Progress here: ${p.stateLabel}, ${p.xpEarned} of ${p.xp} XP`}>
+      <span className={`kicker state-${p.state}`}>{p.stateLabel}</span>
+      <span className="bar" aria-hidden="true">
+        <span style={{ width: `${(100 * p.xpEarned) / Math.max(1, p.xp)}%` }} />
+      </span>
+      <b>
+        {p.xpEarned}/{p.xp} XP
+      </b>
+    </div>
+  );
+  const eye = roomOnly.forced ? null : (
+    <button type="button" className="hud-btn room-toggle" onClick={() => toggle.current()} aria-pressed={roomOnly.on} title={roomOnly.on ? 'Show the bar (H)' : 'Hide the bar, room only (H)'}>
+      <Glyph name="eye" scale={2} />
+      <span className="toggle-label">{roomOnly.on ? 'Show bar' : 'Room only'}</span>
+    </button>
+  );
+
   return (
-    <div className={`interior${leaving ? ' leaving' : ''}${point ? ' has-panel' : ''}`} role="dialog" aria-modal="true" aria-labelledby="interior-title">
-      <header className="interior-bar">
-        <div>
-          <span className="kicker">
-            {p.world} · {p.title}
-          </span>
-          <h2 id="interior-title">{def.name}</h2>
-        </div>
-        <div className="interior-progress" aria-label={`Progress here: ${p.stateLabel}, ${p.xpEarned} of ${p.xp} XP`}>
-          <span className={`kicker state-${p.state}`}>{p.stateLabel}</span>
-          <span className="bar" aria-hidden="true">
-            <span style={{ width: `${(100 * p.xpEarned) / Math.max(1, p.xp)}%` }} />
-          </span>
-          <b>
-            {p.xpEarned}/{p.xp} XP
-          </b>
-        </div>
-        <button type="button" className="ghost leave" onClick={exit}>
-          <span aria-hidden="true">↩</span> <span className="leave-label">Back to the map</span>
-        </button>
-      </header>
+    <div ref={root} className={`interior${leaving ? ' leaving' : ''}${point ? ' has-panel' : ''}${roomOnly.on ? ' room-only' : ''}`} role="dialog" aria-modal="true" aria-labelledby="interior-title" style={{ '--points': def.points.length } as React.CSSProperties}>
+      {roomOnly.on ? (
+        <>
+          <div className="room-plate">
+            <h2 id="interior-title">{def.name}</h2>
+            {progress}
+          </div>
+          <div className="room-corner">
+            <button type="button" className="hud-btn leave" onClick={exit} aria-label="Back to the map" title="Back to the map (Esc)">
+              <span aria-hidden="true">↩</span>
+            </button>
+            {eye}
+          </div>
+        </>
+      ) : (
+        <header className="interior-bar">
+          <div>
+            <span className="kicker">
+              {p.world} · {p.title}
+            </span>
+            <h2 id="interior-title">{def.name}</h2>
+          </div>
+          {progress}
+          {eye}
+          <button type="button" className="ghost leave" onClick={exit}>
+            <span aria-hidden="true">↩</span> <span className="leave-label">Back to the map</span>
+          </button>
+        </header>
+      )}
 
       <div className="interior-stage" ref={stage} />
 
       <nav className="interior-dock" aria-label="Places in this room">
         {def.points.map((q) => (
-          <button key={q.id} type="button" className={`${q.id === open ? 'on' : ''}${q.id === near ? ' near' : ''}`} onClick={() => go(q.id)} aria-pressed={q.id === open} title={q.hint}>
+          <button
+            key={q.id}
+            type="button"
+            className={`${q.id === open ? 'on' : ''}${q.id === near ? ' near' : ''}`}
+            onClick={() => go(q.id)}
+            aria-pressed={q.id === open}
+            aria-label={roomOnly.on ? q.label : undefined}
+            title={roomOnly.on ? `${q.label} — ${q.hint}` : q.hint}
+          >
             <span aria-hidden="true">{KIND_ICON[q.kind]}</span>
             <span className="dock-label">{q.label}</span>
           </button>
