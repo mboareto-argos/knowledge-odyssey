@@ -681,6 +681,30 @@ canvas.pixel { image-rendering: pixelated; image-rendering: crisp-edges; display
 .loop-log li.kept { color: var(--moss); }
 .loop-log li.dropped { color: #9a95a8; }
 .loop-log li.you { color: var(--bone); }
+/* The Observatory's widgets (ADR 0017): the same plot frame as the Learning Loop. */
+.loop-plot .curve { fill: none; stroke: var(--neon); stroke-width: 1.5; }
+.loop-plot .tangent { stroke: var(--gold); stroke-width: 1.5; }
+.loop-plot .secant { stroke: var(--rose); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.loop-plot .secant-dot { fill: var(--rose); }
+.loop-plot .try-dot { fill: none; stroke: var(--rose); stroke-width: 1.2; }
+.loop-plot .path { fill: none; stroke: var(--gold); stroke-width: 1.5; }
+.loop-plot .path-dot { fill: var(--gold); stroke: var(--ink); stroke-width: .5; }
+.loop-plot .contour { fill: none; stroke: #4c4766; stroke-width: 1; }
+.loop-plot .minimum { fill: var(--moss); stroke: var(--ink); stroke-width: 1; }
+.loop-plot .grad { stroke: var(--rose); stroke-width: 2; }
+.loop-plot .grad-head { fill: var(--rose); }
+.loop-plot .step { stroke: var(--gold); stroke-width: 2; stroke-dasharray: 4 2; }
+.loop-plot .step-head { fill: var(--gold); }
+.contour-plot { max-width: 360px; margin: 0 auto; cursor: crosshair; }
+.steps-plot { margin-top: 6px; }
+.loop-table th[scope=row] { text-align: left; }
+.loop-table td.secant-cell { color: var(--rose); }
+.loop-table td.tangent-cell { color: var(--gold); }
+.compare-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.compare-cols h3 { font-size: 12px; margin: 8px 0 4px; text-transform: none; letter-spacing: 0; }
+.compare-cols .loop-log { max-height: 220px; padding-left: 32px; }
+.interior-panel button.link { background: none; border: 0; padding: 0; color: var(--bone); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.interior-panel button.link:hover, .interior-panel button.link:focus-visible { color: var(--gold); }
 .interior-panel .rule { padding: 6px 10px; border-left: 3px solid var(--neon); background: var(--dusk); }
 .sorter { display: grid; gap: 10px; outline: none; }
 .sorter-card { margin: 0; padding: 12px; background: var(--dusk); border: 2px solid var(--edge); }

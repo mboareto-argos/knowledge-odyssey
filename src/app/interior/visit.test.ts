@@ -39,4 +39,19 @@ describe('the visit state', () => {
     expect(warmupPassed(STUDY_KITS['w1-camp'], s.warmup)).toBe(false);
     expect(newVisit().warmup).toEqual({ revealed: {}, right: {} });
   });
+
+  it('keeps the Observatory’s widgets for the visit only: they start empty every time and change only their own slice', () => {
+    let s = newVisit();
+    expect(s.scope).toEqual({ station: 'slope', w: null, h: null, eta: null, shown: 0 });
+    expect(s.contour).toEqual({ raw: false, probe: null, eta: null, shown: 0 });
+    const before = s;
+    s = visitReducer(s, { type: 'scope', next: (x) => ({ ...x, station: 'descend', eta: 0.0003, shown: 3 }) });
+    s = visitReducer(s, { type: 'contour', next: (x) => ({ ...x, raw: true, probe: { w: 1, b: 30 }, shown: 20633 }) });
+    expect(s.scope).toMatchObject({ station: 'descend', eta: 0.0003, shown: 3 });
+    expect(s.contour).toMatchObject({ raw: true, probe: { w: 1, b: 30 }, shown: 20633 });
+    expect({ ...s, scope: before.scope, contour: before.contour }).toEqual(before);
+    // Leaving drops the visit: the next one starts from scratch.
+    expect(newVisit().scope.shown).toBe(0);
+    expect(newVisit().contour.probe).toBeNull();
+  });
 });

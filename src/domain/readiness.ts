@@ -18,7 +18,8 @@ import { levelRank } from './skills';
  *
  * For each prerequisite the first source that exists is its sign. A unit is
  * reinforced when any need is weak, skimmed when the learner holds its
- * `skimWith` skill, and taken further when every need is strong. Advice only
+ * `skimWith` skill (or passed this visit's warm-up, when the warm-up's level
+ * reaches it), and taken further when every need is strong. Advice only
  * suggests: nothing is ever locked by it.
  */
 export interface Sign {
@@ -89,7 +90,9 @@ export function route(j: Journey, l: Ledger, kit: StudyKit, visit: VisitSigns = 
     if (weak.length) return { unit, advice: 'reinforce', because: weak.map((s) => s.because), ...(unit.reinforce ? { extra: unit.reinforce } : {}) };
     const skill = unit.skimWith && read(j, l, { kind: 'skill', ...unit.skimWith });
     if (skill) return { unit, advice: 'skim', because: [skill.because] };
-    if (unit.skimWith && visit.warmup) return { unit, advice: 'skim', because: [WARMUP_SIGN] };
+    // The warm-up counts as the skill at its kit's level (bronze by default), never higher.
+    const warm = visit.warmup && unit.skimWith && levelRank(kit.warmup?.level ?? 'bronze') >= levelRank(unit.skimWith.level);
+    if (warm) return { unit, advice: 'skim', because: [WARMUP_SIGN] };
     if (needs.length && needs.every((s) => s.level === 'strong')) {
       const because = needs.map((s) => s.because);
       return unit.intro ? { unit, advice: 'skim', because } : { unit, advice: 'stretch', because, ...(unit.stretch ? { extra: unit.stretch } : {}) };

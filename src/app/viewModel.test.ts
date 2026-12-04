@@ -244,7 +244,7 @@ describe('interiors in the store', () => {
     s().enterInterior('w1-library');
     expect(s().interior).toBeNull(); // still locked
     s().enterInterior('w1-observatory');
-    expect(s().interior).toBeNull(); // locked, and no interior
+    expect(s().interior).toBeNull(); // locked
     s().enterInterior('w1-camp'); // the first place is open and has one
     expect(s()).toMatchObject({ interior: 'w1-camp', selected: 'w1-camp' });
     expect(nodePanel(JOURNEY, s().ledger, 'w1-camp').interior).toEqual({ name: 'Trailhead Camp' });

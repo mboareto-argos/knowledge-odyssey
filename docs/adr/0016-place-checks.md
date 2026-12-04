@@ -140,3 +140,27 @@ rubric, at the end of each world.
   - the English speaking-practice prompt gets no context;
   - only the camp and the library have checks and units. Other places adopt
     the pattern one at a time, as data.
+
+## Addendum (ADR 0017, observatory stage 2)
+
+- **The warm-up has a level.** `warmup.level` (a skill level, Bronze when
+  left out) says what *all right* counts as. A unit is skimmed for the
+  warm-up only when that level reaches its `skimWith` level. The library's
+  kit leaves it out, and all its units ask for Bronze, so it behaves exactly
+  as before. A content test keeps every `skimWith` in a kit with a warm-up
+  on one skill.
+- **The English prompt gets the context.** `englishPrompt(node, world,
+  context?)` adds the same sections as a lesson before its first question,
+  and is byte-identical without one. The English panel passes
+  `lessonContext(..., 'englishPractice')`. The first known limit above is
+  closed. As approved (Q4 of the observatory proposal), the library's
+  English prompt now adapts too when there is a sign.
+- The observatory is the third place with checks and units.
+
+## Addendum (ADR 0017, observatory stage 4)
+
+- The observatory's closing changed nothing here. Its checks, kit and
+  warm-up level work as described in the stage 2 addendum. The final art
+  touches no rule, check or prompt.
+- Places with checks and units: the camp, the library and the observatory.
+  The others adopt the pattern one at a time, as data.

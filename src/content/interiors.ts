@@ -17,12 +17,12 @@ import { z } from 'zod';
  *   explorable→ one interactive explanation, named by `widget`
  *
  * Coordinates are in the interior's art pixels; points stand where the
- * explorer's feet go to use them. The World 01 library and camp have one so far.
+ * explorer's feet go to use them. The World 01 library, camp and observatory have one so far.
  */
 export const POINT_KINDS = ['mentor', 'resources', 'lesson', 'practice', 'archive', 'english', 'kit', 'explorable'] as const;
 export type PointKind = (typeof POINT_KINDS)[number];
 /** The interactive explanations that exist; one is added when a place needs it. */
-export const WIDGETS = ['learningLoop', 'labelSorter'] as const;
+export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable'] as const;
 export type Widget = (typeof WIDGETS)[number];
 
 const Pt = z.object({ x: z.number(), y: z.number() });
@@ -209,6 +209,66 @@ const CAMP: Interior = {
   route: ['outfitter', 'journey-map', 'crates', 'tent', 'bench', 'journal', 'vocabulary', 'signpost'],
 };
 
-export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP].map((d) => InteriorSchema.parse(d));
+/**
+ * The Observatory: the drum of the stone tower seen from inside, at night,
+ * under the copper dome. The Great Telescope stands on its pier under the
+ * open slit, with the Astronomer beside it; the floor is a mosaic of
+ * contour rings that descends to a brass disc. Study is on the left (charts,
+ * desk, slate), experiment and English on the right (contour table, speaking
+ * horn), and the logbook shelf by the door. See
+ * docs/proposals/w1-observatory-adaptive.md (§7).
+ */
+const OBSERVATORY: Interior = {
+  place: 'w1-observatory',
+  name: 'The Observatory',
+  art: 'observatory',
+  width: 352,
+  height: 224,
+  spawn: { x: 176, y: 204 },
+  exit: { x: 162, y: 213, w: 28, h: 11 },
+  solid: [
+    // Walls: the curved back wall under the dome, the sides, and the front wall on each side of the door.
+    { x: 0, y: 0, w: 352, h: 64 },
+    { x: 0, y: 0, w: 14, h: 224 },
+    { x: 338, y: 0, w: 14, h: 224 },
+    { x: 0, y: 212, w: 162, h: 12 },
+    { x: 190, y: 212, w: 162, h: 12 },
+    // Furniture.
+    { x: 162, y: 64, w: 32, h: 16 }, // the telescope's pier
+    { x: 130, y: 80, w: 20, h: 8 }, // where the Astronomer stands
+    { x: 286, y: 64, w: 36, h: 14 }, // the speaking horn's table
+    { x: 22, y: 108, w: 56, h: 18 }, // observer's desk
+    { x: 240, y: 114, w: 52, h: 22 }, // contour table
+    { x: 28, y: 180, w: 40, h: 10 }, // derivation slate on its easel
+    { x: 302, y: 182, w: 36, h: 20 }, // logbook shelf
+  ],
+  npcs: [
+    {
+      id: 'astronomer',
+      name: 'The Astronomer',
+      look: 'astronomer',
+      at: { x: 140, y: 86 },
+      greeting: [
+        'Welcome to the observatory, explorer. From up here, every slope of the landscape can be measured.',
+        'At the camp, your optimiser felt its way: try a little left, a little right, keep what helps. Here you will learn to read the slope itself, and step straight downhill.',
+        'Look through the telescope first. Then let the table show you a landscape with two knobs.',
+        'As always, only the evidence you write on the slate earns experience.',
+      ],
+    },
+  ],
+  points: [
+    { id: 'astronomer', kind: 'mentor', label: 'The Astronomer', hint: 'Your mentor here: the steps, your route and a warm-up.', box: { x: 131, y: 58, w: 18, h: 28 }, stand: { x: 140, y: 104 }, npc: 'astronomer' },
+    { id: 'telescope', kind: 'explorable', widget: 'slopeScope', label: 'Great Telescope', hint: 'Look closely at one slope, then follow it down.', box: { x: 156, y: 18, w: 44, h: 62 }, stand: { x: 178, y: 96 } },
+    { id: 'contour-table', kind: 'explorable', widget: 'contourTable', label: 'Contour Table', hint: 'A landscape with two knobs: the gradient and the path down.', box: { x: 236, y: 104, w: 60, h: 32 }, stand: { x: 266, y: 150 } },
+    { id: 'charts', kind: 'resources', label: 'Chart Cabinet', hint: 'Study materials for this place.', box: { x: 18, y: 18, w: 56, h: 46 }, stand: { x: 46, y: 78 } },
+    { id: 'desk', kind: 'lesson', label: 'Observer’s Desk', hint: 'Start a lesson with an AI tutor.', box: { x: 22, y: 94, w: 56, h: 32 }, stand: { x: 50, y: 138 } },
+    { id: 'slate', kind: 'practice', label: 'Derivation Slate', hint: 'The exercises of this place, and your evidence.', box: { x: 24, y: 148, w: 48, h: 42 }, stand: { x: 48, y: 202 } },
+    { id: 'horn', kind: 'english', label: 'Speaking Horn', hint: 'Record yourself explaining it in English.', box: { x: 284, y: 40, w: 40, h: 38 }, stand: { x: 304, y: 92 } },
+    { id: 'logbook', kind: 'archive', label: 'Logbook Shelf', hint: 'What you have recorded here, and your skills.', box: { x: 302, y: 146, w: 36, h: 56 }, stand: { x: 286, y: 204 } },
+  ],
+  route: ['telescope', 'contour-table', 'charts', 'desk', 'slate', 'horn', 'logbook'],
+};
+
+export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY].map((d) => InteriorSchema.parse(d));
 
 export const interiorOf = (place: string): Interior | undefined => INTERIORS.find((d) => d.place === place);

@@ -17,12 +17,19 @@ describe('interiors', () => {
     expect(camp.points).toHaveLength(9);
     expect(camp.npcs.map((n) => n.id)).toEqual(['guide']);
     expect(camp.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['labelSorter', 'learningLoop']);
+    const obs = interiorOf('w1-observatory')!;
+    expect(obs.name).toBe('The Observatory');
+    expect(obs.points).toHaveLength(8);
+    expect(obs.npcs.map((n) => n.id)).toEqual(['astronomer']);
+    expect(obs.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'explorable', 'explorable', 'lesson', 'mentor', 'practice', 'resources']);
+    expect(obs.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['contourTable', 'slopeScope']);
   });
 
   it('suggest a route through every point but the mentor, once each', () => {
-    const camp = interiorOf('w1-camp')!;
-    const others = camp.points.filter((p) => p.kind !== 'mentor').map((p) => p.id);
-    expect([...camp.route!].sort()).toEqual(others.sort());
+    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!]) {
+      const others = d.points.filter((p) => p.kind !== 'mentor').map((p) => p.id);
+      expect([...d.route!].sort(), d.place).toEqual(others.sort());
+    }
   });
 
   it('refuse a widget on the wrong kind of point and a route to an unknown point', () => {

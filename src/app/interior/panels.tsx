@@ -274,13 +274,15 @@ export function Archive({ def, p }: { def: InteriorDef; p: NodePanel }) {
   );
 }
 
-export function English({ place, p, vocabulary, cards, updateCards }: { place: string; p: NodePanel; vocabulary?: Vocabulary; cards: Visit['cards']; updateCards: Update<'cards'> }) {
+export function English({ place, p, vocabulary, cards, updateCards, warmup = false }: { place: string; p: NodePanel; vocabulary?: Vocabulary; cards: Visit['cards']; updateCards: Update<'cards'>; warmup?: boolean }) {
+  const ledger = useApp((s) => s.ledger);
   const node = nodeById(JOURNEY, place);
   const [ai, setAi] = useState<AssistantId>('chatgpt');
   const [open, setOpen] = useState(false);
   const row = p.activities.find((a) => a.kind === 'englishPractice');
   const assistant = assistantOf(ai);
-  const prompt = useMemo(() => englishPrompt(node, p.world), [node, p.world]);
+  const context = useMemo(() => lessonContext(JOURNEY, ledger, studyKit(place), 'englishPractice', { warmup }), [ledger, place, warmup]);
+  const prompt = useMemo(() => englishPrompt(node, p.world, context), [node, p.world, context]);
   const quiz = useMemo(() => (vocabulary ? vocabularyPrompt(vocabulary.terms.map((t) => t.term)) : null), [vocabulary]);
   return (
     <>
