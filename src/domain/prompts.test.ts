@@ -43,6 +43,19 @@ describe('lesson prompts', () => {
     expect(t).toContain(lib.steps.find((s) => s.activity === 'englishPractice')!.task);
   });
 
+  it('use the place’s English step, a challenge’s presentation too (ADR 0020)', () => {
+    const yard = JOURNEY.nodes.find((n) => n.id === 'w1-yard')!;
+    expect(yard.steps.some((s) => s.activity === 'englishPractice')).toBe(false);
+    const t = englishPrompt(yard, 'W1');
+    expect(t).toContain(`My written task for this place, to discuss afterwards: ${yard.steps.find((s) => s.activity === 'englishPresentation')!.task}`);
+    // The rooms built so far have practice, never a presentation: their prompts keep their practice step.
+    for (const id of ['w1-camp', 'w1-library', 'w1-observatory', 'w1-cottage']) {
+      const n = JOURNEY.nodes.find((x) => x.id === id)!;
+      expect(n.steps.some((s) => s.activity === 'englishPresentation'), id).toBe(false);
+      expect(englishPrompt(n, 'W1')).toContain(n.steps.find((s) => s.activity === 'englishPractice')!.task);
+    }
+  });
+
   it('name the professor’s subject once: “for Machine Learning” only when the topic lacks it', () => {
     const camp = JOURNEY.nodes.find((n) => n.id === 'w1-camp')!;
     const t = lessonPrompt(camp, 'W1', currentStep(camp, undefined), ASSISTANTS[0]!);

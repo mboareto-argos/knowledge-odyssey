@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { interiorArt, personFrames } from '../art/v2/interiors';
 import { CELL, canStand, pointInReach, REACH, route } from '../engine/interiorNav';
 import { InteriorSchema, POINT_KINDS, INTERIORS, interiorOf, type Interior } from './interiors';
+import { isEnglish } from './balance';
 import { JOURNEY } from './journey';
 
 describe('interiors', () => {
@@ -31,10 +32,30 @@ describe('interiors', () => {
     expect(cot.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'explorable', 'explorable', 'lesson', 'mentor', 'practice', 'resources']);
     expect(cot.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['parcelMap', 'tallyBoard']);
     expect(cot.route).toEqual(['tally-board', 'parcel-map', 'atlas', 'desk', 'ledger', 'fireside', 'pigeonholes']);
+    const yard = interiorOf('w1-yard')!;
+    expect(yard.name).toBe('The Practice Pavilion');
+    expect([yard.width, yard.height]).toEqual([352, 208]);
+    expect(yard.points).toHaveLength(8);
+    expect(yard.npcs.map((n) => n.id)).toEqual(['yard-master']);
+    expect(yard.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'explorable', 'explorable', 'lesson', 'mentor', 'practice', 'resources']);
+    expect(yard.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['curveBench', 'thresholdGate']);
+    expect(yard.route).toEqual(['curve-bench', 'threshold-gate', 'tool-rack', 'planning-table', 'build-bench', 'speakers-stand', 'ribbon-post']);
+  });
+
+  it('show each step at one point: the place’s English step at its English point, the rest at its practice point (ADR 0020)', () => {
+    for (const d of INTERIORS) {
+      const n = JOURNEY.nodes.find((x) => x.id === d.place)!;
+      const english = n.steps.filter((s) => isEnglish(s.activity));
+      expect(english.length, d.place).toBeLessThanOrEqual(1);
+      if (english.length) expect(d.points.some((p) => p.kind === 'english'), d.place).toBe(true);
+    }
+    const yard = JOURNEY.nodes.find((x) => x.id === 'w1-yard')!;
+    expect(yard.steps.filter((s) => isEnglish(s.activity)).map((s) => s.activity)).toEqual(['englishPresentation']);
+    expect(yard.steps.filter((s) => !isEnglish(s.activity)).map((s) => s.activity)).toEqual(['practicalChallenge']);
   });
 
   it('suggest a route through every point but the mentor, once each', () => {
-    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!]) {
+    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!]) {
       const others = d.points.filter((p) => p.kind !== 'mentor').map((p) => p.id);
       expect([...d.route!].sort(), d.place).toEqual(others.sort());
     }
@@ -159,6 +180,25 @@ describe('interiors', () => {
     const frames = personFrames('cartographer');
     for (const f of frames) expect([f.width, f.height]).toEqual([18, 28]);
     // Standing, breathing, blinking and measuring with the dividers: four different pictures, standing first.
+    expect(new Set(frames.map((f) => f.data.join())).size).toBe(4);
+    expect(frames[0]!.data.join()).toBe(frames[frames.length - 1]!.data.join());
+  });
+
+  it('the Practice Pavilion moves: clouds between the posts, ribbons in the breeze, and the Yard Master’s four poses (ADR 0020)', () => {
+    const d = interiorOf('w1-yard')!;
+    const art = interiorArt(d);
+    const animated = art.props.filter((q) => q.frames);
+    expect(animated).toHaveLength(2);
+    for (const q of animated) {
+      const keys = new Set(q.frames!.map((f) => f.data.join()));
+      expect(keys.size, `prop at ${q.x},${q.y}`).toBe(q.frames!.length);
+    }
+    // Daylight: no flicker, and the room is not darkened.
+    expect(art.flicker).toBeUndefined();
+    expect(art.grade.ambient).toBe(0);
+    const frames = personFrames('yardMaster');
+    for (const f of frames) expect([f.width, f.height]).toEqual([18, 28]);
+    // Standing, breathing, blinking and the whistle: four different pictures, standing first and last.
     expect(new Set(frames.map((f) => f.data.join())).size).toBe(4);
     expect(frames[0]!.data.join()).toBe(frames[frames.length - 1]!.data.join());
   });

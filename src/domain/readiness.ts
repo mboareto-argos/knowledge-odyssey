@@ -1,7 +1,7 @@
 import { ACTIVITY_LABEL, RUBRIC_LABEL, type RubricLevel } from '../content/balance';
 import type { Journey } from '../content/schema';
 import { MASTERY } from '../content/skills';
-import type { Prerequisite, Source, StudyKit, Unit } from '../content/studyKits';
+import type { GuardianMap, Prerequisite, Source, StudyKit, Unit } from '../content/studyKits';
 import type { Ledger } from './journal';
 import { levelRank } from './skills';
 
@@ -147,5 +147,61 @@ export function unknownSources(j: Journey, kit: StudyKit): string[] {
     else if (s.kind === 'evidence' && !n.steps.some((x) => x.activity === s.activity)) out.push(`activity ${s.node}/${s.activity}`);
   }
   for (const u of kit.units ?? []) if (u.setupHelp && !j.nodes.some((n) => n.id === u.setupHelp)) out.push(`setup help ${u.setupHelp}`);
+  const g = kit.guardian;
+  if (g) {
+    const boss = j.nodes.find((n) => n.id === g.boss);
+    if (!boss?.rubric) out.push(`boss ${g.boss}`);
+    for (const c of g.criteria) {
+      if (boss?.rubric && !boss.rubric.some((r) => r.id === c.id)) out.push(`criterion ${g.boss}/${c.id}`);
+      for (const x of c.checks) if (!j.nodes.find((n) => n.id === x.node)?.checks?.some((k) => k.id === x.check)) out.push(`check ${x.node}/${x.check}`);
+    }
+  }
   return out;
+}
+
+// ── Ready for the Guardian? (ADR 0020) ──
+
+/** Where one check stands: its latest mark, evidence without a mark, or nothing yet. */
+export const GUARDIAN_STATES = ['strong', 'meets', 'notYet', 'unmarked', 'none'] as const;
+export type GuardianState = (typeof GUARDIAN_STATES)[number];
+export const GUARDIAN_LABEL: Record<GuardianState, string> = { strong: 'Strong', meets: 'Meets', notYet: 'Not yet', unmarked: 'Recorded, not marked', none: 'No evidence yet' };
+
+export interface GuardianLine {
+  readonly node: string;
+  readonly place: string;
+  readonly check: string;
+  readonly label: string;
+  readonly state: GuardianState;
+}
+
+export interface GuardianCriterion {
+  readonly id: string;
+  readonly label: string;
+  readonly lines: readonly GuardianLine[];
+  /** The count per state, in the states' order, for one line of text. */
+  readonly summary: string;
+}
+
+/**
+ * For each criterion of a boss's rubric, where the checks that speak to it
+ * stand. Read only: it adds no requirement and no XP, and the boss is still
+ * scored by its own rubric.
+ */
+export function guardianReadiness(j: Journey, l: Ledger, map: GuardianMap): GuardianCriterion[] {
+  const boss = j.nodes.find((n) => n.id === map.boss);
+  return map.criteria.map((c) => {
+    const lines = c.checks.map(({ node, check }): GuardianLine => {
+      const n = j.nodes.find((x) => x.id === node);
+      const def = n?.checks?.find((k) => k.id === check);
+      const r = l.records[node];
+      const mark = r?.checks[check];
+      const state: GuardianState = mark ? mark.level : def && r?.activities[def.activity] ? 'unmarked' : 'none';
+      return { node, place: n?.title ?? node, check, label: def?.label ?? check, state };
+    });
+    const summary = GUARDIAN_STATES.flatMap((s) => {
+      const k = lines.filter((x) => x.state === s).length;
+      return k ? [`${k} ${GUARDIAN_LABEL[s]}`] : [];
+    }).join(' · ');
+    return { id: c.id, label: boss?.rubric?.find((r) => r.id === c.id)?.label ?? c.id, lines, summary };
+  });
 }

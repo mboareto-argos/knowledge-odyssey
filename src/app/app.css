@@ -193,6 +193,11 @@ button { font: inherit; color: inherit; }
 .evidence time, .history time { font-family: var(--mono); font-size: 10px; color: #8d88a0; }
 .evidence-form { display: grid; gap: 6px; margin-top: 6px; }
 .evidence-form label { font-size: 12px; color: var(--bone); }
+.evidence-part { display: grid; gap: 3px; }
+.evidence-parts { margin: 4px 0 0; display: grid; gap: 4px; }
+.evidence-parts dt { font-family: var(--mono); font-size: 10px; color: var(--bone); }
+.evidence-parts dd { margin: 0; white-space: pre-wrap; }
+.check-part { font-size: 12px; color: #b9b4c4; border-left: 2px solid var(--dusk); padding-left: 6px; margin: 4px 0 !important; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 7.5em; overflow: auto; }
 textarea { width: 100%; font: 13px/1.4 system-ui, sans-serif; color: var(--bone); background: var(--ink); border: 2px solid var(--edge); padding: 6px; resize: vertical; }
 textarea:focus { border-color: var(--neon); outline: none; }
 .form-row { display: flex; align-items: center; gap: 6px; }
@@ -851,3 +856,35 @@ canvas.pixel { image-rendering: pixelated; image-rendering: crisp-edges; display
 .warmup summary { cursor: pointer; font-weight: bold; color: var(--bone); }
 .warmup ol { padding-left: 18px; display: grid; gap: 8px; }
 .warmup .answer { color: var(--neon); }
+
+/* Ready for the Guardian? (ADR 0020) */
+.guardian-list { list-style: none; padding: 0 !important; display: grid; gap: 4px; }
+.guardian-list summary { cursor: pointer; font-size: 13px; }
+.guardian-list ul { list-style: none; padding: 4px 0 2px 8px !important; display: grid; gap: 3px; }
+.check-badge.unmarked { border-style: dashed; color: var(--bone); }
+.check-badge.none { border-style: dotted; color: #8d88a0; }
+
+/* The Practice Pavilion's widgets (ADR 0020) */
+.loop-plot .validation-dot { fill: none; stroke: var(--rose); stroke-width: 1.5; }
+.loop-plot .train-line { stroke: var(--neon); stroke-width: 1.5; }
+.loop-plot .val-line { stroke: var(--rose); stroke-width: 1.5; }
+.loop-plot .degree-mark { stroke: var(--gold); stroke-width: 1; stroke-dasharray: 3 3; }
+.loop-plot .off-chart { fill: var(--rose); font-size: 11px; }
+.key { font-size: 10px; }
+.train-key { color: var(--neon); }
+.val-key { color: var(--rose); }
+.chest-score b { color: var(--gold); font-family: var(--mono); }
+.loop-plot .gate-yes { fill: rgba(240, 198, 116, 0.08); }
+.loop-plot .gate-line { stroke: var(--gold); stroke-width: 2; }
+.loop-plot .pos-dot { fill: #6f6a80; }
+.loop-plot .pos-dot.yes { fill: var(--moss); }
+.loop-plot .neg-dot { fill: none; stroke: #6f6a80; stroke-width: 1.3; }
+.loop-plot .neg-dot.yes { stroke: var(--rose); }
+.gate-grid { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; margin: 6px 0; }
+.gate-grid .confusion { width: auto; }
+.loop-table td.bad { color: var(--rose); }
+.gate-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; margin: 0; flex: 1; min-width: 160px; }
+.gate-metrics dt { font-family: var(--mono); font-size: 10px; color: #9a95a8; }
+.gate-metrics dd { margin: 0; font-family: var(--mono); color: var(--bone); }
+.gate-never { margin-bottom: 6px; font-size: 12px; }
+.gate-never th, .gate-never td { padding: 2px 4px; }

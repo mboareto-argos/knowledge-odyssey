@@ -3,7 +3,7 @@ import type { Answer, Os, SetupPath } from '../../content/studyKits';
 /**
  * What a learner does during one visit to an interior: points opened, kit
  * checkboxes, the loop's w and log, sorter answers, word-card drafts, the
- * warm-up, the Observatory's two widgets and the Cottage's two.
+ * warm-up, the Observatory's two widgets, the Cottage's two and the Yard's two.
  * It lives in the room while it is open, so switching panels loses nothing,
  * and it is dropped on leaving. It is never saved and never reaches the
  * journal: XP still comes only from recorded evidence.
@@ -43,6 +43,29 @@ export interface Visit {
     readonly guess: number | null;
     readonly revealed: boolean;
   };
+  /**
+   * The Curve Bench: station, degree and λ shown (null: the defaults), the
+   * committed choice, and the chests opened — each tied to the choice it was
+   * opened for, never recomputed (ADR 0020).
+   */
+  readonly bench: {
+    readonly station: string;
+    readonly degree: number | null;
+    readonly lambda: number | null;
+    readonly committed: Choice | null;
+    readonly chestA: Opened | null;
+    readonly chestB: Opened | null;
+  };
+  /** The Threshold Gate: station, threshold (null: the kit's default; Infinity: always say no) and cost profile. */
+  readonly gate: { readonly station: string; readonly t: number | null; readonly cost: string | null };
+}
+
+export interface Choice {
+  readonly degree: number;
+  readonly lambda: number;
+}
+export interface Opened extends Choice {
+  readonly error: number;
 }
 
 type Slice = Exclude<keyof Visit, 'visited'>;
@@ -65,6 +88,8 @@ export const newVisit = (): Visit => ({
   contour: { raw: false, probe: null, eta: null, shown: 0 },
   tally: { station: 'readings', misread: true, n: null, draws: 0, mu: null, sigma: null },
   parcels: { station: 'count', base: null, recall: null, fpr: null, recall2: null, fpr2: null, guess: null, revealed: false },
+  bench: { station: 'fit', degree: null, lambda: null, committed: null, chestA: null, chestB: null },
+  gate: { station: 'balanced', t: null, cost: null },
 });
 
 export function visitReducer(s: Visit, a: VisitAction): Visit {

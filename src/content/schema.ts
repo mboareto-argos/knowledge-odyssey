@@ -77,6 +77,13 @@ export const NodeSchema = z.object({
         meets: z.string().min(1),
         /** What “Strong — could teach it” means for this check. */
         strong: z.string().min(1),
+        /**
+         * The labelled part of the activity's evidence this check reads, as
+         * its header says it (“Part 1 — Linear regression”). When an
+         * activity's checks have parts, its evidence is recorded part by part
+         * and a check is marked only once its part is there (ADR 0020).
+         */
+        part: z.string().min(1).optional(),
       }),
     )
     .optional(),
@@ -175,6 +182,13 @@ export const JourneySchema = z
         if (checkIds.has(c.id)) ctx.addIssue({ code: 'custom', message: `${n.id}: check ${c.id} twice` });
         checkIds.add(c.id);
         if (!acts.includes(c.activity) || c.activity === 'bossPassed') ctx.addIssue({ code: 'custom', message: `${n.id}: check ${c.id} belongs to an activity this place does not have` });
+      }
+      // Parts: all the checks of an activity have one, or none does, and no part twice.
+      for (const a of acts) {
+        const mine = (n.checks ?? []).filter((c) => c.activity === a);
+        const parts = mine.flatMap((c) => (c.part ? [c.part] : []));
+        if (parts.length && parts.length !== mine.length) ctx.addIssue({ code: 'custom', message: `${n.id}: some ${a} checks have a part and some do not` });
+        if (new Set(parts).size !== parts.length) ctx.addIssue({ code: 'custom', message: `${n.id}: a ${a} part is read by two checks` });
       }
     }
     for (const w of j.worlds) {

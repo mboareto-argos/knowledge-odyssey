@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 
 import type { AssistantId } from '../../content/assistants';
+import { isEnglish } from '../../content/balance';
 import type { Interior as InteriorDef, InteriorPoint } from '../../content/interiors';
 import { JOURNEY } from '../../content/journey';
 import { MASTERY } from '../../content/skills';
 import { studyKit, type StudyKit } from '../../content/studyKits';
 import { nodeById } from '../../domain/progress';
-import { lessonContext } from '../../domain/readiness';
-import { currentStep, englishPrompt, lessonPrompt, vocabularyPrompt } from '../../domain/prompts';
+import { GUARDIAN_LABEL, guardianReadiness, lessonContext } from '../../domain/readiness';
+import { currentStep, englishPrompt, lessonPrompt, panelPrompt, partReviewPrompt, vocabularyPrompt } from '../../domain/prompts';
 import { Activity } from '../Panel';
 import { Medal } from '../SkillTree';
 import { useApp } from '../store';
@@ -104,6 +105,7 @@ export function Mentor({ def, point, p, greeted, onGreeted, visited, onGo, warmu
           )}
           <Warmup place={def.place} s={warmup} update={updateWarmup} />
           <LearningRoute place={def.place} warmup={warmupPassed(studyKit(def.place), warmup)} />
+          <GuardianList place={def.place} />
           {def.route && def.route.length > 0 && (
             <>
               <h3>Suggested route</h3>
@@ -136,6 +138,7 @@ export function Mentor({ def, point, p, greeted, onGreeted, visited, onGo, warmu
 }
 
 export function Resources({ p }: { p: NodePanel }) {
+  const data = studyKit(p.id)?.datasets;
   return (
     <>
       <h2 id="ipanel-title">Study materials</h2>
@@ -145,6 +148,70 @@ export function Resources({ p }: { p: NodePanel }) {
           <ResourceCard key={r.title} r={r} />
         ))}
       </ul>
+      {data && (
+        <>
+          <h3>Datasets</h3>
+          <p className="small">{data.intro}</p>
+          <ul className="resource-cards">
+            {data.items.map((d) => (
+              <li key={d.doi}>
+                <span className="kicker">{d.role}</span>
+                <b>{d.name}</b>
+                <p className="small">
+                  {d.rows.toLocaleString('en')} rows × {d.features} features · target: {d.target}
+                </p>
+                <p className="small muted">
+                  {d.licence} · DOI {d.doi} · {d.citation}
+                </p>
+                {d.note && <p className="small">{d.note}</p>}
+                <a className="small-primary" href={d.url} target="_blank" rel="noreferrer noopener">
+                  Open archive.ics.uci.edu ↗
+                </a>
+              </li>
+            ))}
+          </ul>
+          <h4>Your own dataset, if it meets all of these</h4>
+          <ol className="small">
+            {data.criteria.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ol>
+          <p className="muted small">{data.checked}</p>
+        </>
+      )}
+    </>
+  );
+}
+
+/** “Ready for the Guardian?”: where the checks behind each boss criterion stand (ADR 0020). Read only. */
+function GuardianList({ place }: { place: string }) {
+  const ledger = useApp((s) => s.ledger);
+  const map = studyKit(place)?.guardian;
+  const list = useMemo(() => (map ? guardianReadiness(JOURNEY, ledger, map) : []), [ledger, map]);
+  if (!map) return null;
+  return (
+    <>
+      <h3>Ready for the Guardian?</h3>
+      <p className="muted small">{map.intro}</p>
+      <ul className="guardian-list">
+        {list.map((c) => (
+          <li key={c.id}>
+            <details>
+              <summary>
+                <b>{c.label}</b> <span className="small muted">— {c.summary}</span>
+              </summary>
+              <ul>
+                {c.lines.map((x) => (
+                  <li key={`${x.node}/${x.check}`} className="small">
+                    <span className={`check-badge ${x.state}`}>{GUARDIAN_LABEL[x.state]}</span> {x.label} <span className="muted">· {x.place}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </li>
+        ))}
+      </ul>
+      <p className="small note">{map.note}</p>
     </>
   );
 }
@@ -159,7 +226,13 @@ export function Lesson({ place, p, warmup = false }: { place: string; p: NodePan
   const step = steps.find((s) => s.activity === stepId) ?? steps[0]!;
   const assistant = assistantOf(ai);
   const context = useMemo(() => lessonContext(JOURNEY, ledger, studyKit(place), step.activity, { warmup }), [ledger, place, step.activity, warmup]);
-  const prompt = useMemo(() => lessonPrompt(node, world, step, assistant, context), [node, world, step, assistant, context]);
+  const kit = studyKit(place);
+  const prompt = useMemo(() => lessonPrompt(node, world, step, assistant, context, kit?.tutor), [node, world, step, assistant, context, kit]);
+  // A project in parts: a review of one part against its check, whatever lesson is picked (ADR 0020).
+  const parted = (node.checks ?? []).filter((c) => c.part);
+  const [partId, setPartId] = useState<string | null>(null);
+  const part = parted.find((c) => c.id === partId) ?? parted[0];
+  const review = useMemo(() => (part ? partReviewPrompt(node, part, kit?.tutor) : null), [node, part, kit]);
   return (
     <>
       <h2 id="ipanel-title">A lesson with an AI tutor</h2>
@@ -186,6 +259,22 @@ export function Lesson({ place, p, warmup = false }: { place: string; p: NodePan
       <p className="small">{step.task}</p>
       {context && <p className="small note">Adapted to what earlier places tell: what you have shown, where to take more care, and what to skim or take further.</p>}
       <PromptBox prompt={prompt} assistant={assistant} />
+      {review && part && (
+        <>
+          <h3>
+            <label htmlFor="review-part">Review my part</label>
+          </h3>
+          <p className="muted small">Paste one part of your project and the tutor reviews it against the check’s Meets and Strong.</p>
+          <select id="review-part" value={part.id} onChange={(e) => setPartId(e.target.value)}>
+            {parted.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.part}
+              </option>
+            ))}
+          </select>
+          <PromptBox prompt={review} assistant={assistant} rows={6} title={<>Review prompt for {assistant.name}</>} />
+        </>
+      )}
     </>
   );
 }
@@ -193,7 +282,7 @@ export function Lesson({ place, p, warmup = false }: { place: string; p: NodePan
 export function Practice({ p }: { p: NodePanel }) {
   const [open, setOpen] = useState<string | null>(null);
   const locked = p.state === 'locked';
-  const rows = p.activities.filter((a) => a.kind !== 'englishPractice');
+  const rows = p.activities.filter((a) => !isEnglish(a.kind));
   return (
     <>
       <h2 id="ipanel-title">Exercises</h2>
@@ -279,11 +368,12 @@ export function English({ place, p, vocabulary, cards, updateCards, warmup = fal
   const node = nodeById(JOURNEY, place);
   const [ai, setAi] = useState<AssistantId>('chatgpt');
   const [open, setOpen] = useState(false);
-  const row = p.activities.find((a) => a.kind === 'englishPractice');
+  const row = p.activities.find((a) => isEnglish(a.kind));
   const assistant = assistantOf(ai);
-  const context = useMemo(() => lessonContext(JOURNEY, ledger, studyKit(place), 'englishPractice', { warmup }), [ledger, place, warmup]);
+  const context = useMemo(() => lessonContext(JOURNEY, ledger, studyKit(place), row?.kind ?? 'englishPractice', { warmup }), [ledger, place, row?.kind, warmup]);
   const prompt = useMemo(() => englishPrompt(node, p.world, context), [node, p.world, context]);
   const quiz = useMemo(() => (vocabulary ? vocabularyPrompt(vocabulary.terms.map((t) => t.term)) : null), [vocabulary]);
+  const panel = useMemo(() => (row?.kind === 'englishPresentation' ? panelPrompt(node, p.world) : null), [row?.kind, node, p.world]);
   return (
     <>
       <h2 id="ipanel-title">English practice</h2>
@@ -306,6 +396,13 @@ export function English({ place, p, vocabulary, cards, updateCards, warmup = fal
       <p className="muted small">An AI speaking coach asks you to explain this place in English and corrects you as you go.</p>
       <AssistantPicker value={ai} onChange={setAi} />
       <PromptBox prompt={prompt} assistant={assistant} />
+      {panel && (
+        <>
+          <h3>Face the panel</h3>
+          <p className="muted small">Present to an AI panel, then answer its two hard questions without notes.</p>
+          <PromptBox prompt={panel} assistant={assistant} rows={6} title={<>Panel prompt for {assistant.name}</>} />
+        </>
+      )}
       {quiz && (
         <>
           <h3>Quiz me on these terms</h3>
