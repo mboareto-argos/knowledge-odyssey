@@ -1,0 +1,53 @@
+import type { Answer, Os, SetupPath } from '../../content/studyKits';
+
+/**
+ * What a learner does during one visit to an interior: points opened, kit
+ * checkboxes, the loop's w and log, sorter answers and word-card drafts.
+ * It lives in the room while it is open, so switching panels loses nothing,
+ * and it is dropped on leaving. It is never saved and never reaches the
+ * journal: XP still comes only from recorded evidence.
+ */
+export interface LoopEntry {
+  readonly by: 'you' | 'optimizer';
+  readonly w: number;
+  readonly loss: number;
+  /** For the optimiser: whether the try was kept, and the step after it. */
+  readonly kept?: boolean;
+  readonly step?: number;
+}
+
+export interface Visit {
+  readonly visited: ReadonlySet<string>;
+  readonly kit: { readonly path: SetupPath; readonly os: Os; readonly checked: Readonly<Record<string, boolean>> };
+  readonly loop: { readonly w: number | null; readonly station: string; readonly log: readonly LoopEntry[] };
+  /** Answers given, in card order, and how many cards have been read past their feedback. */
+  readonly sorter: { readonly answers: readonly Answer[]; readonly seen: number };
+  readonly cards: { readonly at: number; readonly drafts: Readonly<Record<string, string>>; readonly revealed: Readonly<Record<string, boolean>> };
+}
+
+type Slice = Exclude<keyof Visit, 'visited'>;
+export type VisitAction = { type: 'visit'; id: string } | { [K in Slice]: { type: K; next: (s: Visit[K]) => Visit[K] } }[Slice];
+
+/** A best guess of the learner's system for the setup kit; they can change it. */
+export function guessOs(): Os {
+  const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
+  return /Windows/i.test(ua) ? 'powershell' : 'unix';
+}
+
+export const newVisit = (): Visit => ({
+  visited: new Set(),
+  kit: { path: 'fresh', os: guessOs(), checked: {} },
+  loop: { w: null, station: 'data', log: [] },
+  sorter: { answers: [], seen: 0 },
+  cards: { at: 0, drafts: {}, revealed: {} },
+});
+
+export function visitReducer(s: Visit, a: VisitAction): Visit {
+  if (a.type === 'visit') return s.visited.has(a.id) ? s : { ...s, visited: new Set(s.visited).add(a.id) };
+  // The mapped union does not narrow `next` to the slice, so the slice is updated by key.
+  const k: Slice = a.type;
+  return { ...s, [k]: (a.next as (x: Visit[Slice]) => Visit[Slice])(s[k]) };
+}
+
+/** A setter for one slice, as the panels receive it. */
+export type Update<K extends Slice> = (next: (s: Visit[K]) => Visit[K]) => void;

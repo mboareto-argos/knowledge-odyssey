@@ -21,6 +21,7 @@ foundations, deep learning, LLMs, agents, production and research.
 | Post-MVP: Map HUD | ✅ The panel of an open place waits for the explorer to arrive; map-only view (H) hides the top bar and shows a HUD on the map with a status plate and an item hotbar (1–9) — `docs/adr/0012-map-only-view-and-hud.md` |
 | Real learning content | ✅ A 12-month AI curriculum in the 42 places, each with an objective, steps with concrete tasks, completion and mastery criteria and resources; 31 skills in 7 groups with Bronze/Silver/Gold levels; an English track; six integrator projects; five-criterion bosses; save format 3 — `docs/CONTENT_PLAN.md`, `docs/adr/0013-real-learning-content.md` |
 | Location interiors (prototype) | ✅ Walk into the World 01 library: a pixel-art room with the Scholar, Bookshelf, Study Desk (AI lesson prompts for ChatGPT, Gemini and Claude), Practice Table, Knowledge Archive and English Corner, all built from the place's data and recording evidence in the same journal — `docs/adr/0014-location-interiors.md` |
+| Trailhead Camp interior | ✅ Walk into the World 01 camp at dusk: the Trail Guide and a suggested route, a setup kit for Python, NumPy and JupyterLab (new or existing setup, macOS/Linux, PowerShell or CMD), the Learning Loop with a simplified optimiser, the Sorting Crates (supervised or unsupervised), word cards and "Where the trail leads"; practice lasts only for the visit, XP still comes only from evidence — `docs/adr/0015-camp-interior.md` |
 
 ## Commands
 
@@ -67,8 +68,8 @@ production builds. Demo progress is never saved: choose **Your progress (saved)*
 
 ## Interiors
 
-Some places can be entered: their panel shows **Enter …** once they are open (so far only the World 01 library,
-*The Great Library*). Inside, walk with WASD or the arrow keys, or click or tap where to go, and press E (or click an
+Some places can be entered: their panel shows **Enter …** once they are open (so far the World 01 library,
+*The Great Library*, and the camp, *Trailhead Camp*, a clearing at dusk around a campfire). Inside, walk with WASD or the arrow keys, or click or tap where to go, and press E (or click an
 object) to use what is in reach. The dock at the bottom lists every object.
 
 - **The Scholar:** the place's objective, steps and progress.
@@ -79,7 +80,28 @@ object) to use what is in reach. The dock at the bottom lists every object.
 - **Knowledge Archive:** what you have recorded here, and the skills taught here.
 - **English Corner:** the English step, and a speaking-practice prompt.
 
-**Back to the map**, Esc or the doormat returns to the map as you left it. Interiors are data in
+In **Trailhead Camp** the Trail Guide also suggests a route through the camp, and a "!" marks the next point not
+visited yet; nothing is locked. The camp adds:
+
+- **Outfitter's Table:** set up Python, NumPy and JupyterLab from scratch or check an existing setup, on macOS/Linux,
+  Windows PowerShell or CMD, ending with a validation cell whose output goes into your evidence. A "Stuck?" prompt
+  asks a tutor to diagnose.
+- **Journey Map:** the learning loop with one knob: move `w`, watch predictions, errors and the MSE, then let a
+  simplified optimiser (trial and comparison, no derivatives) find `w`.
+- **Sorting Crates:** ten scenarios to sort as supervised or unsupervised (buttons or ←/→), with the inputs, labels,
+  task and why after each.
+- **Vocabulary Line:** twenty word cards (write your definition, then reveal), a glossary template to copy, and a
+  quiz prompt, beside the English step.
+- **Trail Signpost:** your record here, plus **Where the trail leads**: the places this one opens and what they still
+  need.
+
+What you do at these points lasts only for the visit: it is dropped on leaving, never saved, and earns no XP.
+Only evidence in the Field Journal and the Vocabulary Line counts. The camp's material is in
+`src/content/studyKits.ts`. See ADR 0015.
+
+The room shows at whole-number scales, never below 2×; when it does not fit, the camera follows the explorer.
+
+**Back to the map**, Esc or the doormat (or the trail out of the camp) returns to the map as you left it. Interiors are data in
 `src/content/interiors.ts`, separate from what is studied. See ADR 0014.
 
 ## Player menu, items and gear

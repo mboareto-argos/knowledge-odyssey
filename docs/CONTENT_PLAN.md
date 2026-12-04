@@ -43,13 +43,15 @@ Boss: **The Mathematical Guardian**
 
 | # | Lugar (prédio) | Tipo | Título proposto | Tópicos do plano | Projeto / entrega principal | Inglês |
 |---|---|---|---|---|---|---|
-| 1 | `w1-camp` (acampamento) | checkpoint [req] | **The Learning Problem** | Supervised Learning, Unsupervised Learning (visão geral) | O ciclo dados → modelo → loss → otimizador; montar o ambiente NumPy/Jupyter | Começar o glossário técnico pessoal (vocabulário de ML) |
+| 1 | `w1-camp` (acampamento) | checkpoint [req] | **The Learning Problem** | Machine Learning Fundamentals, Supervised Learning, Unsupervised Learning, The Learning Loop, Python, NumPy and Jupyter | O ciclo dados → modelo → loss → otimizador; montar ou validar o ambiente NumPy/Jupyter | Começar o glossário técnico pessoal (vocabulário de ML) |
 | 2 | `w1-library` (biblioteca) | main [req] | **Vectors and Matrices** | Linear Algebra, Vectors and Matrices, Matrix Operations | Produto escalar, multiplicação e transposição à mão e em NumPy; matriz como transformação (3Blue1Brown) | Ler um capítulo de *Mathematics for ML* e resumir em inglês |
 | 3 | `w1-observatory` (observatório) | main [req] | **Gradients and Descent** | Derivatives and Gradients, Loss Functions, Gradient Descent | Derivar MSE e cross-entropy; implementar gradient descent e comparar learning rates | Explicar gradient descent em voz alta por 2 minutos, sem roteiro |
 | 4 | `w1-cottage` (chalé) | side [req] | **Probability and Statistics** | Probability, Statistics | Distribuições, esperança, variância, Bayes; MLE como origem da loss | Ouvir uma aula do CS229 e anotar os termos novos |
 | 5 | `w1-yard` (pátio) | challenge [req] | **Models from Scratch** | Regression, Classification, Overfitting and Underfitting, Generalization, Model Evaluation | **Projeto 1:** regressão linear e logística com seu próprio GD; split treino/val/teste, métricas e curva de overfitting por grau polinomial | Apresentação de 5 min em inglês sobre o projeto |
 | 6 | `w1-stones` (pedras) | discovery [opc][item: Vector Lens] | **Clusters in the Stones** | Unsupervised Learning, Clustering | k-means do zero, escolha de k e limites do método | Escrever um post curto em inglês comparando supervisionado e não supervisionado |
 | 7 | `w1-guardian` | boss | **The Mathematical Guardian** | o mundo todo | Explicar como um modelo aprende, resolver exercícios de matemática sem consulta, implementar e avaliar a generalização | Defesa oral em inglês |
+
+Lugares com interior jogável: `w1-camp` (Trailhead Camp: kit de ambiente, Learning Loop, Sorting Crates e word cards; ADR 0015) e `w1-library` (The Great Library; ADR 0014). O que se faz dentro deles dura só a visita; XP e conclusão continuam vindo só das evidências.
 
 ### World 02 — The Neural Universe (~9 semanas)
 Boss: **The Transformer Titan**

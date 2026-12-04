@@ -1,16 +1,87 @@
 import { describe, expect, it } from 'vitest';
 
 import { interiorArt } from '../art/v2/interiors';
-import { canStand, route } from '../engine/interiorNav';
-import { POINT_KINDS, INTERIORS, interiorOf } from './interiors';
+import { CELL, canStand, pointInReach, REACH, route } from '../engine/interiorNav';
+import { InteriorSchema, POINT_KINDS, INTERIORS, interiorOf, type Interior } from './interiors';
 import { JOURNEY } from './journey';
 
 describe('interiors', () => {
-  it('belong to real places, and the library has one point of every kind', () => {
+  it('belong to real places; the library keeps its six points, the camp has one of every kind', () => {
     for (const d of INTERIORS) expect(JOURNEY.nodes.some((n) => n.id === d.place), d.place).toBe(true);
     const lib = interiorOf('w1-library')!;
-    expect(lib.points.map((p) => p.kind).sort()).toEqual([...POINT_KINDS].sort());
+    expect(lib.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'lesson', 'mentor', 'practice', 'resources']);
     expect(lib.npcs[0]!.greeting[0]).toMatch(/^Welcome, explorer/);
+    const camp = interiorOf('w1-camp')!;
+    expect(camp.name).toBe('Trailhead Camp');
+    expect(new Set(camp.points.map((p) => p.kind))).toEqual(new Set(POINT_KINDS));
+    expect(camp.points).toHaveLength(9);
+    expect(camp.npcs.map((n) => n.id)).toEqual(['guide']);
+    expect(camp.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['labelSorter', 'learningLoop']);
+  });
+
+  it('suggest a route through every point but the mentor, once each', () => {
+    const camp = interiorOf('w1-camp')!;
+    const others = camp.points.filter((p) => p.kind !== 'mentor').map((p) => p.id);
+    expect([...camp.route!].sort()).toEqual(others.sort());
+  });
+
+  it('refuse a widget on the wrong kind of point and a route to an unknown point', () => {
+    const camp = interiorOf('w1-camp')!;
+    const withPoints = (f: (p: Interior['points'][number]) => Interior['points'][number]): Interior => ({ ...camp, points: camp.points.map(f) });
+    expect(() => InteriorSchema.parse(withPoints((p) => (p.kind === 'explorable' ? { ...p, widget: undefined } : p)))).toThrow(/widget/);
+    expect(() => InteriorSchema.parse(withPoints((p) => (p.kind === 'kit' ? { ...p, widget: 'learningLoop' } : p)))).toThrow(/widget/);
+    expect(() => InteriorSchema.parse({ ...camp, route: [...camp.route!, 'nowhere'] })).toThrow(/unknown point/);
+    expect(() => InteriorSchema.parse({ ...camp, route: ['tent', 'tent'] })).toThrow(/twice/);
+  });
+
+  it('give every point its own spot: at a stand only that point is in reach, and none at the door', () => {
+    for (const d of INTERIORS) {
+      expect(pointInReach(d.points, d.spawn, REACH), `${d.place} door`).toBeNull();
+      for (const p of d.points) expect(pointInReach(d.points, p.stand, REACH)?.id, `${d.place} ${p.id}`).toBe(p.id);
+    }
+  });
+
+  it('leave room to steer with the keys: every route from the door has 3px of clearance around the feet', () => {
+    // Passages only as wide as the feet are easy to click through and hard to walk through with the keys.
+    const SLACK = 3;
+    for (const d of INTERIORS) {
+      for (const p of d.points) {
+        const path = [d.spawn, ...route(d, d.spawn, p.stand)];
+        for (let i = 1; i < path.length; i++) {
+          const a = path[i - 1]!;
+          const b = path[i]!;
+          const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 2));
+          // The last few px reach the stand itself, which may sit snugly against the object it serves.
+          for (let k = 0; k <= n; k++) {
+            const q = { x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n };
+            if (Math.hypot(q.x - p.stand.x, q.y - p.stand.y) < 8) continue;
+            const roomy = [[SLACK, 0], [-SLACK, 0], [0, SLACK], [0, -SLACK]].filter(([dx, dy]) => canStand(d, q.x + dx!, q.y + dy!)).length;
+            expect(roomy, `${d.place} → ${p.id} at ${q.x.toFixed(0)},${q.y.toFixed(0)}`).toBeGreaterThanOrEqual(3);
+          }
+        }
+      }
+    }
+  });
+
+  it('leave no closed pocket of floor: every free spot is reachable from the door', () => {
+    for (const d of INTERIORS) {
+      const key = (x: number, y: number) => `${x},${y}`;
+      const free = new Set<string>();
+      for (let y = 0; y <= d.height; y += CELL) for (let x = 0; x <= d.width; x += CELL) if (canStand(d, x, y)) free.add(key(x, y));
+      const start = { x: Math.round(d.spawn.x / CELL) * CELL, y: Math.round(d.spawn.y / CELL) * CELL };
+      const seen = new Set([key(start.x, start.y)]);
+      const queue = [start];
+      while (queue.length) {
+        const c = queue.shift()!;
+        for (const [dx, dy] of [[CELL, 0], [-CELL, 0], [0, CELL], [0, -CELL]] as const) {
+          const n = { x: c.x + dx, y: c.y + dy };
+          if (!free.has(key(n.x, n.y)) || seen.has(key(n.x, n.y))) continue;
+          seen.add(key(n.x, n.y));
+          queue.push(n);
+        }
+      }
+      expect(seen.size, d.place).toBe(free.size);
+    }
   });
 
   it('keep pedagogy out: no objectives, tasks or links in an interior', () => {
@@ -50,6 +121,12 @@ describe('interiors', () => {
         expect(q.x >= 0 && q.y >= 0 && q.x + q.buf.width <= d.width && q.y + q.buf.height <= d.height).toBe(true);
         // The row it stands on is solid, so nobody walks through it.
         expect(canStand(d, q.x + q.buf.width / 2, q.baseY - 2)).toBe(false);
+        // Animated props: every frame the same size, the first one is the still image.
+        if (q.frames) {
+          expect(q.frames[0]).toBe(q.buf);
+          expect(q.frames.every((f) => f.width === q.buf.width && f.height === q.buf.height)).toBe(true);
+          expect(q.frameMs).toBeGreaterThan(0);
+        }
       }
     }
   });

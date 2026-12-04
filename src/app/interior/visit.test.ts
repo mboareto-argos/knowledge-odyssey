@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+
+import { newVisit, visitReducer } from './visit';
+
+describe('the visit state', () => {
+  it('records opened points once and updates one slice at a time', () => {
+    let s = newVisit();
+    s = visitReducer(s, { type: 'visit', id: 'tent' });
+    const same = visitReducer(s, { type: 'visit', id: 'tent' });
+    expect(same).toBe(s);
+    s = visitReducer(s, { type: 'sorter', next: (x) => ({ ...x, answers: [...x.answers, 'supervised'] }) });
+    s = visitReducer(s, { type: 'loop', next: (x) => ({ ...x, w: 1.2 }) });
+    expect([...s.visited]).toEqual(['tent']);
+    expect(s.sorter.answers).toEqual(['supervised']);
+    expect(s.loop.w).toBe(1.2);
+    expect(s.kit).toEqual(newVisit().kit);
+  });
+
+  it('starts empty on every visit', () => {
+    const a = newVisit();
+    expect(a.visited.size).toBe(0);
+    expect(a.sorter).toEqual({ answers: [], seen: 0 });
+    expect(a.cards).toEqual({ at: 0, drafts: {}, revealed: {} });
+    expect(a.loop.log).toEqual([]);
+  });
+});

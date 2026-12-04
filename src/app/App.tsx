@@ -6,7 +6,7 @@ import { DEMO_LABEL, type DemoScenario } from './demo';
 import { BossFight } from './BossFight';
 import { Feedback } from './Feedback';
 import { Hud, WorldStrip } from './Hud';
-import { Interior } from './Interior';
+import { Interior } from './interior/Interior';
 import { MapHost } from './MapHost';
 import { MapHud, useMapOnlyKey } from './MapHud';
 import { Panel } from './Panel';

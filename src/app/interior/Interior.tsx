@@ -1,0 +1,215 @@
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+
+import { heroWearing } from '../../art/v2/gear';
+import { interiorOf, type Interior as InteriorDef, type InteriorPoint } from '../../content/interiors';
+import { JOURNEY } from '../../content/journey';
+import { studyKit } from '../../content/studyKits';
+import { wornGear } from '../../domain/items';
+import { createInteriorView, type InteriorView } from '../../engine/interiorView';
+import { useApp } from '../store';
+import { nodePanel, type NodePanel } from '../viewModel';
+import { Kit } from './Kit';
+import { LabelSorter } from './LabelSorter';
+import { LearningLoop } from './LearningLoop';
+import { Archive, English, KIND_ICON, Lesson, Mentor, Practice, Resources } from './panels';
+import { newVisit, visitReducer, type Update, type Visit, type VisitAction } from './visit';
+
+/**
+ * Inside a place: the room is the interface. The explorer walks to the
+ * furniture and people, and each opens a panel over the side of the room
+ * that shows part of the place's own data, or records evidence through the
+ * journal like the map's panel does. The map stays mounted underneath, so
+ * leaving shows it exactly as it was.
+ */
+export function Interior() {
+  const place = useApp((s) => s.interior);
+  if (!place) return null;
+  const def = interiorOf(place);
+  return def ? <Room key={place} def={def} /> : null;
+}
+
+/** The "!" goes over the mentor until greeted, then over the next point of the suggested route not opened yet. */
+function freshPoints(def: InteriorDef, greeted: boolean, visited: ReadonlySet<string>): string[] {
+  if (!greeted) return def.points.filter((q) => q.kind === 'mentor').map((q) => q.id);
+  const next = def.route?.find((id) => !visited.has(id));
+  return next ? [next] : [];
+}
+
+function Room({ def }: { def: InteriorDef }) {
+  const ledger = useApp((s) => s.ledger);
+  const leave = useApp((s) => s.leaveInterior);
+  const looks = useApp((s) =>
+    Object.values(wornGear(JOURNEY, s.progress, s.equipped))
+      .map((i) => i.look)
+      .join('+'),
+  );
+  const stage = useRef<HTMLDivElement>(null);
+  const view = useRef<InteriorView | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [near, setNear] = useState<string | null>(null);
+  const [greeted, setGreeted] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  // What the learner does during this visit; dropped when the room unmounts on leaving.
+  const [visit, dispatch] = useReducer(visitReducer, undefined, newVisit);
+  const visited = visit.visited;
+  const p = nodePanel(JOURNEY, ledger, def.place);
+
+  // Kept in refs so the canvas, created once, reads the latest state.
+  const state = useRef({ open, greeted, visited });
+  state.current = { open, greeted, visited };
+
+  const exit = () => {
+    if (leaving) return;
+    setLeaving(true);
+    window.setTimeout(leave, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260);
+  };
+  const exitRef = useRef(exit);
+  exitRef.current = exit;
+
+  useEffect(() => {
+    const v = createInteriorView(stage.current!, def, heroWearing(looks ? looks.split('+') : []), {
+      open: () => state.current.open,
+      fresh: () => freshPoints(def, state.current.greeted, state.current.visited),
+      busy: (e) => {
+        const t = e.target as HTMLElement | null;
+        if (!t) return false;
+        if (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) return true;
+        return ['Enter', 'Space'].includes(e.code) && ['BUTTON', 'A', 'SUMMARY'].includes(t.tagName);
+      },
+      onUse: (id) => {
+        setOpen(id);
+        dispatch({ type: 'visit', id });
+      },
+      onNear: setNear,
+      onLeave: () => exitRef.current(),
+    });
+    view.current = v;
+    return () => v.destroy();
+    // The room is built once per interior; the explorer's gear is updated below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [def]);
+  useEffect(() => view.current?.setHero(heroWearing(looks ? looks.split('+') : [])), [looks]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (state.current.open) setOpen(null);
+      else exitRef.current();
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, []);
+
+  const point = def.points.find((q) => q.id === open) ?? null;
+  const go = (id: string) => (open === id ? setOpen(null) : view.current?.go(id));
+
+  return (
+    <div className={`interior${leaving ? ' leaving' : ''}${point ? ' has-panel' : ''}`} role="dialog" aria-modal="true" aria-labelledby="interior-title">
+      <header className="interior-bar">
+        <div>
+          <span className="kicker">
+            {p.world} · {p.title}
+          </span>
+          <h2 id="interior-title">{def.name}</h2>
+        </div>
+        <div className="interior-progress" aria-label={`Progress here: ${p.stateLabel}, ${p.xpEarned} of ${p.xp} XP`}>
+          <span className={`kicker state-${p.state}`}>{p.stateLabel}</span>
+          <span className="bar" aria-hidden="true">
+            <span style={{ width: `${(100 * p.xpEarned) / Math.max(1, p.xp)}%` }} />
+          </span>
+          <b>
+            {p.xpEarned}/{p.xp} XP
+          </b>
+        </div>
+        <button type="button" className="ghost leave" onClick={exit}>
+          <span aria-hidden="true">↩</span> <span className="leave-label">Back to the map</span>
+        </button>
+      </header>
+
+      <div className="interior-stage" ref={stage} />
+
+      <nav className="interior-dock" aria-label="Places in this room">
+        {def.points.map((q) => (
+          <button key={q.id} type="button" className={`${q.id === open ? 'on' : ''}${q.id === near ? ' near' : ''}`} onClick={() => go(q.id)} aria-pressed={q.id === open} title={q.hint}>
+            <span aria-hidden="true">{KIND_ICON[q.kind]}</span>
+            <span className="dock-label">{q.label}</span>
+          </button>
+        ))}
+        <span className="interior-help muted small" aria-hidden="true">
+          WASD or arrows to walk · E to use · or tap
+        </span>
+      </nav>
+
+      {point && (
+        <aside className="panel interior-panel" aria-labelledby="ipanel-title">
+          <button type="button" className="close" onClick={() => setOpen(null)} aria-label="Close">
+            ×
+          </button>
+          <span className="kicker">
+            <span aria-hidden="true">{KIND_ICON[point.kind]}</span> {point.label}
+          </span>
+          <PointPanel def={def} point={point} p={p} greeted={greeted} onGreeted={() => setGreeted(true)} visit={visit} dispatch={dispatch} onGo={go} />
+        </aside>
+      )}
+    </div>
+  );
+}
+
+interface PanelProps {
+  def: InteriorDef;
+  point: InteriorPoint;
+  p: NodePanel;
+  greeted: boolean;
+  onGreeted(): void;
+  visit: Visit;
+  dispatch(a: VisitAction): void;
+  /** Walk to a point and open it. */
+  onGo(id: string): void;
+}
+
+function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }: PanelProps) {
+  const kit = studyKit(def.place);
+  // Stable setters for each slice of the visit (dispatch never changes).
+  const up = useMemo(
+    () => ({
+      kit: ((next) => dispatch({ type: 'kit', next })) as Update<'kit'>,
+      loop: ((next) => dispatch({ type: 'loop', next })) as Update<'loop'>,
+      sorter: ((next) => dispatch({ type: 'sorter', next })) as Update<'sorter'>,
+      cards: ((next) => dispatch({ type: 'cards', next })) as Update<'cards'>,
+    }),
+    [dispatch],
+  );
+  const practice = def.points.find((q) => q.kind === 'practice');
+  const journal = practice && { label: practice.label, go: () => onGo(practice.id) };
+  switch (point.kind) {
+    case 'mentor':
+      return <Mentor def={def} point={point} p={p} greeted={greeted} onGreeted={onGreeted} visited={visit.visited} onGo={onGo} />;
+    case 'resources':
+      return <Resources p={p} />;
+    case 'lesson':
+      return <Lesson place={def.place} p={p} />;
+    case 'practice':
+      return <Practice p={p} />;
+    case 'archive':
+      return <Archive def={def} p={p} />;
+    case 'english':
+      return <English place={def.place} p={p} vocabulary={kit?.vocabulary} cards={visit.cards} updateCards={up.cards} />;
+    case 'kit':
+      return kit?.setup ? <Kit setup={kit.setup} s={visit.kit} update={up.kit} journal={journal} /> : <Missing point={point} />;
+    case 'explorable':
+      if (point.widget === 'learningLoop' && kit?.loop) return <LearningLoop loop={kit.loop} s={visit.loop} update={up.loop} journal={journal} />;
+      if (point.widget === 'labelSorter' && kit?.sorter) return <LabelSorter sorter={kit.sorter} s={visit.sorter} update={up.sorter} journal={journal} />;
+      return <Missing point={point} />;
+  }
+}
+
+/** A point whose study material is missing (a test keeps this from happening): it still opens, and says so. */
+function Missing({ point }: { point: InteriorPoint }) {
+  return (
+    <>
+      <h2 id="ipanel-title">{point.label}</h2>
+      <p>{point.hint}</p>
+      <p className="coming-soon">Nothing is laid out here yet.</p>
+    </>
+  );
+}
