@@ -869,6 +869,21 @@ canvas.pixel { image-rendering: pixelated; image-rendering: crisp-edges; display
 .loop-plot .train-line { stroke: var(--neon); stroke-width: 1.5; }
 .loop-plot .val-line { stroke: var(--rose); stroke-width: 1.5; }
 .loop-plot .degree-mark { stroke: var(--gold); stroke-width: 1; stroke-dasharray: 3 3; }
+/* The Standing Stones (ADR 0021): pebbles in their group's colour, markers as diamonds. */
+.stones-plot .pebble { fill: #8f8aa3; stroke: var(--ink); stroke-width: 1; }
+.stones-plot .pebble.special { stroke: #fff; stroke-width: 1.5; }
+.stones-plot .changed { fill: none; stroke: #fff; stroke-width: 1.2; }
+.stones-plot .marker { stroke: #fff; stroke-width: 1.5; }
+.stones-plot .ghost-marker { fill: none; stroke: #fff; stroke-width: 1; stroke-dasharray: 2 1.5; }
+.stones-plot .g0 { fill: var(--neon); }
+.stones-plot .g1 { fill: var(--rose); }
+.stones-plot .g2 { fill: var(--gold); }
+.stones-plot .g3 { fill: var(--moss); }
+.stones-plot .g4 { fill: #8fa7ff; }
+.stones-plot .g5 { fill: #d58cff; }
+.stones-plot .g6 { fill: #ff9f45; }
+.stones-plot .g7 { fill: #e8e4f2; }
+.loop-table tr.on th { color: var(--gold); }
 .loop-plot .off-chart { fill: var(--rose); font-size: 11px; }
 .key { font-size: 10px; }
 .train-key { color: var(--neon); }

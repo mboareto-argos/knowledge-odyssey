@@ -214,3 +214,18 @@ rubric, at the end of each world.
 - The cottage keeps its labelled parts in text, without `part`, unchanged.
 - Places with checks and units: the camp, the library, the observatory, the
   cottage and the yard.
+
+## Addendum (ADR 0021, stones stage 2)
+
+- The stones adopt the pattern as data, with no new rule: six checks, four
+  of them with parts on the `activeReview` step (the yard's mechanism), and
+  a kit of five prerequisites and seven units.
+- **A warm-up can now speak for part of a place.** The stones' units skim
+  with two skills (Linear Algebra Gold, Probability Bronze), and the Bronze
+  warm-up skims only the unit at its level. This needs no change: the
+  warm-up already counted only up to its level (ADR 0017).
+- **An introduction can be skimmed through its need** rather than
+  `skimWith`, when the need's sources include the skill: the stones' first
+  unit, on `framing`.
+- Places with checks and units: the camp, the library, the observatory, the
+  cottage, the yard and the stones.

@@ -40,6 +40,14 @@ describe('interiors', () => {
     expect(yard.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'explorable', 'explorable', 'lesson', 'mentor', 'practice', 'resources']);
     expect(yard.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['curveBench', 'thresholdGate']);
     expect(yard.route).toEqual(['curve-bench', 'threshold-gate', 'tool-rack', 'planning-table', 'build-bench', 'speakers-stand', 'ribbon-post']);
+    const stones = interiorOf('w1-stones')!;
+    expect(stones.name).toBe('The Standing Stones');
+    expect([stones.width, stones.height]).toEqual([336, 208]);
+    expect(stones.points).toHaveLength(8);
+    expect(stones.npcs.map((n) => n.id)).toEqual(['stone-reader']);
+    expect(stones.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'explorable', 'explorable', 'lesson', 'mentor', 'practice', 'resources']);
+    expect(stones.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['lensStone', 'sortingRing']);
+    expect(stones.route).toEqual(['sorting-ring', 'lens-stone', 'cairn', 'lantern-stone', 'survey-slab', 'message-stone', 'memory-cairn']);
   });
 
   it('show each step at one point: the place’s English step at its English point, the rest at its practice point (ADR 0020)', () => {
@@ -55,7 +63,7 @@ describe('interiors', () => {
   });
 
   it('suggest a route through every point but the mentor, once each', () => {
-    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!]) {
+    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!, interiorOf('w1-stones')!]) {
       const others = d.points.filter((p) => p.kind !== 'mentor').map((p) => p.id);
       expect([...d.route!].sort(), d.place).toEqual(others.sort());
     }
@@ -180,6 +188,30 @@ describe('interiors', () => {
     const frames = personFrames('cartographer');
     for (const f of frames) expect([f.width, f.height]).toEqual([18, 28]);
     // Standing, breathing, blinking and measuring with the dividers: four different pictures, standing first.
+    expect(new Set(frames.map((f) => f.data.join())).size).toBe(4);
+    expect(frames[0]!.data.join()).toBe(frames[frames.length - 1]!.data.join());
+  });
+
+  it('the Standing Stones move: the runes pulse, fireflies drift, the lantern flickers, and the Stone Reader has four poses (ADR 0021)', () => {
+    const d = interiorOf('w1-stones')!;
+    const art = interiorArt(d);
+    const animated = art.props.filter((q) => q.frames);
+    expect(animated).toHaveLength(2);
+    for (const q of animated) {
+      const keys = new Set(q.frames!.map((f) => f.data.join()));
+      expect(keys.size, `prop at ${q.x},${q.y}`).toBe(q.frames!.length);
+    }
+    // The runes sit on the Lens Stone, and the fireflies stay over the far bank, where no one walks.
+    const lens = d.points.find((p) => p.id === 'lens-stone')!.box;
+    expect(animated.some((q) => q.x === lens.x && q.y === lens.y)).toBe(true);
+    const flies = animated.find((q) => q.x !== lens.x)!;
+    expect(flies.baseY).toBeLessThanOrEqual(56);
+    // Dusk: the lantern flickers and the room is a step darker.
+    expect(art.flicker).toHaveLength(1);
+    expect(art.grade.ambient).toBe(-1);
+    const frames = personFrames('stoneReader');
+    for (const f of frames) expect([f.width, f.height]).toEqual([18, 28]);
+    // Standing, breathing, blinking and kneeling at a rune: four different pictures, standing first and last.
     expect(new Set(frames.map((f) => f.data.join())).size).toBe(4);
     expect(frames[0]!.data.join()).toBe(frames[frames.length - 1]!.data.join());
   });

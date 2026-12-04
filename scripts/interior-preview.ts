@@ -21,8 +21,14 @@ const art = interiorArt(d);
 
 if (mode === 'people') {
   const poses: PixelBuffer[] = [];
+  const seen = new Set<string>();
   for (const n of d.npcs)
-    for (const f of personFrames(n.look)) if (!poses.some((p) => p.data.join() === f.data.join())) poses.push(gradeSprite(f, art.grade.ambient));
+    for (const f of personFrames(n.look)) {
+      // Compare the frames as drawn, before grading: a dark room grades every copy anew.
+      const key = f.data.join();
+      if (!seen.has(key)) poses.push(gradeSprite(f, art.grade.ambient));
+      seen.add(key);
+    }
   const sheet = new PixelBuffer(poses.length * 22 + 4, 32);
   poses.forEach((p, i) => sheet.blit(p, 4 + i * 22, 2));
   writeFileSync(out, png(sheet, scale * 3));
