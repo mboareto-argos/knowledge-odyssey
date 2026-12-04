@@ -2,6 +2,9 @@ import { useId, useState } from 'react';
 
 import { EVIDENCE_MIN_CHARS } from '../content/balance';
 import { JOURNEY } from '../content/journey';
+import { evidenceParts, joinParts, partsOf, partsTemplate } from '../domain/evidence';
+import { nodeById } from '../domain/progress';
+import { CopyButton } from './interior/shared';
 import { ItemIcon } from './PixelArt';
 import { useApp } from './store';
 import { formatDay, panelFor, type ActivityRow, type NodePanel, type WorldPanel } from './viewModel';
@@ -203,6 +206,8 @@ export function Activity(props: { node: string; a: ActivityRow; locked: boolean;
   const [error, setError] = useState<string | null>(null);
   const id = useId();
   const short = text.trim().length < EVIDENCE_MIN_CHARS;
+  const parts = partsOf(nodeById(JOURNEY, node), a.kind);
+  const split = a.done && parts.length ? evidenceParts(a.done.evidence, parts) : null;
 
   return (
     <li className={`activity ${a.done ? 'done' : ''}`}>
@@ -218,12 +223,27 @@ export function Activity(props: { node: string; a: ActivityRow; locked: boolean;
           {a.step.task}
         </p>
       )}
-      {a.done ? (
+      {a.done && split ? (
+        <div className="evidence">
+          <time dateTime={a.done.at}>{formatDay(a.done.at)}</time>
+          {a.done.demo && <span className="demo-tag"> demo</span>}
+          <dl className="evidence-parts">
+            {parts.map((p) => (
+              <div key={p}>
+                <dt>{p}</dt>
+                <dd>{split[p] || <span className="muted">Missing.</span>}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ) : a.done ? (
         <p className="evidence">
           <time dateTime={a.done.at}>{formatDay(a.done.at)}</time> — {a.done.evidence}
           {a.done.demo && <span className="demo-tag"> demo</span>}
         </p>
-      ) : locked ? null : open ? (
+      ) : locked ? null : open && parts.length ? (
+        <PartsForm node={node} a={a} parts={parts} onCancel={props.onOpen} onDone={props.onDone} />
+      ) : open ? (
         <form
           className="evidence-form"
           onSubmit={(e) => {
@@ -261,5 +281,64 @@ export function Activity(props: { node: string; a: ActivityRow; locked: boolean;
         </button>
       )}
     </li>
+  );
+}
+
+/**
+ * The evidence form of an activity recorded in parts (ADR 0020): one field
+ * per part, at least EVIDENCE_MIN_CHARS each, recorded as one text under the
+ * parts' fixed headers. The template copies the same headers for a README.
+ */
+function PartsForm({ node, a, parts, onCancel, onDone }: { node: string; a: ActivityRow; parts: readonly string[]; onCancel(): void; onDone(): void }) {
+  const record = useApp((s) => s.recordActivity);
+  const [texts, setTexts] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const id = useId();
+  const left = parts.filter((p) => (texts[p] ?? '').trim().length < EVIDENCE_MIN_CHARS);
+  return (
+    <form
+      className="evidence-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const err = record(node, a.kind, joinParts(parts, texts));
+        setError(err);
+        if (!err) {
+          setTexts({});
+          onDone();
+        }
+      }}
+    >
+      <p className="small">{a.prompt} Fill in every part: each check below reads its own.</p>
+      <div className="form-row">
+        <span className="muted small">The same headers, for your README:</span>
+        <CopyButton text={partsTemplate(parts)} label="Copy template" />
+      </div>
+      {parts.map((p, i) => {
+        const n = (texts[p] ?? '').trim().length;
+        return (
+          <div key={p} className="evidence-part">
+            <label htmlFor={`${id}-${i}`}>{p}</label>
+            <textarea id={`${id}-${i}`} value={texts[p] ?? ''} onChange={(e) => setTexts({ ...texts, [p]: e.target.value })} rows={3} autoFocus={i === 0} aria-describedby={`${id}-${i}-count`} />
+            <span id={`${id}-${i}-count`} className={n < EVIDENCE_MIN_CHARS ? 'muted small' : 'small ok'}>
+              {n < EVIDENCE_MIN_CHARS ? `${EVIDENCE_MIN_CHARS - n} more characters` : 'Ready'}
+            </span>
+          </div>
+        );
+      })}
+      <div className="form-row">
+        <span className={left.length ? 'muted small' : 'small ok'}>{left.length ? `${left.length} of ${parts.length} parts still short` : 'Ready to record'}</span>
+        <button type="button" className="ghost" onClick={onCancel}>
+          Cancel
+        </button>
+        <button type="submit" className="small-primary" disabled={left.length > 0}>
+          Record +{a.xp} XP
+        </button>
+      </div>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }

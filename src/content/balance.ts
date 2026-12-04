@@ -26,6 +26,14 @@ export const ACTIVITY_LABEL: Record<ActivityKind, string> = {
   bossPassed: 'Boss fight passed',
 };
 
+/**
+ * The English activities: practice in most places, a presentation in a
+ * challenge. A room's English point shows the place's English step, whichever
+ * it is, and its practice point shows the rest (ADR 0020).
+ */
+export const ENGLISH_ACTIVITIES: readonly ActivityKind[] = ['englishPractice', 'englishPresentation'];
+export const isEnglish = (a: ActivityKind): boolean => ENGLISH_ACTIVITIES.includes(a);
+
 /** What the learner is asked to record as evidence for each activity. */
 export const ACTIVITY_PROMPT: Record<ActivityKind, string> = {
   activeReview: 'What did you recall without looking, and what did you get wrong?',

@@ -20,6 +20,8 @@ describe('study kits', () => {
         if (p.widget === 'contourTable') expect(kit?.contour, `${room.place}/${p.id}`).toBeDefined();
         if (p.widget === 'tallyBoard') expect(kit?.tally, `${room.place}/${p.id}`).toBeDefined();
         if (p.widget === 'parcelMap') expect(kit?.parcels, `${room.place}/${p.id}`).toBeDefined();
+        if (p.widget === 'curveBench') expect(kit?.bench, `${room.place}/${p.id}`).toBeDefined();
+        if (p.widget === 'thresholdGate') expect(kit?.gate, `${room.place}/${p.id}`).toBeDefined();
       }
     }
     for (const id of Object.keys(STUDY_KITS)) expect(JOURNEY.nodes.some((n) => n.id === id)).toBe(true);
@@ -93,13 +95,14 @@ describe('the observatory kit and node (ADR 0017)', () => {
     for (const u of kit.units!) expect(obs.steps.some((s) => s.activity === u.step), u.id).toBe(true);
   });
 
-  it('a warm-up speaks for one skill: in a kit with a warm-up, every skimWith names the same skill', () => {
+  it('a warm-up speaks for one skill, except the yard’s, whose questions cover both of its skills (ADR 0020)', () => {
+    const SKILLS: Record<string, string[]> = { 'w1-library': ['linear-algebra'], 'w1-observatory': ['calculus'], 'w1-cottage': ['probability'], 'w1-yard': ['linear-algebra', 'calculus'] };
     for (const [id, kit] of Object.entries(STUDY_KITS)) {
       if (!kit.warmup) continue;
-      const skills = new Set(kit.units!.flatMap((u) => (u.skimWith ? [u.skimWith.skill] : [])));
-      expect(skills.size, id).toBe(1);
+      const skills = [...new Set(kit.units!.flatMap((u) => (u.skimWith ? [u.skimWith.skill] : [])))];
+      expect(skills, id).toEqual(SKILLS[id]);
     }
-    expect(Object.entries(STUDY_KITS).filter(([, k]) => k.warmup).map(([id]) => id)).toEqual(['w1-library', 'w1-observatory', 'w1-cottage']);
+    expect(Object.entries(STUDY_KITS).filter(([, k]) => k.warmup).map(([id]) => id)).toEqual(Object.keys(SKILLS));
   });
 
   it('has the four approved resources, the third objective and the tasks that start from the camp', () => {
@@ -170,10 +173,12 @@ describe('the cottage kit and node (ADR 0018)', () => {
     expect(cot.resources.map((r) => r.url)).toEqual(['https://mml-book.github.io/', 'https://cs229.stanford.edu/', 'https://www.3blue1brown.com/lessons/bayes-theorem', 'https://seeing-theory.brown.edu/']);
     expect(cot.resources[1]!.title).toBe('Stanford CS229 — Probability review and lectures');
     for (const r of cot.resources) expect(r.note, r.title).toBeTruthy();
-    for (const id of ['w1-yard', 'w1-stones', 'w1-guardian']) {
+    for (const id of ['w1-stones', 'w1-guardian']) {
       const cs = JOURNEY.nodes.find((n) => n.id === id)!.resources.find((r) => r.url === 'https://cs229.stanford.edu/');
       expect(cs, id).toEqual({ title: 'Stanford CS229 — Machine Learning', url: 'https://cs229.stanford.edu/' });
     }
+    // The yard has its own entry too, with a note (ADR 0020).
+    expect(JOURNEY.nodes.find((n) => n.id === 'w1-yard')!.resources[0]).toMatchObject({ url: 'https://cs229.stanford.edu/', kind: 'course', note: expect.stringContaining('logistic regression') });
   });
 
   it('writes the Normal only as Normal(μ = …, σ = …), with σ the standard deviation', () => {

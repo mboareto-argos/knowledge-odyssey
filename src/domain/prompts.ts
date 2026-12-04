@@ -1,5 +1,5 @@
 import { ENGLISH_COACH, LESSON_MODE, TEACHING_RULES, type Assistant } from '../content/assistants';
-import type { ActivityKind } from '../content/balance';
+import { isEnglish, type ActivityKind } from '../content/balance';
 import { LEARNER } from '../content/learner';
 import type { QuestNode } from '../content/schema';
 import type { Os, SetupPath } from '../content/studyKits';
@@ -41,7 +41,7 @@ function adapted(c: LessonContext | null | undefined): string[] {
 }
 
 /** A lesson on one step of a place, for one assistant, adapted to what earlier places say when a context is given. */
-export function lessonPrompt(node: QuestNode, world: string, step: Step, assistant: Assistant, context?: LessonContext | null): string {
+export function lessonPrompt(node: QuestNode, world: string, step: Step, assistant: Assistant, context?: LessonContext | null, rules?: readonly string[]): string {
   const mode = LESSON_MODE[step.activity as ActivityKind];
   return [
     `Act as a rigorous university-level professor of ${subject(node.topics[0]!)}, and as an interactive tutor.`,
@@ -62,6 +62,7 @@ export function lessonPrompt(node: QuestNode, world: string, step: Step, assista
     '',
     'Teaching requirements:',
     TEACHING_RULES.map((r, i) => `${i + 1}. ${r}`).join('\n'),
+    ...(rules?.length ? ['', 'Rules for this place:', list(rules)] : []),
     '',
     'Do not assume that knowing how to code means I understand the underlying concepts.',
     'My goal is deep conceptual understanding, not memorization.',
@@ -74,7 +75,8 @@ export function lessonPrompt(node: QuestNode, world: string, step: Step, assista
 
 /** Speaking practice in English on what a place teaches, adapted to what earlier places say when a context is given. */
 export function englishPrompt(node: QuestNode, world: string, context?: LessonContext | null): string {
-  const step = node.steps.find((s) => s.activity === 'englishPractice');
+  // The place's English step: practice, or a challenge's presentation (ADR 0020).
+  const step = node.steps.find((s) => isEnglish(s.activity));
   return [
     ...ENGLISH_COACH,
     '',
@@ -87,6 +89,69 @@ export function englishPrompt(node: QuestNode, world: string, context?: LessonCo
     ...adapted(context),
     '',
     'Start now with your first question.',
+  ].join('\n');
+}
+
+type Check = NonNullable<QuestNode['checks']>[number];
+
+/** A review of one labelled part of a project against its check's criteria (ADR 0020). */
+export function partReviewPrompt(node: QuestNode, check: Check, rules: readonly string[] = []): string {
+  return [
+    'Act as a strict but fair technical lead reviewing one part of my Machine Learning project.',
+    LEARNER.profile,
+    `The project: "${node.title}". ${node.objective}`,
+    '',
+    `I will paste my "${check.part ?? check.label}" (code, numbers and text). Review it against these two bars:`,
+    `- Meets the bar: ${check.meets}`,
+    `- Strong — could teach it: ${check.strong}`,
+    ...(rules.length ? ['', 'Rules:', list(rules)] : []),
+    '',
+    'Say which bar it reaches and why, quoting my own numbers. List what is missing for the next bar, most important first. Do not rewrite my code; point at the lines and ask me questions instead.',
+    '',
+    'Wait for me to paste the part.',
+  ].join('\n');
+}
+
+/** A panel in English that hears the project's presentation and asks two hard questions (ADR 0020). */
+export function panelPrompt(node: QuestNode, world: string): string {
+  return [
+    ...ENGLISH_COACH,
+    '',
+    LEARNER.profile,
+    `I am about to present my project for "${node.title}" (${world}) in English: ${node.objective}`,
+    '',
+    'Act as a review panel. Let me present for about five minutes without interrupting. Then ask me two hard questions, one at a time, that a sceptical colleague would ask: about my baseline, my validation, when I opened the test set, my threshold, or what would change my decision. I answer without notes.',
+    'After each answer, say whether it convinced you and why, then correct my English.',
+    '',
+    'Start by asking me to begin.',
+  ].join('\n');
+}
+
+/** After the Curve Bench: overfitting, validation and an L2 brake, by numbers the learner gives (ADR 0020). */
+export function curveBenchPrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I have just fitted polynomials of degree 1 to 10 to twelve points, compared their training and validation errors, added an L2 penalty, and opened a test set once.',
+    '',
+    'Quiz me, one question at a time, on: why training error can only fall as the degree climbs; why validation error falls and then climbs; what λ‖w‖² does to the weights and why the intercept is not penalised; why the scaling statistics come from the training set only; and why a test score stops being an estimate once I have tuned on it.',
+    'Then give me three short scenarios of a model evaluation and ask me to find the flaw in each (leakage, tuning on the test set, a missing baseline). Never give me code to copy; ask for my numbers instead.',
+    '',
+    'Start with the first question.',
+  ].join('\n');
+}
+
+/** After the Threshold Gate: thresholds, the confusion matrix and the cost of each mistake (ADR 0020). */
+export function thresholdPrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I have just moved a decision threshold over a classifier’s probabilities and counted true and false positives and negatives, with equal costs and with a missed positive costing five times a false alarm, on a balanced set and on one with 2 positives in 40.',
+    '',
+    'Give me five problems, one at a time, from software engineering and business: each with a confusion matrix or a few probabilities, and the cost of each kind of mistake. Ask me for accuracy, precision, recall and the total cost, and which threshold I would choose and why. Include one case where accuracy is misleading because the class is rare.',
+    'After each answer, correct me and say which number decided it. Keep a score.',
+    '',
+    'Start with the first problem.',
   ].join('\n');
 }
 

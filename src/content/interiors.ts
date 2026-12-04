@@ -17,12 +17,12 @@ import { z } from 'zod';
  *   explorable→ one interactive explanation, named by `widget`
  *
  * Coordinates are in the interior's art pixels; points stand where the
- * explorer's feet go to use them. The World 01 library, camp, observatory and cottage have one so far.
+ * explorer's feet go to use them. The World 01 library, camp, observatory, cottage and yard have one so far.
  */
 export const POINT_KINDS = ['mentor', 'resources', 'lesson', 'practice', 'archive', 'english', 'kit', 'explorable'] as const;
 export type PointKind = (typeof POINT_KINDS)[number];
 /** The interactive explanations that exist; one is added when a place needs it. */
-export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap'] as const;
+export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate'] as const;
 export type Widget = (typeof WIDGETS)[number];
 
 const Pt = z.object({ x: z.number(), y: z.number() });
@@ -329,6 +329,65 @@ const COTTAGE: Interior = {
   route: ['tally-board', 'parcel-map', 'atlas', 'desk', 'ledger', 'fireside', 'pigeonholes'],
 };
 
-export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE].map((d) => InteriorSchema.parse(d));
+/**
+ * The Practice Pavilion (World 01 challenge, Models from Scratch): an open
+ * timber pavilion in a training yard, in daylight, with a packed-earth floor
+ * and fences. The chalkboard hangs on the back wall; the Yard Master stands
+ * in the middle beside the Sealed Chest (the test set). The Training Ground
+ * with the Curve Bench is on the left, the Sparring Ring with the Threshold
+ * Gate on the right; study and the build are in front, the speaker's stand by
+ * the right fence. See docs/proposals/w1-yard-adaptive.md (§5, §6).
+ */
+const YARD: Interior = {
+  place: 'w1-yard',
+  name: 'The Practice Pavilion',
+  art: 'yard',
+  width: 352,
+  height: 208,
+  spawn: { x: 176, y: 188 },
+  exit: { x: 160, y: 197, w: 32, h: 11 },
+  solid: [
+    // The pavilion's back wall with the chalkboard, the side fences, and the front fence on each side of the gate.
+    { x: 0, y: 0, w: 352, h: 54 },
+    { x: 0, y: 0, w: 10, h: 208 },
+    { x: 342, y: 0, w: 10, h: 208 },
+    { x: 0, y: 196, w: 160, h: 12 },
+    { x: 192, y: 196, w: 160, h: 12 },
+    // Furniture.
+    { x: 166, y: 76, w: 20, h: 8 }, // where the Yard Master stands
+    { x: 194, y: 74, w: 24, h: 12 }, // the Sealed Chest
+    { x: 30, y: 104, w: 64, h: 18 }, // Curve Bench
+    { x: 262, y: 106, w: 56, h: 20 }, // Threshold Gate
+    { x: 22, y: 158, w: 58, h: 18 }, // Planning Table
+    { x: 104, y: 154, w: 56, h: 16 }, // Build Bench
+    { x: 292, y: 166, w: 24, h: 16 }, // Speaker's Stand
+  ],
+  npcs: [
+    {
+      id: 'yard-master',
+      name: 'The Yard Master',
+      look: 'yardMaster',
+      at: { x: 176, y: 82 },
+      greeting: [
+        'Welcome to the yard, explorer. Nothing new to learn here — today you build.',
+        'Fit on the training ground. Choose in the ring. Open the chest once.',
+        'And bring me numbers with a baseline. A number without a baseline is a rumour.',
+      ],
+    },
+  ],
+  points: [
+    { id: 'yard-master', kind: 'mentor', label: 'The Yard Master', hint: 'Your coach here: the steps, your route and a warm-up.', box: { x: 167, y: 54, w: 18, h: 28 }, stand: { x: 176, y: 108 }, npc: 'yard-master' },
+    { id: 'curve-bench', kind: 'explorable', widget: 'curveBench', label: 'Curve Bench', hint: 'Fit a curve, choose it in the ring, then open the chest once.', box: { x: 30, y: 92, w: 64, h: 30 }, stand: { x: 62, y: 136 } },
+    { id: 'threshold-gate', kind: 'explorable', widget: 'thresholdGate', label: 'Threshold Gate', hint: 'Move the threshold and count the mistakes it lets through.', box: { x: 262, y: 86, w: 56, h: 40 }, stand: { x: 290, y: 140 } },
+    { id: 'tool-rack', kind: 'resources', label: 'Tool Rack', hint: 'Study materials and datasets for this place.', box: { x: 16, y: 8, w: 52, h: 44 }, stand: { x: 42, y: 68 } },
+    { id: 'planning-table', kind: 'lesson', label: 'Planning Table', hint: 'Start a lesson with an AI tutor.', box: { x: 22, y: 146, w: 58, h: 30 }, stand: { x: 51, y: 188 } },
+    { id: 'build-bench', kind: 'practice', label: 'Build Bench', hint: 'The project of this place, and your evidence.', box: { x: 104, y: 140, w: 56, h: 30 }, stand: { x: 132, y: 184 } },
+    { id: 'speakers-stand', kind: 'english', label: 'Speaker’s Stand', hint: 'Present your project in English.', box: { x: 290, y: 146, w: 28, h: 36 }, stand: { x: 276, y: 188 } },
+    { id: 'ribbon-post', kind: 'archive', label: 'Ribbon Post', hint: 'What you have recorded here, and your skills.', box: { x: 300, y: 8, w: 32, h: 44 }, stand: { x: 316, y: 68 } },
+  ],
+  route: ['curve-bench', 'threshold-gate', 'tool-rack', 'planning-table', 'build-bench', 'speakers-stand', 'ribbon-post'],
+};
+
+export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD].map((d) => InteriorSchema.parse(d));
 
 export const interiorOf = (place: string): Interior | undefined => INTERIORS.find((d) => d.place === place);

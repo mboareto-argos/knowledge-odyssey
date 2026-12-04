@@ -10,6 +10,7 @@ import {
 } from '../content/balance';
 import type { Journey, QuestNode } from '../content/schema';
 import { MASTERY, type SkillLevel } from '../content/skills';
+import { evidenceParts, partsOf } from './evidence';
 import { levelOf, type LevelInfo } from './levels';
 import { hasItem } from './items';
 import { assessmentProblem, levelRank, skillById } from './skills';
@@ -34,7 +35,9 @@ import { missingGear, missingPrerequisites, nodeById, nodeState, nodeStates, wor
  * - A check (a per-concept criterion of a place) is marked notYet / meets /
  *   strong only after its activity has evidence. The latest mark counts. It
  *   earns no XP and changes no status, skill or boss: it only says how it
- *   went, for later places to adapt to (ADR 0016).
+ *   went, for later places to adapt to (ADR 0016). A check that reads a part
+ *   of the evidence needs that part there, unless the evidence predates the
+ *   parts (ADR 0020).
  */
 export type JournalEvent =
   | { readonly type: 'started'; readonly node: string; readonly at: string; readonly demo?: true }
@@ -278,7 +281,14 @@ function check(j: Journey, p: Progress, r: MutableRecord | undefined, e: NodeEve
     const c = n.checks?.find((x) => x.id === e.check);
     if (!c) return 'That check is not part of this place.';
     if (!RUBRIC_LEVELS.includes(e.level)) return 'Unknown level.';
-    if (!r?.activities[c.activity]) return `Record the evidence for “${ACTIVITY_LABEL[c.activity]}” first.`;
+    const done = r?.activities[c.activity];
+    if (!done) return `Record the evidence for “${ACTIVITY_LABEL[c.activity]}” first.`;
+    // A check with a part needs that part in the evidence; evidence from
+    // before the parts (no header at all) is marked as before (ADR 0020).
+    if (c.part) {
+      const parts = evidenceParts(done.evidence, partsOf(n, c.activity));
+      if (parts && (parts[c.part] ?? '').length < EVIDENCE_MIN_CHARS) return `Your evidence has no “${c.part}” of at least ${EVIDENCE_MIN_CHARS} characters.`;
+    }
     return null;
   }
   if (e.type === 'activity') {

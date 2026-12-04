@@ -192,3 +192,25 @@ rubric, at the end of each world.
   art touches no rule, check or prompt.
 - Places with checks and units: the camp, the library, the observatory and
   the cottage. The others adopt the pattern one at a time, as data.
+
+## Addendum (ADR 0020, yard stage 2)
+
+- **Evidence in parts, as a content field** (option A of
+  `docs/proposals/w1-yard-adaptive.md` §9.1). The cottage told its parts
+  apart in text only. The yard needs more: five checks on one project. A
+  check may now name the `part` of its activity's evidence it reads
+  (*Part 1 — Linear regression*). The schema wants a part on every check of
+  an activity or on none, and no part read twice.
+- **Still one evidence string, still format 4.** An activity whose checks
+  have parts is recorded through a form with one field per part, joined
+  under fixed headers (`## Part 1 — Linear regression`, …). The pure
+  `evidenceParts` (in `domain/evidence.ts`) reads them back. The `check`
+  event is unchanged: it still carries no note.
+- **One new rule in `check()`:** a check with a part is marked only once
+  that part is in the evidence, with at least `EVIDENCE_MIN_CHARS`
+  characters. Evidence with none of the headers predates the parts: it is
+  marked as before, and the room says so. The rule is safe on replay,
+  because it arrives with the first checks that have parts.
+- The cottage keeps its labelled parts in text, without `part`, unchanged.
+- Places with checks and units: the camp, the library, the observatory, the
+  cottage and the yard.

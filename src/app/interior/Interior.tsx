@@ -16,7 +16,9 @@ import { LabelSorter } from './LabelSorter';
 import { LearningLoop } from './LearningLoop';
 import { Archive, English, KIND_ICON, Lesson, Mentor, Practice, Resources } from './panels';
 import { warmupPassed } from './Route';
+import { CurveBench } from './CurveBench';
 import { ParcelMap } from './ParcelMap';
+import { ThresholdGate } from './ThresholdGate';
 import { useRoomOnly } from './roomOnly';
 import { SlopeScope } from './SlopeScope';
 import { TallyBoard } from './TallyBoard';
@@ -270,6 +272,8 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       contour: ((next) => dispatch({ type: 'contour', next })) as Update<'contour'>,
       tally: ((next) => dispatch({ type: 'tally', next })) as Update<'tally'>,
       parcels: ((next) => dispatch({ type: 'parcels', next })) as Update<'parcels'>,
+      bench: ((next) => dispatch({ type: 'bench', next })) as Update<'bench'>,
+      gate: ((next) => dispatch({ type: 'gate', next })) as Update<'gate'>,
     }),
     [dispatch],
   );
@@ -297,6 +301,8 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       if (point.widget === 'contourTable' && kit?.contour) return <ContourTable contour={kit.contour} s={visit.contour} update={up.contour} journal={journal} />;
       if (point.widget === 'tallyBoard' && kit?.tally) return <TallyBoard tally={kit.tally} s={visit.tally} update={up.tally} journal={journal} />;
       if (point.widget === 'parcelMap' && kit?.parcels) return <ParcelMap parcels={kit.parcels} s={visit.parcels} update={up.parcels} journal={journal} />;
+      if (point.widget === 'curveBench' && kit?.bench) return <CurveBench bench={kit.bench} s={visit.bench} update={up.bench} journal={journal} />;
+      if (point.widget === 'thresholdGate' && kit?.gate) return <ThresholdGate gate={kit.gate} s={visit.gate} update={up.gate} journal={journal} />;
       return <Missing point={point} />;
   }
 }

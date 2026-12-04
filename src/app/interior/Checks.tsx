@@ -1,5 +1,6 @@
-import { RUBRIC_LABEL, RUBRIC_LEVELS, type ActivityKind, type RubricLevel } from '../../content/balance';
+import { EVIDENCE_MIN_CHARS, RUBRIC_LABEL, RUBRIC_LEVELS, type ActivityKind, type RubricLevel } from '../../content/balance';
 import { JOURNEY } from '../../content/journey';
+import { evidenceParts, partsOf } from '../../domain/evidence';
 import { nodeById } from '../../domain/progress';
 import { useApp } from '../store';
 import { formatDay } from '../viewModel';
@@ -14,15 +15,22 @@ export function Checks({ node, activity }: { node: string; activity: ActivityKin
   const record = useApp((s) => s.ledger.records[node]);
   const mark = useApp((s) => s.markCheck);
   const mine = (n.checks ?? []).filter((c) => c.activity === activity);
-  if (!mine.length || !record?.activities[activity]) return null;
+  const done = record?.activities[activity];
+  if (!mine.length || !done) return null;
+  const parts = partsOf(n, activity);
+  // Evidence in parts (ADR 0020): each check shows its own part; evidence from before the parts has no header.
+  const split = parts.length ? evidenceParts(done.evidence, parts) : null;
   return (
     <div className="checks">
       <h4>How did it go?</h4>
       <p className="muted small">Be honest: this earns no XP and locks nothing. The places ahead use it to suggest what to reinforce or skip.</p>
+      {parts.length > 0 && !split && <p className="small note">Your evidence predates the parts: mark each check against the whole of it.</p>}
       <ul>
         {mine.map((c) => {
           const now = record.checks[c.id];
           const what: Record<RubricLevel, string> = { notYet: 'Not there yet: say so, and the places ahead will help.', meets: c.meets, strong: c.strong };
+          const text = c.part && split ? (split[c.part] ?? '') : null;
+          const missing = text !== null && text.length < EVIDENCE_MIN_CHARS;
           return (
             <li key={c.id}>
               <fieldset>
@@ -36,9 +44,17 @@ export function Checks({ node, activity }: { node: string; activity: ActivityKin
                     </span>
                   )}
                 </legend>
+                {text !== null &&
+                  (missing ? (
+                    <p className="small muted">“{c.part}” is missing from your evidence, so this check cannot be marked.</p>
+                  ) : (
+                    <p className="check-part" aria-label={c.part}>
+                      {text}
+                    </p>
+                  ))}
                 <div className="segmented check-levels">
                   {RUBRIC_LEVELS.map((l) => (
-                    <button key={l} type="button" className={now?.level === l ? 'on' : ''} aria-pressed={now?.level === l} title={what[l]} onClick={() => now?.level !== l && mark(node, c.id, l)}>
+                    <button key={l} type="button" disabled={missing} className={now?.level === l ? 'on' : ''} aria-pressed={now?.level === l} title={what[l]} onClick={() => now?.level !== l && mark(node, c.id, l)}>
                       {RUBRIC_LABEL[l]}
                     </button>
                   ))}
