@@ -70,3 +70,13 @@ References looked at:
   (status, items, menu, going back) are one tap away.
 - More shortcuts can be added to the hotbar later (quests, recentre), since
   it is driven by a view-model list.
+
+## Addendum (ADR 0019, room only)
+
+- The same `mapOnly` preference now also drives *Room only* inside
+  interiors: H and the eye button work there too. It stays one switch, kept
+  in `prefs`, with no new field.
+- On a phone on its side, rooms are always in *Room only*, whatever the
+  preference, the way the map always uses its compact HUD row there.
+- `busy()` in `MapHud.tsx` still ignores the map's keys while a room is
+  open. The room handles H itself.

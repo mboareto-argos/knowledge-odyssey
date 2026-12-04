@@ -19,6 +19,7 @@ foundations, deep learning, LLMs, agents, production and research.
 | Post-MVP: Menu redesign | ✅ Pixel frame and tabs, paper doll with a detailed portrait and slot pickers, uniform inventory slots, skill tree drawn as a dependency graph — `docs/adr/0010-player-menu-redesign.md` |
 | Post-MVP: Free roam and focus | ✅ The explorer walks to any open place you pick; the camera zooms in on the selected place and the panel opens on the side away from it — `docs/adr/0011-free-roam-and-place-focus.md` |
 | Post-MVP: Map HUD | ✅ The panel of an open place waits for the explorer to arrive; map-only view (H) hides the top bar and shows a HUD on the map with a status plate and an item hotbar (1–9) — `docs/adr/0012-map-only-view-and-hud.md` |
+| Room only | ✅ Interiors get a HUD too: the room fills the screen under a plate, a back button and a row of point icons, and panels open as a sheet over it. Always on for a phone on its side (the cottage shows 188 of 208 px of height instead of 82); elsewhere the same H / eye switch as Map only — `docs/adr/0019-interior-hud.md`, `docs/proposals/interior-hud.md` |
 | Real learning content | ✅ A 12-month AI curriculum in the 42 places, each with an objective, steps with concrete tasks, completion and mastery criteria and resources; 31 skills in 7 groups with Bronze/Silver/Gold levels; an English track; six integrator projects; five-criterion bosses; save format 3 — `docs/CONTENT_PLAN.md`, `docs/adr/0013-real-learning-content.md` |
 | Location interiors (prototype) | ✅ Walk into the World 01 library: a pixel-art room with the Scholar, Bookshelf, Study Desk (AI lesson prompts for ChatGPT, Gemini and Claude), Practice Table, Knowledge Archive and English Corner, all built from the place's data and recording evidence in the same journal — `docs/adr/0014-location-interiors.md` |
 | Adaptive library | ✅ After recording an exercise's evidence inside a place, mark how each concept went (Not yet, Meets the bar, Strong) — no XP, nothing locks; the library reads those marks, earlier evidence and skills to suggest a route through eight units (skim, core, reinforce, go further), adapt the lesson prompt and the exercises' extra lines, and offer a warm-up kept only for the visit; save format 4 — `docs/adr/0016-place-checks.md`, `docs/proposals/w1-library-adaptive.md` |
@@ -149,6 +150,11 @@ widget offers a prompt for an AI tutor with a suggested assistant, and like the 
 visit.
 
 The room shows at whole-number scales, never below 2×; when it does not fit, the camera follows the explorer.
+
+**Room only** (the eye button, or H, the same switch as Map only) lets the room fill the screen: a plate with the room's
+name and XP, a back button and a row of point icons float over it, and a panel opens as a sheet over the room
+instead of shrinking it. On a phone on its side it is always on. The camera keeps the explorer clear of the HUD
+(ADR 0019).
 
 **Back to the map**, Esc or the doormat (or the trail out of the camp) returns to the map as you left it. Interiors are data in
 `src/content/interiors.ts`, separate from what is studied. See ADR 0014.

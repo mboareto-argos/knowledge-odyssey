@@ -775,6 +775,42 @@ canvas.pixel { image-rendering: pixelated; image-rendering: crisp-edges; display
   .interior, .interior.leaving, .interior .panel.interior-panel { animation: none; }
 }
 
+/* ── Room only (ADR 0019): the room fills the screen under a HUD, like the map-only view. Always on for a phone on its side. ── */
+.interior .room-toggle .glyph { flex: none; }
+.interior-bar .room-toggle { min-height: 36px; }
+.interior.room-only, .interior.room-only.has-panel { --sheet-w: min(420px, 46vw); --dock-room: 100vw;
+  /* One row of slots that fits the free width, whatever the number of points (--points, set by the room). */
+  --slot: clamp(30px, calc((var(--dock-room) - 32px - (var(--points, 8) - 1) * 4px) / var(--points, 8)), 44px); grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: "stage"; }
+.room-plate, .room-corner, .room-only .interior-dock { position: absolute; z-index: 2; }
+.room-plate { left: max(8px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top)); max-width: min(340px, calc(100vw - 130px)); padding: 5px 10px 6px;
+  background: var(--night); border: 2px solid var(--edge); box-shadow: 3px 3px 0 #000; }
+.room-plate h2 { font-family: var(--title); font-size: 15px; line-height: 1.2; color: var(--bone); margin: 0 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.room-plate .interior-progress { gap: 6px; font-size: 10px; }
+.room-plate .interior-progress .bar { width: 64px; height: 6px; }
+.room-corner { right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); display: flex; gap: 6px; }
+.room-corner .hud-btn { min-height: 36px; box-shadow: 3px 3px 0 #000; }
+.room-corner .leave { min-width: 40px; justify-content: center; font-size: 16px; }
+.room-only .interior-dock { left: 50%; transform: translateX(-50%); bottom: max(8px, env(safe-area-inset-bottom)); flex-wrap: nowrap; gap: 4px; padding: 4px;
+  background: var(--night); border: 2px solid var(--edge); box-shadow: 3px 3px 0 #000; }
+.room-only .interior-dock button { width: var(--slot); height: var(--slot); min-height: 0; padding: 0; justify-content: center; font-size: 18px; }
+.room-only .interior-dock .dock-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.room-only .interior-help { display: none; }
+.interior.room-only .panel.interior-panel { position: absolute; z-index: 3; box-shadow: none; }
+@media (orientation: landscape) {
+  .interior.room-only .panel.interior-panel { top: 0; right: 0; bottom: 0; left: auto; width: var(--sheet-w); max-height: none;
+    padding-top: max(12px, env(safe-area-inset-top)); padding-right: max(16px, env(safe-area-inset-right)); border-width: 0 0 0 2px; animation-name: panel-from-right; }
+  .room-only.has-panel .room-corner { right: calc(var(--sheet-w) + 8px); }
+  .interior.room-only.has-panel { --dock-room: calc(100vw - var(--sheet-w)); }
+  .room-only.has-panel .interior-dock { left: calc((100% - var(--sheet-w)) / 2); }
+}
+@media (orientation: portrait) {
+  .interior.room-only .panel.interior-panel { top: auto; left: 0; right: 0; bottom: var(--dock-h, 64px); width: auto; max-height: 52vh; max-height: 52dvh; border-width: 2px 0 0; animation-name: panel-from-bottom; }
+}
+@media (max-width: 520px) {
+  .interior-bar .room-toggle .toggle-label { display: none; }
+  .room-corner .toggle-label { display: none; }
+}
+
 /* Checks: how each concept of an activity went (ADR 0016). No XP, nothing locks. */
 .checks { margin: 0 0 12px; padding: 8px 10px; background: var(--dusk); border-left: 2px solid var(--neon); }
 .checks h4 { margin: 0 0 4px; font-size: 12px; color: var(--bone); }
