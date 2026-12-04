@@ -18,6 +18,8 @@ describe('study kits', () => {
         if (p.widget === 'labelSorter') expect(kit?.sorter, `${room.place}/${p.id}`).toBeDefined();
         if (p.widget === 'slopeScope') expect(kit?.scope, `${room.place}/${p.id}`).toBeDefined();
         if (p.widget === 'contourTable') expect(kit?.contour, `${room.place}/${p.id}`).toBeDefined();
+        if (p.widget === 'tallyBoard') expect(kit?.tally, `${room.place}/${p.id}`).toBeDefined();
+        if (p.widget === 'parcelMap') expect(kit?.parcels, `${room.place}/${p.id}`).toBeDefined();
       }
     }
     for (const id of Object.keys(STUDY_KITS)) expect(JOURNEY.nodes.some((n) => n.id === id)).toBe(true);
@@ -97,7 +99,7 @@ describe('the observatory kit and node (ADR 0017)', () => {
       const skills = new Set(kit.units!.flatMap((u) => (u.skimWith ? [u.skimWith.skill] : [])));
       expect(skills.size, id).toBe(1);
     }
-    expect(Object.entries(STUDY_KITS).filter(([, k]) => k.warmup).map(([id]) => id)).toEqual(['w1-library', 'w1-observatory']);
+    expect(Object.entries(STUDY_KITS).filter(([, k]) => k.warmup).map(([id]) => id)).toEqual(['w1-library', 'w1-observatory', 'w1-cottage']);
   });
 
   it('has the four approved resources, the third objective and the tasks that start from the camp', () => {
@@ -140,5 +142,79 @@ describe('the Observatory’s widget material (ADR 0017)', () => {
   it('draws the centred map at equal scales, so the gradient is drawn at right angles to the contour lines', () => {
     const { w, b } = kit.contour!.window;
     expect(w[1] - w[0]).toBe(b[1] - b[0]);
+  });
+});
+
+describe('the cottage kit and node (ADR 0018)', () => {
+  const cot = JOURNEY.nodes.find((n) => n.id === 'w1-cottage')!;
+  const kit = STUDY_KITS['w1-cottage']!;
+
+  it('is valid, points only at real sources, and each unit sits in a step of the place', () => {
+    expect(StudyKitSchema.safeParse(kit).success).toBe(true);
+    expect(unknownSources(JOURNEY, kit)).toEqual([]);
+    for (const u of kit.units!) expect(cot.steps.some((s) => s.activity === u.step), u.id).toBe(true);
+    expect(kit.units!.flatMap((u) => (u.skimWith ? [`${u.skimWith.skill}/${u.skimWith.level}`] : []))).toEqual(['probability/bronze', 'probability/bronze']);
+    expect(kit.warmup!.level).toBe('bronze');
+    expect(kit.warmup!.questions).toHaveLength(5);
+  });
+
+  it('keeps the side quest as it was: kind, prerequisites, activities, XP and weeks', () => {
+    expect(cot.kind).toBe('side');
+    expect(cot.weeks).toBe(1);
+    expect(cot.activities).toEqual({ required: ['guidedExercise'], mastery: ['activeReview', 'englishPractice'] });
+    expect(cot.topics[0]).toBe('Probability');
+    expect(cot.summary).not.toContain('old scholar');
+  });
+
+  it('has the four approved resources, with its own CS229 entry and the global one untouched', () => {
+    expect(cot.resources.map((r) => r.url)).toEqual(['https://mml-book.github.io/', 'https://cs229.stanford.edu/', 'https://www.3blue1brown.com/lessons/bayes-theorem', 'https://seeing-theory.brown.edu/']);
+    expect(cot.resources[1]!.title).toBe('Stanford CS229 — Probability review and lectures');
+    for (const r of cot.resources) expect(r.note, r.title).toBeTruthy();
+    for (const id of ['w1-yard', 'w1-stones', 'w1-guardian']) {
+      const cs = JOURNEY.nodes.find((n) => n.id === id)!.resources.find((r) => r.url === 'https://cs229.stanford.edu/');
+      expect(cs, id).toEqual({ title: 'Stanford CS229 — Machine Learning', url: 'https://cs229.stanford.edu/' });
+    }
+  });
+
+  it('writes the Normal only as Normal(μ = …, σ = …), with σ the standard deviation', () => {
+    const all = JSON.stringify(kit);
+    expect(all).toContain('X ~ Normal(μ = 42, σ = 0.2)');
+    expect(all).toContain('where scale is σ, not σ²');
+    expect(all).not.toMatch(/N\(42|Normal\(42/);
+  });
+
+  it('compares two models by their disagreements, and never concludes they are equal', () => {
+    const u8 = kit.units!.find((u) => u.id === 'how-sure')!.text;
+    expect(u8).toContain('A alone is right on 8, B alone on 14');
+    expect(u8).toContain('it does not show they are equal either');
+  });
+});
+
+describe('the Cottage’s widget material (ADR 0018)', () => {
+  const kit = STUDY_KITS['w1-cottage']!;
+
+  it('reads the proposal’s readings, population, sample sizes, seed and paired table', () => {
+    const t = kit.tally!;
+    expect(t.readings).toEqual([41.8, 42.1, 41.9, 42.3, 42.0, 41.7, 42.2, 42.0, 41.9, 42.1, 42.0]);
+    expect(t.misread).toBe(48);
+    expect(t.population).toEqual({ mu: 42, sigma: 0.2 });
+    expect(t.ns).toEqual([1, 4, 16, 64]);
+    expect(t.samples).toBe(200);
+    expect(t.seed).toBe(22);
+    expect(t.paired).toEqual({ both: 162, onlyA: 8, onlyB: 14, neither: 16, scale: 10 });
+    expect(t.stations.map((x) => x.id)).toEqual(['readings', 'samples', 'likelihood']);
+    expect(JSON.stringify(t)).toContain('X ~ Normal(μ = 42, σ = 0.2)');
+  });
+
+  it('starts the Parcel Map at 2%, 90% and 5% out of a thousand parcels in a 40 × 25 grid, with the defaults among the choices', () => {
+    const p = kit.parcels!;
+    expect([p.total, p.cols, p.total / p.cols]).toEqual([1000, 40, 25]);
+    expect([p.base, p.recall, p.fpr]).toEqual([0.02, 0.9, 0.05]);
+    expect(p.bases).toContain(p.base);
+    expect(p.recalls).toContain(p.recall);
+    expect(p.fprs).toContain(p.fpr);
+    expect(p.guesses).toEqual([0.1, 0.25, 0.5, 0.75, 0.9]);
+    expect(p.stations.map((x) => x.id)).toEqual(['count', 'update']);
+    expect(p.text.assumption).toContain('not independent');
   });
 });

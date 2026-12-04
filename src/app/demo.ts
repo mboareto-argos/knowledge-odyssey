@@ -75,6 +75,8 @@ export function demoJournal(j: Journey, s: DemoScenario): Journal {
     ...finish(j, 'w1-camp', true).filter((c) => c.type === 'record' && c.activity !== 'activeReview'),
     ...checks('w1-camp', { env: 'meets', framing: 'strong', loop: 'notYet', glossary: 'strong' }),
     ...checks('w1-library', { 'by-hand': 'meets', numpy: 'notYet', similarity: 'strong', transform: 'meets', 'math-reading': 'meets' }),
+    // One observatory mark, so the cottage's lesson prompt shows a reason from there (ADR 0018).
+    ...checks('w1-observatory', { 'loss-gradients': 'strong' }),
     ...finish(j, 'w1-stones', false),
     ...finish(j, 'w1-guardian', false),
     ...finish(j, 'w2-camp', false),

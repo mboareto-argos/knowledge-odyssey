@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { interiorArt } from '../art/v2/interiors';
+import { interiorArt, personFrames } from '../art/v2/interiors';
 import { CELL, canStand, pointInReach, REACH, route } from '../engine/interiorNav';
 import { InteriorSchema, POINT_KINDS, INTERIORS, interiorOf, type Interior } from './interiors';
 import { JOURNEY } from './journey';
@@ -23,10 +23,18 @@ describe('interiors', () => {
     expect(obs.npcs.map((n) => n.id)).toEqual(['astronomer']);
     expect(obs.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'explorable', 'explorable', 'lesson', 'mentor', 'practice', 'resources']);
     expect(obs.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['contourTable', 'slopeScope']);
+    const cot = interiorOf('w1-cottage')!;
+    expect(cot.name).toBe('The Cartographer’s Cottage');
+    expect([cot.width, cot.height]).toEqual([320, 208]);
+    expect(cot.points).toHaveLength(8);
+    expect(cot.npcs.map((n) => n.id)).toEqual(['cartographer']);
+    expect(cot.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'explorable', 'explorable', 'lesson', 'mentor', 'practice', 'resources']);
+    expect(cot.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['parcelMap', 'tallyBoard']);
+    expect(cot.route).toEqual(['tally-board', 'parcel-map', 'atlas', 'desk', 'ledger', 'fireside', 'pigeonholes']);
   });
 
   it('suggest a route through every point but the mentor, once each', () => {
-    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!]) {
+    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!]) {
       const others = d.points.filter((p) => p.kind !== 'mentor').map((p) => p.id);
       expect([...d.route!].sort(), d.place).toEqual(others.sort());
     }
@@ -136,5 +144,22 @@ describe('interiors', () => {
         }
       }
     }
+  });
+
+  it('the cottage moves: rain on the window, the hearth’s fire and its flicker, and the Cartographer’s four poses', () => {
+    const d = interiorOf('w1-cottage')!;
+    const art = interiorArt(d);
+    const animated = art.props.filter((q) => q.frames);
+    expect(animated).toHaveLength(2);
+    for (const q of animated) {
+      const keys = new Set(q.frames!.map((f) => f.data.join()));
+      expect(keys.size, `prop at ${q.x},${q.y}`).toBe(q.frames!.length);
+    }
+    expect(art.flicker?.length).toBeGreaterThan(0);
+    const frames = personFrames('cartographer');
+    for (const f of frames) expect([f.width, f.height]).toEqual([18, 28]);
+    // Standing, breathing, blinking and measuring with the dividers: four different pictures, standing first.
+    expect(new Set(frames.map((f) => f.data.join())).size).toBe(4);
+    expect(frames[0]!.data.join()).toBe(frames[frames.length - 1]!.data.join());
   });
 });
