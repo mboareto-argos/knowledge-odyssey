@@ -24,6 +24,9 @@ export interface InteriorProp {
   readonly y: number;
   /** The row where it stands on the floor (depth). */
   readonly baseY: number;
+  /** Animation frames (the first is `buf`), shown every `frameMs`; each is lit once. */
+  readonly frames?: readonly PixelBuffer[];
+  readonly frameMs?: number;
 }
 
 export interface InteriorArt {
@@ -31,6 +34,8 @@ export interface InteriorArt {
   readonly props: readonly InteriorProp[];
   readonly lights: readonly Light[];
   readonly grade: Grade;
+  /** Lights that flicker: a light additive glow drawn over the scene, without relighting it. */
+  readonly flicker?: readonly Light[];
 }
 
 const WARM = [255, 190, 110] as const;

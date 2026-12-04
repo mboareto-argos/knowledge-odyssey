@@ -2,6 +2,7 @@ import { ENGLISH_COACH, LESSON_MODE, TEACHING_RULES, type Assistant } from '../c
 import type { ActivityKind } from '../content/balance';
 import { LEARNER } from '../content/learner';
 import type { QuestNode } from '../content/schema';
+import type { Os, SetupPath } from '../content/studyKits';
 import type { NodeRecord } from './journal';
 
 /**
@@ -21,11 +22,14 @@ export function currentStep(node: QuestNode, record: NodeRecord | undefined): St
 
 const list = (items: readonly string[]) => items.map((t) => `- ${t}`).join('\n');
 
+/** The professor's subject: the place's first topic, “for Machine Learning” unless it already says so. */
+const subject = (topic: string) => (/machine learning/i.test(topic) ? topic : `${topic} for Machine Learning`);
+
 /** A lesson on one step of a place, for one assistant. */
 export function lessonPrompt(node: QuestNode, world: string, step: Step, assistant: Assistant): string {
   const mode = LESSON_MODE[step.activity as ActivityKind];
   return [
-    `Act as a rigorous university-level professor of ${node.topics[0]} for Machine Learning, and as an interactive tutor.`,
+    `Act as a rigorous university-level professor of ${subject(node.topics[0]!)}, and as an interactive tutor.`,
     '',
     LEARNER.profile,
     `I am studying "${node.title}" (${world}). My goal: ${node.objective}`,
@@ -66,5 +70,52 @@ export function englishPrompt(node: QuestNode, world: string): string {
     ...(step ? ['', `My written task for this place, to discuss afterwards: ${step.task}`] : []),
     '',
     'Start now with your first question.',
+  ].join('\n');
+}
+
+/** More supervised-or-unsupervised scenarios, after the Sorting Crates. */
+export function sorterPrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I am learning to tell supervised from unsupervised problems.',
+    '',
+    'Give me 10 short, realistic scenarios from software engineering and business, one at a time. Each scenario must say clearly whether the data comes with labels (the answer to predict) or not. After each one, wait for my answer: supervised or unsupervised, the inputs, the labels (if any) and the task type (regression, classification, clustering, anomaly detection, dimensionality reduction).',
+    '',
+    'Then correct me, explaining which part of the scenario decides it. Include at least one anomaly-detection case with labels and one without. Keep a score and, at the end, list the patterns I keep missing.',
+    '',
+    'Start with the first scenario.',
+  ].join('\n');
+}
+
+const SYSTEM: Record<Os, string> = { unix: 'macOS / Linux', powershell: 'Windows with PowerShell', cmd: 'Windows with CMD' };
+const PATH: Record<SetupPath, string> = {
+  fresh: 'I am setting it up from scratch.',
+  existing: 'I already have Python and want to validate my existing setup without recreating it.',
+};
+
+/** Help with the Outfitter's Table: diagnose a Python environment on one system, from scratch or an existing one. */
+export function setupHelpPrompt(os: Os, path: SetupPath, validationCell: string): string {
+  return [
+    `I am preparing a Python environment for Machine Learning study on ${SYSTEM[os]}. ${PATH[path]}`,
+    'The goal: Python 3.11+, a virtual environment, NumPy, JupyterLab and Matplotlib, installed with `python -m pip` into that environment.',
+    '',
+    'Help me diagnose step by step. Before suggesting anything, ask me for the exact command I ran and its full output. Prefer official tooling (venv, pip) and explain why each fix works.',
+    '',
+    'Done means this cell runs in JupyterLab:',
+    '```python',
+    validationCell,
+    '```',
+  ].join('\n');
+}
+
+/** A spoken quiz on the Vocabulary Line's terms. */
+export function vocabularyPrompt(terms: readonly string[]): string {
+  return [
+    ...ENGLISH_COACH,
+    '',
+    `Quiz me on these Machine Learning terms, in English: ${terms.join(', ')}.`,
+    '',
+    'For each, ask me to define it in my own words and use it in a sentence about my work. Correct the definition and my grammar, give pronunciation tips for a Brazilian Portuguese speaker when useful, then give a crisper version. Mix the order and come back to the ones I miss.',
   ].join('\n');
 }

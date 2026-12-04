@@ -6,6 +6,8 @@ import type { Interior, Point, Rect } from '../content/interiors';
  * learner taps a spot or a point. A coarse grid is enough for a room.
  */
 export const CELL = 4;
+/** How close the explorer's feet must be to a point's stand to use it. */
+export const REACH = 16;
 /** The explorer's feet, centred on its position. */
 const FOOT = { w: 8, h: 4 };
 

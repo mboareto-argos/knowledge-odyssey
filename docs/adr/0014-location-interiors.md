@@ -45,6 +45,20 @@ No pedagogical text lives in the interior. A test checks that no step task
 and no link appears in an interior. The only text written for the interior
 is the Scholar's greeting, which is dialogue.
 
+(Amended for the camp.) Two more point kinds read study material that lives
+outside the interior, in `src/content/studyKits.ts` (Zod-validated, by place):
+`kit` (a setup kit) and `explorable` (one named widget: `learningLoop` or
+`labelSorter`). An interior may also list a suggested `route` of point ids.
+What a learner does at these points — checkboxes, the loop's `w`, sorter
+answers, word-card drafts — is visit state held by the room: it survives
+switching panels, is dropped on leaving, is never saved and earns no XP.
+The Archive also lists **Where the trail leads**: the places whose
+prerequisites include this one, from the journey graph. The interior UI lives
+in `src/app/interior/`. A prop may carry animation `frames` (with `frameMs`),
+each lit once when the room opens, and the art may name `flicker` lights: a
+faint additive glow that wavers over the lit scene without relighting it (the
+camp's fire). Both stay still under `prefers-reduced-motion`.
+
 ### Other content
 
 - **Resources:** gained an optional `kind` and `note`, and the limit is now
@@ -83,8 +97,9 @@ is the Scholar's greeting, which is dialogue.
   - draws a gold ring on the point in reach or open, and a "!" over the
     mentor until greeted;
   - shows the point's name in an HTML tag, so it stays legible;
-  - the room scales by whole numbers. Below 640 px it shows at least 2× and
-    the camera follows the explorer.
+  - the room scales by whole numbers, never below 2×; when it does not fit,
+    the camera follows the explorer. (Amended for the camp, which is 384 px
+    wide: the earlier rule fell back to 1× between 640 and 767 px.)
 - **Art (`art/v2/interiors/`):**
   - the library is painted with the v2 palette and kit, and reads as a
     library rather than a classroom: two tiers of wall shelves with a gallery

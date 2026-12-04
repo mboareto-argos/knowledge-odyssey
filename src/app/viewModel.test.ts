@@ -243,8 +243,12 @@ describe('interiors in the store', () => {
     s().openWorld('w1');
     s().enterInterior('w1-library');
     expect(s().interior).toBeNull(); // still locked
-    s().enterInterior('w1-camp');
-    expect(s().interior).toBeNull(); // no interior
+    s().enterInterior('w1-observatory');
+    expect(s().interior).toBeNull(); // locked, and no interior
+    s().enterInterior('w1-camp'); // the first place is open and has one
+    expect(s()).toMatchObject({ interior: 'w1-camp', selected: 'w1-camp' });
+    expect(nodePanel(JOURNEY, s().ledger, 'w1-camp').interior).toEqual({ name: 'Trailhead Camp' });
+    s().leaveInterior();
     s().recordActivity('w1-camp', 'activeReview', EVIDENCE);
     s().enterInterior('w1-library');
     expect(s()).toMatchObject({ interior: 'w1-library', selected: 'w1-library', view: 'w1' });

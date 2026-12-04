@@ -12,12 +12,18 @@ import { z } from 'zod';
  *   practice  → the place's steps (except English), recorded as evidence
  *   archive   → evidence already recorded, and the skills taught here
  *   english   → the place's English step, plus a speaking-practice prompt
+ *   kit       → a preparation checklist for the place (its data lives in
+ *               studyKits.ts, not here)
+ *   explorable→ one interactive explanation, named by `widget`
  *
  * Coordinates are in the interior's art pixels; points stand where the
- * explorer's feet go to use them. Only the World 01 library has one so far.
+ * explorer's feet go to use them. The World 01 library and camp have one so far.
  */
-export const POINT_KINDS = ['mentor', 'resources', 'lesson', 'practice', 'archive', 'english'] as const;
+export const POINT_KINDS = ['mentor', 'resources', 'lesson', 'practice', 'archive', 'english', 'kit', 'explorable'] as const;
 export type PointKind = (typeof POINT_KINDS)[number];
+/** The interactive explanations that exist; one is added when a place needs it. */
+export const WIDGETS = ['learningLoop', 'labelSorter'] as const;
+export type Widget = (typeof WIDGETS)[number];
 
 const Pt = z.object({ x: z.number(), y: z.number() });
 const Rect = z.object({ x: z.number(), y: z.number(), w: z.number().positive(), h: z.number().positive() });
@@ -65,9 +71,13 @@ export const InteriorSchema = z
           stand: Pt,
           /** The NPC who is this point, if any. */
           npc: z.string().optional(),
+          /** For an `explorable` point: which interactive explanation it opens. */
+          widget: z.enum(WIDGETS).optional(),
         }),
       )
       .min(1),
+    /** A suggested order of visit (point ids), shown by the mentor and marked with a "!". Never enforced. */
+    route: z.array(z.string()).optional(),
   })
   .superRefine((d, ctx) => {
     const npcs = new Set(d.npcs.map((n) => n.id));
@@ -76,6 +86,13 @@ export const InteriorSchema = z
       if (ids.has(p.id)) ctx.addIssue({ code: 'custom', message: `duplicate point ${p.id}` });
       ids.add(p.id);
       if (p.npc && !npcs.has(p.npc)) ctx.addIssue({ code: 'custom', message: `point ${p.id}: unknown NPC ${p.npc}` });
+      if ((p.kind === 'explorable') !== !!p.widget) ctx.addIssue({ code: 'custom', message: `point ${p.id}: a widget belongs to explorable points, and every explorable point needs one` });
+    }
+    const seen = new Set<string>();
+    for (const id of d.route ?? []) {
+      if (!ids.has(id)) ctx.addIssue({ code: 'custom', message: `route: unknown point ${id}` });
+      if (seen.has(id)) ctx.addIssue({ code: 'custom', message: `route: ${id} twice` });
+      seen.add(id);
     }
   });
 export type Interior = z.infer<typeof InteriorSchema>;
@@ -129,6 +146,69 @@ const LIBRARY: Interior = {
   ],
 };
 
-export const INTERIORS: readonly Interior[] = [LIBRARY].map((d) => InteriorSchema.parse(d));
+/**
+ * Trailhead Camp: a clearing at dusk where the journey starts. The trail
+ * comes in at the bottom; the Trail Guide sits by the fire in the middle;
+ * preparation and practice are on the left, study and records on the right,
+ * and the signpost by the trail shows where to go next.
+ */
+const CAMP: Interior = {
+  place: 'w1-camp',
+  name: 'Trailhead Camp',
+  art: 'camp',
+  width: 384,
+  height: 224,
+  spawn: { x: 192, y: 204 },
+  exit: { x: 176, y: 212, w: 32, h: 12 },
+  solid: [
+    // The clearing's edges: sky and canopy, the tree lines, and shrubs on each side of the trail.
+    { x: 0, y: 0, w: 384, h: 40 },
+    { x: 0, y: 0, w: 16, h: 224 },
+    { x: 368, y: 0, w: 16, h: 224 },
+    { x: 0, y: 212, w: 176, h: 12 },
+    { x: 208, y: 212, w: 176, h: 12 },
+    // Where things stand on the ground.
+    { x: 22, y: 60, w: 90, h: 6 }, // vocabulary line: its posts and the cards hanging between them
+    { x: 28, y: 114, w: 60, h: 14 }, // outfitter's table
+    { x: 36, y: 172, w: 60, h: 14 }, // sorting crates
+    { x: 132, y: 72, w: 32, h: 12 }, // journey map easel
+    { x: 172, y: 100, w: 40, h: 10 }, // the guide's log
+    { x: 180, y: 118, w: 24, h: 16 }, // campfire
+    { x: 136, y: 122, w: 24, h: 8 }, // log seats, with a wide passage on each side of the fire
+    { x: 224, y: 122, w: 24, h: 8 },
+    { x: 264, y: 64, w: 80, h: 26 }, // study tent
+    { x: 300, y: 128, w: 44, h: 12 }, // study bench
+    { x: 294, y: 176, w: 24, h: 12 }, // field journal stump
+    { x: 231, y: 192, w: 8, h: 8 }, // trail signpost
+  ],
+  npcs: [
+    {
+      id: 'guide',
+      name: 'The Trail Guide',
+      look: 'guide',
+      at: { x: 192, y: 104 },
+      greeting: [
+        'Welcome to the trailhead, explorer. Every journey into Machine Learning starts with one question: what does it mean for a machine to learn?',
+        'A model is never handed the rules. It is shown data, makes a guess, measures how wrong it was, and adjusts. That loop is the whole trail, in small.',
+        'Here you will check your kit, try the loop yourself, and learn to tell problems that come with answers from problems that do not.',
+        'Nothing you open here earns experience. Only the evidence you write in the Field Journal does — that is how you will know you really learned it.',
+      ],
+    },
+  ],
+  points: [
+    { id: 'guide', kind: 'mentor', label: 'The Trail Guide', hint: 'Your guide here: this place’s steps, your progress and a suggested route.', box: { x: 182, y: 78, w: 20, h: 28 }, stand: { x: 192, y: 150 }, npc: 'guide' },
+    { id: 'outfitter', kind: 'kit', label: 'Outfitter’s Table', hint: 'Prepare or check your study environment.', box: { x: 28, y: 96, w: 60, h: 32 }, stand: { x: 58, y: 140 } },
+    { id: 'journey-map', kind: 'explorable', widget: 'learningLoop', label: 'Journey Map', hint: 'See the learning loop at work.', box: { x: 128, y: 36, w: 40, h: 48 }, stand: { x: 148, y: 96 } },
+    { id: 'crates', kind: 'explorable', widget: 'labelSorter', label: 'Sorting Crates', hint: 'Sort problems into the right crate.', box: { x: 36, y: 154, w: 60, h: 32 }, stand: { x: 66, y: 200 } },
+    { id: 'tent', kind: 'resources', label: 'Study Tent', hint: 'Study materials for this place.', box: { x: 264, y: 32, w: 80, h: 58 }, stand: { x: 304, y: 102 } },
+    { id: 'bench', kind: 'lesson', label: 'Study Bench', hint: 'Start a lesson with an AI tutor.', box: { x: 300, y: 118, w: 44, h: 22 }, stand: { x: 322, y: 152 } },
+    { id: 'journal', kind: 'practice', label: 'Field Journal', hint: 'The exercises of this place, and your evidence.', box: { x: 292, y: 166, w: 28, h: 22 }, stand: { x: 306, y: 200 } },
+    { id: 'vocabulary', kind: 'english', label: 'Vocabulary Line', hint: 'This place’s English practice.', box: { x: 22, y: 36, w: 90, h: 30 }, stand: { x: 66, y: 80 } },
+    { id: 'signpost', kind: 'archive', label: 'Trail Signpost', hint: 'What you have recorded here, and your skills.', box: { x: 222, y: 160, w: 26, h: 40 }, stand: { x: 222, y: 206 } },
+  ],
+  route: ['outfitter', 'journey-map', 'crates', 'tent', 'bench', 'journal', 'vocabulary', 'signpost'],
+};
+
+export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP].map((d) => InteriorSchema.parse(d));
 
 export const interiorOf = (place: string): Interior | undefined => INTERIORS.find((d) => d.place === place);
