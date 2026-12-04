@@ -728,3 +728,44 @@ canvas.pixel { image-rendering: pixelated; image-rendering: crisp-edges; display
 @media (prefers-reduced-motion: reduce) {
   .interior, .interior.leaving, .interior .panel.interior-panel { animation: none; }
 }
+
+/* Checks: how each concept of an activity went (ADR 0016). No XP, nothing locks. */
+.checks { margin: 0 0 12px; padding: 8px 10px; background: var(--dusk); border-left: 2px solid var(--neon); }
+.checks h4 { margin: 0 0 4px; font-size: 12px; color: var(--bone); }
+.checks ul { list-style: none; padding: 0 !important; margin: 6px 0 0; display: grid; gap: 10px; }
+.checks fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 4px; }
+.checks legend { padding: 0; margin-bottom: 4px; }
+.check-levels button { min-height: 32px; font-size: 11px; }
+.archive-checks { list-style: none; padding: 0 !important; display: grid; gap: 6px; }
+.archive-checks time { font-family: var(--mono); font-size: 10px; color: #8d88a0; margin-left: 6px; }
+.check-badge { display: inline-block; font-family: var(--mono); font-size: 10px; padding: 1px 6px; border: 2px solid var(--edge); color: var(--mist); }
+.check-badge.meets { border-color: var(--neon); color: var(--neon); }
+.check-badge.strong { border-color: var(--gold); color: var(--gold); }
+
+/* The mentor's route through a place's units (ADR 0016). Suggestions only. */
+.signs { list-style: none; padding: 0 !important; display: grid; gap: 4px; }
+.units { list-style: none; padding: 0 !important; display: grid; gap: 8px; counter-reset: unit; }
+.unit { counter-increment: unit; padding: 6px 10px; background: var(--dusk); border-left: 2px solid var(--edge); }
+.unit p { margin: 4px 0 0; }
+.unit.reinforce { border-left-color: var(--rose); }
+.unit.stretch { border-left-color: var(--gold); }
+.unit.skim { border-left-color: var(--neon); opacity: 0.85; }
+.unit-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; }
+.unit-head b::before { content: counter(unit) '. '; color: var(--mist); }
+.advice { font-family: var(--mono); font-size: 10px; padding: 1px 6px; border: 2px solid var(--edge); color: var(--mist); white-space: nowrap; }
+.advice.reinforce { border-color: var(--rose); color: var(--rose); }
+.advice.stretch { border-color: var(--gold); color: var(--gold); }
+.advice.skim { border-color: var(--neon); color: var(--neon); }
+.unit-extra { color: var(--bone); }
+
+/* Adapted steps and the mentor's warm-up (ADR 0016). */
+.step-advice { list-style: none; padding: 0 !important; margin: 0 0 10px; display: grid; gap: 6px; }
+.step-advice li { padding: 6px 10px; background: var(--dusk); border-left: 2px solid var(--edge); }
+.step-advice li p { margin: 2px 0; }
+.step-advice li.reinforce { border-left-color: var(--rose); }
+.step-advice li.stretch { border-left-color: var(--gold); }
+.setup-help { margin-top: 6px; display: grid; gap: 6px; }
+.warmup { margin: 12px 0; padding: 6px 10px; background: var(--dusk); border-left: 2px solid var(--neon); }
+.warmup summary { cursor: pointer; font-weight: bold; color: var(--bone); }
+.warmup ol { padding-left: 18px; display: grid; gap: 8px; }
+.warmup .answer { color: var(--neon); }

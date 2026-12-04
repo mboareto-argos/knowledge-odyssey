@@ -1,3 +1,4 @@
+import type { RubricLevel } from '../content/balance';
 import type { Journey } from '../content/schema';
 import { MASTERY, SKILL_LEVELS, type SkillLevel } from '../content/skills';
 import { apply, EMPTY_JOURNAL, fold, type Command, type Journal } from '../domain/journal';
@@ -55,6 +56,11 @@ function mastery(...skills: [string, SkillLevel][]): Command[] {
   );
 }
 
+/** Marks for some checks of a place. */
+function checks(node: string, marks: Record<string, RubricLevel>): Command[] {
+  return Object.entries(marks).map(([check, level]) => ({ type: 'markCheck', node, check, level }));
+}
+
 export function demoJournal(j: Journey, s: DemoScenario): Journal {
   if (s === 'fresh') return EMPTY_JOURNAL;
   const w1 = j.nodes.filter((n) => n.world === 'w1');
@@ -63,6 +69,12 @@ export function demoJournal(j: Journey, s: DemoScenario): Journal {
     // Some skill mastery, so the skill tree shows each level (demo evidence, tagged like the rest).
     // Silver in Linear Algebra earns the Vector Lens, which opens the standing stones.
     ...mastery(['linear-algebra', 'silver'], ['calculus', 'bronze'], ['probability', 'bronze'], ['machine-learning', 'bronze']),
+    // How some checks went, so places ahead have something to adapt to (ADR 0016).
+    // The camp's mastery steps too, so its loop and glossary can be marked: a weak loop and a strong glossary
+    // make the library reinforce two units and take the English reading further.
+    ...finish(j, 'w1-camp', true).filter((c) => c.type === 'record' && c.activity !== 'activeReview'),
+    ...checks('w1-camp', { env: 'meets', framing: 'strong', loop: 'notYet', glossary: 'strong' }),
+    ...checks('w1-library', { 'by-hand': 'meets', numpy: 'notYet', similarity: 'strong', transform: 'meets', 'math-reading': 'meets' }),
     ...finish(j, 'w1-stones', false),
     ...finish(j, 'w1-guardian', false),
     ...finish(j, 'w2-camp', false),

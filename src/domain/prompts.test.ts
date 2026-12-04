@@ -7,7 +7,7 @@ import { STUDY_KITS } from '../content/studyKits';
 import { currentStep, englishPrompt, lessonPrompt, setupHelpPrompt, sorterPrompt, vocabularyPrompt } from './prompts';
 
 const lib = JOURNEY.nodes.find((n) => n.id === 'w1-library')!;
-const done = (...kinds: string[]) => ({ activities: Object.fromEntries(kinds.map((k) => [k, { at: '2026-12-01T00:00:00Z', evidence: 'x', xp: 0, demo: false }])), attempts: [], xp: 0 });
+const done = (...kinds: string[]) => ({ activities: Object.fromEntries(kinds.map((k) => [k, { at: '2026-12-01T00:00:00Z', evidence: 'x', xp: 0, demo: false }])), checks: {}, attempts: [], xp: 0 });
 
 describe('lesson prompts', () => {
   it('follow the place: the next step without evidence, required first', () => {

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { STUDY_KITS } from '../../content/studyKits';
+import { warmupPassed } from './Route';
 import { newVisit, visitReducer } from './visit';
 
 describe('the visit state', () => {
@@ -22,5 +24,19 @@ describe('the visit state', () => {
     expect(a.sorter).toEqual({ answers: [], seen: 0 });
     expect(a.cards).toEqual({ at: 0, drafts: {}, revealed: {} });
     expect(a.loop.log).toEqual([]);
+  });
+
+  it('keeps the library warm-up for the visit: passed only when every question is marked right', () => {
+    const kit = STUDY_KITS['w1-library']!;
+    expect(kit.warmup!.questions).toHaveLength(5);
+    let s = newVisit();
+    expect(s.warmup).toEqual({ revealed: {}, right: {} });
+    expect(warmupPassed(kit, s.warmup)).toBe(false);
+    for (let i = 0; i < 5; i++) s = visitReducer(s, { type: 'warmup', next: (w) => ({ revealed: { ...w.revealed, [i]: true }, right: { ...w.right, [i]: i !== 3 } }) });
+    expect(warmupPassed(kit, s.warmup)).toBe(false);
+    s = visitReducer(s, { type: 'warmup', next: (w) => ({ ...w, right: { ...w.right, 3: true } }) });
+    expect(warmupPassed(kit, s.warmup)).toBe(true);
+    expect(warmupPassed(STUDY_KITS['w1-camp'], s.warmup)).toBe(false);
+    expect(newVisit().warmup).toEqual({ revealed: {}, right: {} });
   });
 });

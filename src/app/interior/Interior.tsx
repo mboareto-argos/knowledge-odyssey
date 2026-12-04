@@ -12,6 +12,7 @@ import { Kit } from './Kit';
 import { LabelSorter } from './LabelSorter';
 import { LearningLoop } from './LearningLoop';
 import { Archive, English, KIND_ICON, Lesson, Mentor, Practice, Resources } from './panels';
+import { warmupPassed } from './Route';
 import { newVisit, visitReducer, type Update, type Visit, type VisitAction } from './visit';
 
 /**
@@ -176,6 +177,7 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       loop: ((next) => dispatch({ type: 'loop', next })) as Update<'loop'>,
       sorter: ((next) => dispatch({ type: 'sorter', next })) as Update<'sorter'>,
       cards: ((next) => dispatch({ type: 'cards', next })) as Update<'cards'>,
+      warmup: ((next) => dispatch({ type: 'warmup', next })) as Update<'warmup'>,
     }),
     [dispatch],
   );
@@ -183,11 +185,11 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
   const journal = practice && { label: practice.label, go: () => onGo(practice.id) };
   switch (point.kind) {
     case 'mentor':
-      return <Mentor def={def} point={point} p={p} greeted={greeted} onGreeted={onGreeted} visited={visit.visited} onGo={onGo} />;
+      return <Mentor def={def} point={point} p={p} greeted={greeted} onGreeted={onGreeted} visited={visit.visited} onGo={onGo} warmup={visit.warmup} updateWarmup={up.warmup} />;
     case 'resources':
       return <Resources p={p} />;
     case 'lesson':
-      return <Lesson place={def.place} p={p} />;
+      return <Lesson place={def.place} p={p} warmup={warmupPassed(kit, visit.warmup)} />;
     case 'practice':
       return <Practice p={p} />;
     case 'archive':

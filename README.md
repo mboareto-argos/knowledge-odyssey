@@ -21,6 +21,7 @@ foundations, deep learning, LLMs, agents, production and research.
 | Post-MVP: Map HUD | ✅ The panel of an open place waits for the explorer to arrive; map-only view (H) hides the top bar and shows a HUD on the map with a status plate and an item hotbar (1–9) — `docs/adr/0012-map-only-view-and-hud.md` |
 | Real learning content | ✅ A 12-month AI curriculum in the 42 places, each with an objective, steps with concrete tasks, completion and mastery criteria and resources; 31 skills in 7 groups with Bronze/Silver/Gold levels; an English track; six integrator projects; five-criterion bosses; save format 3 — `docs/CONTENT_PLAN.md`, `docs/adr/0013-real-learning-content.md` |
 | Location interiors (prototype) | ✅ Walk into the World 01 library: a pixel-art room with the Scholar, Bookshelf, Study Desk (AI lesson prompts for ChatGPT, Gemini and Claude), Practice Table, Knowledge Archive and English Corner, all built from the place's data and recording evidence in the same journal — `docs/adr/0014-location-interiors.md` |
+| Adaptive library | ✅ After recording an exercise's evidence inside a place, mark how each concept went (Not yet, Meets the bar, Strong) — no XP, nothing locks; the library reads those marks, earlier evidence and skills to suggest a route through eight units (skim, core, reinforce, go further), adapt the lesson prompt and the exercises' extra lines, and offer a warm-up kept only for the visit; save format 4 — `docs/adr/0016-place-checks.md`, `docs/proposals/w1-library-adaptive.md` |
 | Trailhead Camp interior | ✅ Walk into the World 01 camp at dusk: the Trail Guide and a suggested route, a setup kit for Python, NumPy and JupyterLab (new or existing setup, macOS/Linux, PowerShell or CMD), the Learning Loop with a simplified optimiser, the Sorting Crates (supervised or unsupervised), word cards and "Where the trail leads"; practice lasts only for the visit, XP still comes only from evidence — `docs/adr/0015-camp-interior.md` |
 
 ## Commands
@@ -72,12 +73,23 @@ Some places can be entered: their panel shows **Enter …** once they are open (
 *The Great Library*, and the camp, *Trailhead Camp*, a clearing at dusk around a campfire). Inside, walk with WASD or the arrow keys, or click or tap where to go, and press E (or click an
 object) to use what is in reach. The dock at the bottom lists every object.
 
-- **The Scholar:** the place's objective, steps and progress.
+- **The Scholar:** the place's objective, steps and progress. In the library it also says what earlier places tell
+  it (your camp checks and evidence, and skills you hold), and suggests a route through eight units, from vectors as
+  data to linear models in matrix form and reading the maths in English. Each unit is marked *Suggested: skim*, *Core*, *Reinforce first* or
+  *Go further*, with the reason and a short exercise or challenge. Every unit stays open. A **warm-up** of five quick
+  questions (answers revealed, self-checked, kept only for the visit) suggests skimming the first units when all are
+  right (ADR 0016).
 - **Bookshelf:** its resources, opened in a new tab.
 - **Study Desk:** a lesson prompt for ChatGPT, Gemini or Claude, written from the place and the step you pick. Copy
-  it and open the assistant; nothing is sent by the app.
-- **Practice Table:** the exercises, recorded as evidence exactly as on the map.
-- **Knowledge Archive:** what you have recorded here, and the skills taught here.
+  it and open the assistant; nothing is sent by the app. In the library, the prompt also tells the tutor what earlier
+  places say about the step: what you have shown, where to take more care, and what to skim or take further.
+- **Practice Table:** the exercises, recorded as evidence exactly as on the map. Once an exercise has evidence,
+  **How did it go?** asks you to mark each of its checks *Not yet*, *Meets the bar* or *Strong — could teach it*,
+  each with what it means here. Marks earn no XP and lock nothing; the latest one counts, and the places ahead will
+  use them to suggest what to reinforce or skip (ADR 0016). In the library, an exercise also shows **Reinforce** or
+  **Go further** lines when earlier places call for them, for example a setup-help prompt when your camp environment
+  was "Not yet".
+- **Knowledge Archive:** what you have recorded here, how each check went, and the skills taught here.
 - **English Corner:** the English step, and a speaking-practice prompt.
 
 In **Trailhead Camp** the Trail Guide also suggests a route through the camp, and a "!" marks the next point not
