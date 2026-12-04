@@ -85,7 +85,9 @@ function rubric(explain: string, solve: string, implement: string, analyse: stri
 
 const R = {
   la3b1b: { title: '3Blue1Brown — Essence of Linear Algebra', url: 'https://www.3blue1brown.com/topics/linear-algebra', kind: 'video', note: 'A short animated series that builds the geometric intuition: vectors, linear transformations, matrix multiplication as composition, determinants.' },
-  calc3b1b: { title: '3Blue1Brown — Essence of Calculus', url: 'https://www.3blue1brown.com/topics/calculus' },
+  calc3b1b: { title: '3Blue1Brown — Essence of Calculus', url: 'https://www.3blue1brown.com/topics/calculus', kind: 'video', note: 'Chapters 1–4 build the intuition: what a derivative is, the rules seen geometrically, and the chain rule.' },
+  d2lCalculus: { title: 'Dive into Deep Learning — Calculus', url: 'https://d2l.ai/chapter_preliminaries/calculus.html', kind: 'book', note: 'Derivatives, partial derivatives, gradients and the chain rule as code uses them, with plots.' },
+  googleGd: { title: 'Google for Developers — Gradient descent', url: 'https://developers.google.com/machine-learning/crash-course/linear-regression/gradient-descent', kind: 'course', note: 'The official crash-course pages on gradient descent and on choosing the learning rate, with interactive exercises.' },
   nn3b1b: { title: '3Blue1Brown — Neural Networks', url: 'https://www.3blue1brown.com/topics/neural-networks' },
   mml: { title: 'Mathematics for Machine Learning (Deisenroth, Faisal, Ong)', url: 'https://mml-book.github.io/', kind: 'book', note: 'The free textbook for the formal side, with exercises: linear algebra, analytic geometry, calculus and probability for ML.' },
   cs229: { title: 'Stanford CS229 — Machine Learning', url: 'https://cs229.stanford.edu/' },
@@ -194,16 +196,23 @@ const PLANS: WorldPlan[] = [
         objective: 'Differentiate the losses models use and minimise them with gradient descent, choosing the learning rate on purpose.',
         weeks: 1.5,
         topics: ['Derivatives and Gradients', 'Loss Functions', 'Gradient Descent'],
-        objectives: ['Derive the gradients of mean squared error and cross-entropy', 'Implement gradient descent and explain the effect of the learning rate'],
+        objectives: ['Derive the gradients of mean squared error and cross-entropy', 'Implement gradient descent and explain the effect of the learning rate', 'Read the gradient as the direction of steepest increase, and check a gradient numerically'],
         steps: {
-          guidedExercise: ['Derive the gradients', 'Work through Essence of Calculus (chapters 1–4) and MML chapter 5 exercises on partial derivatives, the chain rule and gradients. Derive by hand the gradient of MSE for a linear model and of binary cross-entropy for a logistic model.'],
-          independentExercise: ['Descend a loss', 'Implement batch gradient descent for a two-parameter function and for MSE on a small dataset. Plot the loss per step for three learning rates (too small, good, too large) and explain each curve.'],
+          guidedExercise: ['Derive the gradients', 'Start from the camp’s loss curve: estimate its slope at w = 0.5 from two nearby points. Then work through Essence of Calculus (chapters 1–4) and MML chapter 5 exercises on partial derivatives, the chain rule and gradients. Derive by hand the gradient of MSE for a linear model — per example, as the mean over the dataset, and in matrix form, (2/n) Xᵀ(ŷ − y) — and of binary cross-entropy for a logistic model, (1/n) Σ (pᵢ − yᵢ)·xᵢ.'],
+          independentExercise: ['Descend a loss', 'Implement batch gradient descent for a two-parameter function and for MSE on a small dataset. Plot the loss per step for three learning rates (too small, good, too large) and explain each curve. Start with the camp’s six examples and compare your steps with the Learning Loop’s 11 tries, and check your gradient against a finite-difference estimate.'],
           explainWithoutNotes: ['Explain the descent', 'Explain without notes what a gradient is, why we step against it, and why the choice of loss changes what the model learns.'],
           englishPractice: ['Think aloud in English', 'Record a 2-minute unscripted explanation in English of gradient descent, as if to a colleague. Listen back and note three words or phrases you hesitated on.'],
         },
         completion: 'Both gradients are derived and your gradient descent converges with a learning rate you chose and justified.',
         mastery: 'You explain gradients and losses without notes, and the English recording is made.',
-        resources: [R.calc3b1b, R.mml],
+        resources: [R.calc3b1b, R.mml, R.d2lCalculus, R.googleGd],
+        checks: [
+          { id: 'derivatives', activity: 'guidedExercise', label: 'Derivatives and the chain rule', meets: 'You differentiate polynomials, exp, log and the sigmoid, and composite functions with the chain rule, correctly.', strong: 'You check each derivative with a quick numerical slope and can say what each chain-rule factor means.' },
+          { id: 'loss-gradients', activity: 'guidedExercise', label: 'Gradients of MSE and cross-entropy', meets: 'For MSE and for sigmoid with binary cross-entropy, you derive the gradient per example and as the dataset mean, for w and for b, and write MSE’s in matrix form, (2/n) Xᵀ(ŷ − y).', strong: 'You explain why both are (prediction − target) × input, why MSE has a 2 and cross-entropy does not, and confirm a gradient numerically.' },
+          { id: 'gradient', activity: 'explainWithoutNotes', label: 'The gradient as a direction', meets: 'You explain partial derivatives, and the gradient as the direction of steepest increase, so descent steps against it.', strong: 'You show why with the dot product (∇f·u = ‖∇f‖ cos θ) and relate the gradient to contour lines.' },
+          { id: 'descent', activity: 'independentExercise', label: 'Gradient descent and the learning rate', meets: 'Your gradient descent converges on MSE with a rate you chose, and you explain the too-small, good and too-large curves.', strong: 'You predict when a rate will diverge, use a stopping rule, and check your gradient with finite differences.' },
+          { id: 'speaking', activity: 'englishPractice', label: 'Explaining aloud in English', meets: 'Two unscripted minutes on gradient descent, with three hesitation points noted.', strong: 'You explain it fluently with the right terms, and can adapt it for a non-specialist.' },
+        ],
       },
     ],
     side: {

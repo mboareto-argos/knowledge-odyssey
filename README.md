@@ -22,6 +22,7 @@ foundations, deep learning, LLMs, agents, production and research.
 | Real learning content | ✅ A 12-month AI curriculum in the 42 places, each with an objective, steps with concrete tasks, completion and mastery criteria and resources; 31 skills in 7 groups with Bronze/Silver/Gold levels; an English track; six integrator projects; five-criterion bosses; save format 3 — `docs/CONTENT_PLAN.md`, `docs/adr/0013-real-learning-content.md` |
 | Location interiors (prototype) | ✅ Walk into the World 01 library: a pixel-art room with the Scholar, Bookshelf, Study Desk (AI lesson prompts for ChatGPT, Gemini and Claude), Practice Table, Knowledge Archive and English Corner, all built from the place's data and recording evidence in the same journal — `docs/adr/0014-location-interiors.md` |
 | Adaptive library | ✅ After recording an exercise's evidence inside a place, mark how each concept went (Not yet, Meets the bar, Strong) — no XP, nothing locks; the library reads those marks, earlier evidence and skills to suggest a route through eight units (skim, core, reinforce, go further), adapt the lesson prompt and the exercises' extra lines, and offer a warm-up kept only for the visit; save format 4 — `docs/adr/0016-place-checks.md`, `docs/proposals/w1-library-adaptive.md` |
+| Observatory interior | ✅ Walk into the World 01 observatory at night, under its copper dome and a moonbeam — the Astronomer, the Great Telescope (the slope of the camp's loss, then gradient descent at four rates), the Contour Table (two knobs, the gradient as an arrow, centred against raw kilobytes: 10 steps against 20,633), the Chart Cabinet, Observer's Desk, Derivation Slate, Speaking Horn and Logbook Shelf, with a suggested route. Five checks, nine units read from the camp's and the library's checks, and a calculus warm-up that counts as Bronze — `docs/adr/0017-observatory-interior.md`, `docs/proposals/w1-observatory-adaptive.md` |
 | Trailhead Camp interior | ✅ Walk into the World 01 camp at dusk: the Trail Guide and a suggested route, a setup kit for Python, NumPy and JupyterLab (new or existing setup, macOS/Linux, PowerShell or CMD), the Learning Loop with a simplified optimiser, the Sorting Crates (supervised or unsupervised), word cards and "Where the trail leads"; practice lasts only for the visit, XP still comes only from evidence — `docs/adr/0015-camp-interior.md` |
 
 ## Commands
@@ -70,7 +71,8 @@ production builds. Demo progress is never saved: choose **Your progress (saved)*
 ## Interiors
 
 Some places can be entered: their panel shows **Enter …** once they are open (so far the World 01 library,
-*The Great Library*, and the camp, *Trailhead Camp*, a clearing at dusk around a campfire). Inside, walk with WASD or the arrow keys, or click or tap where to go, and press E (or click an
+*The Great Library*, the camp, *Trailhead Camp*, a clearing at dusk around a campfire, and *The Observatory*, a
+stone tower at night under its copper dome). Inside, walk with WASD or the arrow keys, or click or tap where to go, and press E (or click an
 object) to use what is in reach. The dock at the bottom lists every object.
 
 - **The Scholar:** the place's objective, steps and progress. In the library it also says what earlier places tell
@@ -110,6 +112,21 @@ visited yet; nothing is locked. The camp adds:
 What you do at these points lasts only for the visit: it is dropped on leaving, never saved, and earns no XP.
 Only evidence in the Field Journal and the Vocabulary Line counts. The camp's material is in
 `src/content/studyKits.ts`. See ADR 0015.
+
+In **The Observatory** (in progress, ADR 0017) the Astronomer suggests a route as the Trail Guide does. The six
+shared points are the Chart Cabinet, the Observer's Desk, the Derivation Slate, the Speaking Horn and the Logbook
+Shelf, with the Astronomer as mentor. Its route has nine units, from the slope of a curve to gradient descent in
+NumPy, and each reads what the camp and the library said: a weak loop or NumPy reinforces, a strong dot product or
+framing goes further. Its warm-up counts as Bronze in Calculus, so it can skim the first two units but never the
+gradient of a loss, which asks for Silver. The Speaking Horn's prompt adapts as the lesson does.
+
+The **Great Telescope** shows the camp's loss curve with b fixed: pick w and a width h, and the secant settles on the
+derivative (−3,023 at w = 0.5). Then gradient descent from the same start at four rates — 15, 3 and 27 steps, and one
+that diverges — and the camp's 11 tries beside gradient descent's 3. The **Contour Table** turns both knobs: tap the
+map for the dataset gradient as an arrow across the contour lines, descend at four rates, and switch to raw
+kilobytes to see the same model turn into a narrow canyon (10 steps against 20,633, by the same stopping rule). The
+numbers come from `src/domain/descent.ts`, tested against the proposal; both widgets offer a prompt for an AI tutor,
+and like the camp's, they last only for the visit.
 
 The room shows at whole-number scales, never below 2×; when it does not fit, the camera follows the explorer.
 

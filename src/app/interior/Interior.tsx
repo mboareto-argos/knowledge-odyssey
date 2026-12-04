@@ -8,11 +8,13 @@ import { wornGear } from '../../domain/items';
 import { createInteriorView, type InteriorView } from '../../engine/interiorView';
 import { useApp } from '../store';
 import { nodePanel, type NodePanel } from '../viewModel';
+import { ContourTable } from './ContourTable';
 import { Kit } from './Kit';
 import { LabelSorter } from './LabelSorter';
 import { LearningLoop } from './LearningLoop';
 import { Archive, English, KIND_ICON, Lesson, Mentor, Practice, Resources } from './panels';
 import { warmupPassed } from './Route';
+import { SlopeScope } from './SlopeScope';
 import { newVisit, visitReducer, type Update, type Visit, type VisitAction } from './visit';
 
 /**
@@ -178,6 +180,8 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       sorter: ((next) => dispatch({ type: 'sorter', next })) as Update<'sorter'>,
       cards: ((next) => dispatch({ type: 'cards', next })) as Update<'cards'>,
       warmup: ((next) => dispatch({ type: 'warmup', next })) as Update<'warmup'>,
+      scope: ((next) => dispatch({ type: 'scope', next })) as Update<'scope'>,
+      contour: ((next) => dispatch({ type: 'contour', next })) as Update<'contour'>,
     }),
     [dispatch],
   );
@@ -195,12 +199,14 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
     case 'archive':
       return <Archive def={def} p={p} />;
     case 'english':
-      return <English place={def.place} p={p} vocabulary={kit?.vocabulary} cards={visit.cards} updateCards={up.cards} />;
+      return <English place={def.place} p={p} vocabulary={kit?.vocabulary} cards={visit.cards} updateCards={up.cards} warmup={warmupPassed(kit, visit.warmup)} />;
     case 'kit':
       return kit?.setup ? <Kit setup={kit.setup} s={visit.kit} update={up.kit} journal={journal} /> : <Missing point={point} />;
     case 'explorable':
       if (point.widget === 'learningLoop' && kit?.loop) return <LearningLoop loop={kit.loop} s={visit.loop} update={up.loop} journal={journal} />;
       if (point.widget === 'labelSorter' && kit?.sorter) return <LabelSorter sorter={kit.sorter} s={visit.sorter} update={up.sorter} journal={journal} />;
+      if (point.widget === 'slopeScope' && kit?.scope) return <SlopeScope scope={kit.scope} s={visit.scope} update={up.scope} journal={journal} />;
+      if (point.widget === 'contourTable' && kit?.contour) return <ContourTable contour={kit.contour} s={visit.contour} update={up.contour} journal={journal} />;
       return <Missing point={point} />;
   }
 }

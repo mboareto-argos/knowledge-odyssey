@@ -28,7 +28,7 @@ const mark = (node: string, check: string, level: RubricLevel): Command => ({ ty
 const node = (id: string) => J.nodes.find((n) => n.id === id)!;
 
 describe('check content', () => {
-  it('declares the camp and library checks of the proposal, each on an activity of its place', () => {
+  it('declares the camp, library and observatory checks of the proposals, each on an activity of its place', () => {
     expect(node('w1-camp').checks!.map((c) => [c.id, c.activity])).toEqual([
       ['env', 'activeReview'],
       ['framing', 'activeReview'],
@@ -42,8 +42,15 @@ describe('check content', () => {
       ['transform', 'explainWithoutNotes'],
       ['math-reading', 'englishPractice'],
     ]);
+    expect(node('w1-observatory').checks!.map((c) => [c.id, c.activity])).toEqual([
+      ['derivatives', 'guidedExercise'],
+      ['loss-gradients', 'guidedExercise'],
+      ['gradient', 'explainWithoutNotes'],
+      ['descent', 'independentExercise'],
+      ['speaking', 'englishPractice'],
+    ]);
     // Other places have none yet: they work as before.
-    expect(J.nodes.filter((n) => n.checks?.length).map((n) => n.id)).toEqual(['w1-camp', 'w1-library']);
+    expect(J.nodes.filter((n) => n.checks?.length).map((n) => n.id)).toEqual(['w1-camp', 'w1-library', 'w1-observatory']);
   });
 
   it('refuses a check on an activity the place does not have, or the same id twice', () => {
@@ -114,5 +121,33 @@ describe('checks in the journal', () => {
     const steps = route(J, fold(J, demoJournal(J, 'midJourney')), STUDY_KITS['w1-library']!);
     const by = Object.fromEntries(steps.map((s) => [s.unit.id, s.advice]));
     expect(by).toMatchObject({ 'vectors-as-data': 'skim', 'combining-vectors': 'skim', 'dot-product': 'reinforce', 'linear-models': 'reinforce', 'reading-maths': 'stretch' });
+  });
+});
+
+describe('observatory checks', () => {
+  const opened = () => {
+    const all = (id: string) => [...node(id).activities.required, ...node(id).activities.mastery].map((a) => rec(id, a));
+    return run(EMPTY_JOURNAL, ...all('w1-camp'), ...all('w1-library'));
+  };
+
+  it('are refused before the place opens, and before the evidence of their activity', () => {
+    expect(apply(J, EMPTY_JOURNAL, mark('w1-observatory', 'derivatives', 'meets'), now())).toMatchObject({ ok: false, error: expect.stringContaining('locked') });
+    const j = run(opened(), rec('w1-observatory', 'guidedExercise'));
+    for (const c of ['gradient', 'descent', 'speaking']) expect(apply(J, j, mark('w1-observatory', c, 'meets'), now()).ok, c).toBe(false);
+    for (const c of ['derivatives', 'loss-gradients']) expect(apply(J, j, mark('w1-observatory', c, 'strong'), now()).ok, c).toBe(true);
+  });
+
+  it('change no XP, level, status, skill, boss or history', () => {
+    const base = run(opened(), rec('w1-observatory', 'guidedExercise'), rec('w1-observatory', 'independentExercise'));
+    const marked = run(base, mark('w1-observatory', 'derivatives', 'strong'), mark('w1-observatory', 'loss-gradients', 'notYet'), mark('w1-observatory', 'descent', 'meets'));
+    const a = fold(J, base);
+    const b = fold(J, marked);
+    expect(b.xp).toBe(a.xp);
+    expect(b.level).toEqual(a.level);
+    expect(b.progress).toEqual(a.progress);
+    expect(nodeStates(J, b.progress)).toEqual(nodeStates(J, a.progress));
+    expect(b.skills).toEqual(a.skills);
+    expect(b.history).toEqual(a.history);
+    expect(b.records['w1-observatory']!.checks).toMatchObject({ derivatives: { level: 'strong' }, 'loss-gradients': { level: 'notYet' }, descent: { level: 'meets' } });
   });
 });

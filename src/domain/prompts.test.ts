@@ -4,7 +4,7 @@ import { ASSISTANTS } from '../content/assistants';
 import { JOURNEY } from '../content/journey';
 import { LEARNER } from '../content/learner';
 import { STUDY_KITS } from '../content/studyKits';
-import { currentStep, englishPrompt, lessonPrompt, setupHelpPrompt, sorterPrompt, vocabularyPrompt } from './prompts';
+import { currentStep, derivativesPrompt, englishPrompt, lessonPrompt, lossCurvePrompt, setupHelpPrompt, sorterPrompt, vocabularyPrompt } from './prompts';
 
 const lib = JOURNEY.nodes.find((n) => n.id === 'w1-library')!;
 const done = (...kinds: string[]) => ({ activities: Object.fromEntries(kinds.map((k) => [k, { at: '2026-12-01T00:00:00Z', evidence: 'x', xp: 0, demo: false }])), checks: {}, attempts: [], xp: 0 });
@@ -67,5 +67,44 @@ describe('lesson prompts', () => {
     const v = vocabularyPrompt(terms);
     expect(v).toContain('English speaking coach');
     expect(v).toContain(terms.join(', '));
+  });
+});
+
+describe('the English prompt with a context (ADR 0017)', () => {
+  const obs = JOURNEY.nodes.find((n) => n.id === 'w1-observatory')!;
+  const ctx = { shown: [], care: ['Technical English', 'Thinking aloud in English: Add these eleven terms to your glossary first.'], skim: [], further: [] };
+
+  it('is exactly the same without one', () => {
+    for (const n of [lib, obs]) {
+      const t = englishPrompt(n, 'W1');
+      expect(englishPrompt(n, 'W1', null)).toBe(t);
+      expect(englishPrompt(n, 'W1', undefined)).toBe(t);
+      expect(t).not.toContain('Adapt the lesson');
+      expect(t.endsWith(`${n.steps.find((s) => s.activity === 'englishPractice')!.task}\n\nStart now with your first question.`)).toBe(true);
+    }
+  });
+
+  it('adds the same sections as a lesson, before the first question, the same every time', () => {
+    const t = englishPrompt(obs, 'W1', ctx);
+    expect(t).toBe(englishPrompt(obs, 'W1', ctx));
+    expect(t).toContain('Where I need more care:\n- Technical English\n- Thinking aloud in English: Add these eleven terms');
+    expect(t).not.toContain('What I have already shown:');
+    expect(t.indexOf('Where I need more care:')).toBeGreaterThan(t.indexOf('My written task'));
+    expect(t.trimEnd().endsWith('Start now with your first question.')).toBe(true);
+  });
+});
+
+describe('the Observatory’s widget prompts (ADR 0017)', () => {
+  it('carry the learner’s profile and end on what to do first', () => {
+    for (const t of [derivativesPrompt(), lossCurvePrompt()]) expect(t).toContain(LEARNER.profile);
+    expect(derivativesPrompt()).toContain('(f(x + h) − f(x)) / h');
+    expect(derivativesPrompt().endsWith('Start with the first function.')).toBe(true);
+  });
+
+  it('name the dataset gradient’s 2/n for squared error and 1/n for cross-entropy', () => {
+    const t = lossCurvePrompt();
+    expect(t).toContain('2/n for squared error');
+    expect(t).toContain('1/n for cross-entropy');
+    expect(t.endsWith('Wait for my numbers.')).toBe(true);
   });
 });

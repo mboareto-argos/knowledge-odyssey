@@ -2,10 +2,11 @@ import type { Interior } from '../../../content/interiors';
 import type { PixelBuffer } from '../../pixel';
 import { buildCamp, guideFrames } from './camp';
 import { buildLibrary, scholarFrames, type InteriorArt } from './library';
+import { astronomerFrames, buildObservatory } from './observatory';
 
 /** Art for interiors and their people, by the keys interiors.ts uses. */
-const ROOMS: Readonly<Record<string, (d: Interior) => InteriorArt>> = { library: buildLibrary, camp: buildCamp };
-const PEOPLE: Readonly<Record<string, () => PixelBuffer[]>> = { scholar: scholarFrames, guide: guideFrames };
+const ROOMS: Readonly<Record<string, (d: Interior) => InteriorArt>> = { library: buildLibrary, camp: buildCamp, observatory: buildObservatory };
+const PEOPLE: Readonly<Record<string, () => PixelBuffer[]>> = { scholar: scholarFrames, guide: guideFrames, astronomer: astronomerFrames };
 
 export const hasInteriorArt = (key: string) => key in ROOMS;
 export const hasPersonArt = (key: string) => key in PEOPLE;

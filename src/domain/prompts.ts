@@ -72,8 +72,8 @@ export function lessonPrompt(node: QuestNode, world: string, step: Step, assista
   ].join('\n');
 }
 
-/** Speaking practice in English on what a place teaches. */
-export function englishPrompt(node: QuestNode, world: string): string {
+/** Speaking practice in English on what a place teaches, adapted to what earlier places say when a context is given. */
+export function englishPrompt(node: QuestNode, world: string, context?: LessonContext | null): string {
   const step = node.steps.find((s) => s.activity === 'englishPractice');
   return [
     ...ENGLISH_COACH,
@@ -84,6 +84,7 @@ export function englishPrompt(node: QuestNode, world: string): string {
     'Speaking challenge: ask me to explain in English, with a practical Machine Learning example from my own work, the following:',
     `"${node.objective}"`,
     ...(step ? ['', `My written task for this place, to discuss afterwards: ${step.task}`] : []),
+    ...adapted(context),
     '',
     'Start now with your first question.',
   ].join('\n');
@@ -101,6 +102,34 @@ export function sorterPrompt(): string {
     'Then correct me, explaining which part of the scenario decides it. Include at least one anomaly-detection case with labels and one without. Keep a score and, at the end, list the patterns I keep missing.',
     '',
     'Start with the first scenario.',
+  ].join('\n');
+}
+
+/** More derivatives, after the Great Telescope: each answer checked with a numerical slope. */
+export function derivativesPrompt(): string {
+  return [
+    'You are my calculus tutor for Machine Learning.',
+    LEARNER.profile,
+    '',
+    'Give me 10 functions to differentiate, one at a time, from easy to hard: polynomials, exp and log, products, the chain rule, and finally the sigmoid and a squared error.',
+    '',
+    'After each answer, do not just say right or wrong: ask me to check it with a numerical slope at one point, (f(x + h) − f(x)) / h with a small h, then correct me and explain which rule I missed. Keep a score and, at the end, list the rules I keep getting wrong.',
+    '',
+    'Start with the first function.',
+  ].join('\n');
+}
+
+/** Read my loss curve, after the Contour Table: too small, good, too large, or a bug. */
+export function lossCurvePrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    '',
+    'I am implementing gradient descent. I will paste the loss after each step for one or more learning rates.',
+    '',
+    'For each run, tell me whether the rate looks too small, good or too large, or whether the curve suggests a bug (for example a wrong sign, or a missing 2/n for squared error or 1/n for cross-entropy in the dataset gradient), and ask me one question that would confirm it before you explain. Then suggest what to try next and why.',
+    '',
+    'Wait for my numbers.',
   ].join('\n');
 }
 

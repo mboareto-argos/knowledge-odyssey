@@ -8,6 +8,7 @@ import { apply, EMPTY_JOURNAL, fold, type Command, type Journal } from './journa
 import { currentStep, lessonPrompt } from './prompts';
 import { lessonContext, route, signOf, unknownSources, WARMUP_SIGN, type Advice } from './readiness';
 import { ASSISTANTS } from '../content/assistants';
+import { demoJournal } from '../app/demo';
 
 /** The library's route from what the camp says (docs/proposals/w1-library-adaptive.md §4–§6). */
 const J = JOURNEY;
@@ -182,5 +183,122 @@ describe('lesson context', () => {
     expect(a).not.toContain('Where I need more care:');
     expect(a).toContain('keep the exercises and their criteria the same');
     expect(a.indexOf('Go further on:')).toBeLessThan(a.indexOf('Teaching requirements:'));
+  });
+});
+
+/** The observatory's route from what the camp and the library say (docs/proposals/w1-observatory-adaptive.md §4). */
+describe('the observatory route, by profile', () => {
+  const OBS = STUDY_KITS['w1-observatory']!;
+  const UNITS = ['slopes', 'rules', 'gradient', 'loss-gradients', 'cross-entropy', 'descent', 'descent-numpy', 'what-loss-decides', 'think-aloud'] as const;
+  type Row = readonly [Advice, Advice, Advice, Advice, Advice, Advice, Advice, Advice, Advice];
+  const row = (l: ReturnType<typeof ledger>, warmup = false) => route(J, l, OBS, { warmup }).map((s) => s.advice);
+  const reasons = (l: ReturnType<typeof ledger>, id: string, warmup = false) => route(J, l, OBS, { warmup }).find((s) => s.unit.id === id)!.because;
+  const C = 'core', S = 'skim', R = 'reinforce', F = 'stretch';
+  const ALL: Row = [C, C, C, C, C, C, C, C, C];
+
+  /** Every activity of the camp and the library recorded, without marks: evidence only. */
+  const evidence = (id: string) => {
+    const n = J.nodes.find((x) => x.id === id)!;
+    return [...n.activities.required, ...n.activities.mastery].map((a) => rec(a, id));
+  };
+  const BOTH = [...evidence('w1-camp'), ...evidence('w1-library')];
+  const at = (node: string, check: string, level: RubricLevel): Command => ({ type: 'markCheck', node, check, level });
+  const fresh = () => fold(J, EMPTY_JOURNAL);
+  /** A skill is assessed only once a place that teaches it is started: evidence at the camp and the library, then one step here. */
+  const calculus = (upTo: SkillLevel) => ledger(...BOTH, rec('guidedExercise', 'w1-observatory'), ...skill('calculus', upTo));
+
+  it('builds on five prerequisites and runs nine units in four movements, each in a step of the place', () => {
+    expect(OBS.prerequisites!.map((p) => p.id)).toEqual(['loop', 'ml-basics', 'dot-product', 'matrix-form', 'english']);
+    expect(OBS.units!.map((u) => u.id)).toEqual(UNITS);
+    expect(unknownSources(J, OBS)).toEqual([]);
+    const obs = J.nodes.find((n) => n.id === 'w1-observatory')!;
+    for (const u of OBS.units!) expect(obs.steps.some((s) => s.activity === u.step), u.id).toBe(true);
+    expect(OBS.warmup!.questions).toHaveLength(5);
+    expect(OBS.warmup!.level).toBeUndefined();
+  });
+
+  it('A. no signs: every unit is core', () => {
+    expect(row(fresh())).toEqual(ALL);
+  });
+
+  it('B. the mid-journey demo: reinforce where the loop and NumPy are “not yet”, go further on the dot product and framing', () => {
+    const l = fold(J, demoJournal(J, 'midJourney'));
+    // The demo holds Bronze in Calculus: the rules are skimmed for it, the slopes reinforced (a weak need wins).
+    expect(row(l)).toEqual([R, S, F, R, F, R, R, R, C]);
+    expect(reasons(l, 'rules')).toEqual(['You hold Bronze in Calculus and Optimisation.']);
+    // The warm-up adds nothing: it never reaches the Silver unit, and never overrides a weak need.
+    expect(row(l, true)).toEqual(row(l));
+  });
+
+  it('C. everything strong: skim the introduction, go further everywhere else (the rules have no needs)', () => {
+    const l = ledger(...BOTH, at('w1-camp', 'loop', 'strong'), at('w1-camp', 'framing', 'strong'), at('w1-camp', 'glossary', 'strong'), at('w1-library', 'similarity', 'strong'), at('w1-library', 'numpy', 'strong'), at('w1-library', 'math-reading', 'strong'));
+    expect(row(l)).toEqual([S, C, F, F, F, F, F, F, F]);
+  });
+
+  it('D. Bronze in Calculus (and evidence only elsewhere): skim the slopes and the rules, not the gradient of a loss', () => {
+    expect(row(calculus('bronze'))).toEqual([S, S, C, C, C, C, C, C, C]);
+  });
+
+  it('E. Silver in Calculus: skim the gradient of a loss too', () => {
+    const l = calculus('silver');
+    expect(row(l)).toEqual([S, S, C, S, C, C, C, C, C]);
+    expect(reasons(l, 'loss-gradients')).toEqual(['You hold Silver in Calculus and Optimisation.']);
+  });
+
+  it('F. only NumPy “not yet”: reinforce the gradient of a loss and descent in NumPy', () => {
+    expect(row(ledger(...BOTH, at('w1-library', 'numpy', 'notYet')))).toEqual([C, C, C, R, C, C, R, C, C]);
+  });
+
+  it('G. the maths reading “not yet” and the glossary strong: the library’s check speaks first, so reinforce thinking aloud', () => {
+    expect(row(ledger(...BOTH, at('w1-library', 'math-reading', 'notYet'), at('w1-camp', 'glossary', 'strong')))).toEqual([C, C, C, C, C, C, C, C, R]);
+  });
+
+  it('H. evidence only, at the camp and the library: every unit is core', () => {
+    expect(row(ledger(...BOTH))).toEqual(ALL);
+  });
+
+  it('I. the warm-up only: skim the two Bronze units, never the Silver one', () => {
+    const l = fresh();
+    expect(row(l, true)).toEqual([S, S, C, C, C, C, C, C, C]);
+    expect(reasons(l, 'slopes', true)).toEqual([WARMUP_SIGN]);
+    expect(reasons(l, 'loss-gradients', true)).toEqual([]);
+    // Bronze held as well changes nothing more.
+    expect(row(calculus('bronze'), true)).toEqual([S, S, C, C, C, C, C, C, C]);
+  });
+
+  it('E + warm-up: the gradient of a loss is skimmed for the skill, and says so', () => {
+    const l = calculus('silver');
+    expect(row(l, true)).toEqual([S, S, C, S, C, C, C, C, C]);
+    expect(reasons(l, 'loss-gradients', true)).toEqual(['You hold Silver in Calculus and Optimisation.']);
+  });
+
+  it('the guided lesson after the warm-up alone skims the slopes and the rules, and leaves the gradient of a loss in', () => {
+    expect(lessonContext(J, fresh(), OBS, 'guidedExercise', { warmup: true })).toEqual({
+      shown: [],
+      care: [],
+      skim: ['Slopes and rates of change', 'The derivatives you will use'],
+      further: [],
+    });
+    expect(lessonContext(J, fresh(), OBS, 'guidedExercise')).toBeNull();
+  });
+});
+
+describe('the warm-up’s level (a generic kit)', () => {
+  const unit = (id: string, level: SkillLevel) => ({ id, title: id, text: id, step: 'guidedExercise' as const, needs: [], skimWith: { skill: 'calculus', level } });
+  const kit = (level?: SkillLevel) =>
+    StudyKitSchema.parse({ units: [unit('b', 'bronze'), unit('s', 'silver')], warmup: { intro: 'i', questions: [{ q: 'q', a: 'a' }], ...(level ? { level } : {}) } });
+  const by = (k: ReturnType<typeof kit>) => route(J, fold(J, EMPTY_JOURNAL), k, { warmup: true }).map((s) => s.advice);
+
+  it('without a level counts as Bronze: it skims Bronze units, not Silver ones', () => {
+    expect(by(kit())).toEqual(['skim', 'core']);
+    expect(by(kit('bronze'))).toEqual(['skim', 'core']);
+  });
+
+  it('at Silver skims a Silver unit too', () => {
+    expect(by(kit('silver'))).toEqual(['skim', 'skim']);
+  });
+
+  it('accepts only skill levels', () => {
+    expect(StudyKitSchema.safeParse({ warmup: { intro: 'i', questions: [{ q: 'q', a: 'a' }], level: 'platinum-ish' } }).success).toBe(false);
   });
 });

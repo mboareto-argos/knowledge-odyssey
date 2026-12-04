@@ -2,7 +2,8 @@ import type { Answer, Os, SetupPath } from '../../content/studyKits';
 
 /**
  * What a learner does during one visit to an interior: points opened, kit
- * checkboxes, the loop's w and log, sorter answers and word-card drafts.
+ * checkboxes, the loop's w and log, sorter answers, word-card drafts, the
+ * warm-up and the Observatory's two widgets.
  * It lives in the room while it is open, so switching panels loses nothing,
  * and it is dropped on leaving. It is never saved and never reaches the
  * journal: XP still comes only from recorded evidence.
@@ -25,6 +26,10 @@ export interface Visit {
   readonly cards: { readonly at: number; readonly drafts: Readonly<Record<string, string>>; readonly revealed: Readonly<Record<string, boolean>> };
   /** The mentor's warm-up: answers revealed and self-checked, by question index. */
   readonly warmup: { readonly revealed: Readonly<Record<number, boolean>>; readonly right: Readonly<Record<number, boolean>> };
+  /** The Great Telescope: station, w and h for the slope, the rate picked and how many of its steps are shown (null: the kit's defaults). */
+  readonly scope: { readonly station: string; readonly w: number | null; readonly h: number | null; readonly eta: number | null; readonly shown: number };
+  /** The Contour Table: raw kilobytes or centred, the point probed for its gradient, the rate picked and the steps shown. */
+  readonly contour: { readonly raw: boolean; readonly probe: { readonly w: number; readonly b: number } | null; readonly eta: number | null; readonly shown: number };
 }
 
 type Slice = Exclude<keyof Visit, 'visited'>;
@@ -43,6 +48,8 @@ export const newVisit = (): Visit => ({
   sorter: { answers: [], seen: 0 },
   cards: { at: 0, drafts: {}, revealed: {} },
   warmup: { revealed: {}, right: {} },
+  scope: { station: 'slope', w: null, h: null, eta: null, shown: 0 },
+  contour: { raw: false, probe: null, eta: null, shown: 0 },
 });
 
 export function visitReducer(s: Visit, a: VisitAction): Visit {
