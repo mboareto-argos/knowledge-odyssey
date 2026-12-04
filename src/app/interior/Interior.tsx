@@ -14,7 +14,9 @@ import { LabelSorter } from './LabelSorter';
 import { LearningLoop } from './LearningLoop';
 import { Archive, English, KIND_ICON, Lesson, Mentor, Practice, Resources } from './panels';
 import { warmupPassed } from './Route';
+import { ParcelMap } from './ParcelMap';
 import { SlopeScope } from './SlopeScope';
+import { TallyBoard } from './TallyBoard';
 import { newVisit, visitReducer, type Update, type Visit, type VisitAction } from './visit';
 
 /**
@@ -182,6 +184,8 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       warmup: ((next) => dispatch({ type: 'warmup', next })) as Update<'warmup'>,
       scope: ((next) => dispatch({ type: 'scope', next })) as Update<'scope'>,
       contour: ((next) => dispatch({ type: 'contour', next })) as Update<'contour'>,
+      tally: ((next) => dispatch({ type: 'tally', next })) as Update<'tally'>,
+      parcels: ((next) => dispatch({ type: 'parcels', next })) as Update<'parcels'>,
     }),
     [dispatch],
   );
@@ -207,6 +211,8 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       if (point.widget === 'labelSorter' && kit?.sorter) return <LabelSorter sorter={kit.sorter} s={visit.sorter} update={up.sorter} journal={journal} />;
       if (point.widget === 'slopeScope' && kit?.scope) return <SlopeScope scope={kit.scope} s={visit.scope} update={up.scope} journal={journal} />;
       if (point.widget === 'contourTable' && kit?.contour) return <ContourTable contour={kit.contour} s={visit.contour} update={up.contour} journal={journal} />;
+      if (point.widget === 'tallyBoard' && kit?.tally) return <TallyBoard tally={kit.tally} s={visit.tally} update={up.tally} journal={journal} />;
+      if (point.widget === 'parcelMap' && kit?.parcels) return <ParcelMap parcels={kit.parcels} s={visit.parcels} update={up.parcels} journal={journal} />;
       return <Missing point={point} />;
   }
 }

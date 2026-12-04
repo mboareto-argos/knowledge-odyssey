@@ -23,6 +23,7 @@ foundations, deep learning, LLMs, agents, production and research.
 | Location interiors (prototype) | ✅ Walk into the World 01 library: a pixel-art room with the Scholar, Bookshelf, Study Desk (AI lesson prompts for ChatGPT, Gemini and Claude), Practice Table, Knowledge Archive and English Corner, all built from the place's data and recording evidence in the same journal — `docs/adr/0014-location-interiors.md` |
 | Adaptive library | ✅ After recording an exercise's evidence inside a place, mark how each concept went (Not yet, Meets the bar, Strong) — no XP, nothing locks; the library reads those marks, earlier evidence and skills to suggest a route through eight units (skim, core, reinforce, go further), adapt the lesson prompt and the exercises' extra lines, and offer a warm-up kept only for the visit; save format 4 — `docs/adr/0016-place-checks.md`, `docs/proposals/w1-library-adaptive.md` |
 | Observatory interior | ✅ Walk into the World 01 observatory at night, under its copper dome and a moonbeam — the Astronomer, the Great Telescope (the slope of the camp's loss, then gradient descent at four rates), the Contour Table (two knobs, the gradient as an arrow, centred against raw kilobytes: 10 steps against 20,633), the Chart Cabinet, Observer's Desk, Derivation Slate, Speaking Horn and Logbook Shelf, with a suggested route. Five checks, nine units read from the camp's and the library's checks, and a calculus warm-up that counts as Bronze — `docs/adr/0017-observatory-interior.md`, `docs/proposals/w1-observatory-adaptive.md` |
+| Cottage interior | ✅ Walk into the World 01 cottage on a rainy afternoon: timbers and cream plaster, rain running down the big window, a hearth in the corner, and the Cartographer with a suggested route through eight points. The Tally Board (readings and a misread, seeded samples of means against σ / √n, a paired model comparison, the Gaussian likelihood) and the Parcel Map (guess, then 18 of 67 flagged parcels are fraud; the base-rate curve; a second clue to 324 / 373). Six checks, each naming the labelled part of the evidence it reads, nine units read from earlier places, and a probability warm-up that counts as Bronze — `docs/adr/0018-cottage-interior.md`, `docs/proposals/w1-cottage-adaptive.md` |
 | Trailhead Camp interior | ✅ Walk into the World 01 camp at dusk: the Trail Guide and a suggested route, a setup kit for Python, NumPy and JupyterLab (new or existing setup, macOS/Linux, PowerShell or CMD), the Learning Loop with a simplified optimiser, the Sorting Crates (supervised or unsupervised), word cards and "Where the trail leads"; practice lasts only for the visit, XP still comes only from evidence — `docs/adr/0015-camp-interior.md` |
 
 ## Commands
@@ -72,7 +73,8 @@ production builds. Demo progress is never saved: choose **Your progress (saved)*
 
 Some places can be entered: their panel shows **Enter …** once they are open (so far the World 01 library,
 *The Great Library*, the camp, *Trailhead Camp*, a clearing at dusk around a campfire, and *The Observatory*, a
-stone tower at night under its copper dome). Inside, walk with WASD or the arrow keys, or click or tap where to go, and press E (or click an
+stone tower at night under its copper dome, and *The Cartographer's Cottage*, a timber room on a rainy
+day). Inside, walk with WASD or the arrow keys, or click or tap where to go, and press E (or click an
 object) to use what is in reach. The dock at the bottom lists every object.
 
 - **The Scholar:** the place's objective, steps and progress. In the library it also says what earlier places tell
@@ -127,6 +129,24 @@ map for the dataset gradient as an arrow across the contour lines, descend at fo
 kilobytes to see the same model turn into a narrow canyon (10 steps against 20,633, by the same stopping rule). The
 numbers come from `src/domain/descent.ts`, tested against the proposal; both widgets offer a prompt for an AI tutor,
 and like the camp's, they last only for the visit.
+
+In **The Cartographer's Cottage** (ADR 0018) the Cartographer suggests a route through the Tally Board, Parcel Map,
+Atlas Shelf, Drafting Desk, Survey Ledger, Fireside Chair and Pigeonholes. Rain runs down the window and the hearth
+flickers (both still with reduced motion); the Cartographer breathes, blinks and measures the map with a pair of
+dividers. Its nine units go from
+describing a scatter of readings to Bayes, samples, maximum likelihood and how sure a result can be. The cottage can be
+visited before or after the observatory: before it, the units that build on derivatives and loss gradients simply stay
+*Core*. Its guided exercise asks for four labelled parts, and each of its four checks names the part it reads. The
+warm-up counts as Bronze in Probability, so it can skim only the first two units.
+
+The **Tally Board** pins the Cartographer's twelve readings: switch the misread on and off and watch the mean move
+while the median stays. Draw 200 seeded samples of n readings and see their means pile up with a spread close to
+σ / √n; then the same idea for a metric, comparing two models only by the examples they disagree on. Its likelihood
+station fits μ and σ to the readings. The **Parcel Map** asks for a guess first, then reveals a thousand parcels:
+18 of the 67 flagged ones are fraud. It then shows how that answer moves with the base rate, and what a second,
+independent clue adds (324 / 373). The numbers come from `src/domain/stats.ts`, tested against the proposal; each
+widget offers a prompt for an AI tutor with a suggested assistant, and like the others they last only for the
+visit.
 
 The room shows at whole-number scales, never below 2×; when it does not fit, the camera follows the explorer.
 

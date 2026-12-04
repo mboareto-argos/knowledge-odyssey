@@ -302,3 +302,74 @@ describe('the warm-up’s level (a generic kit)', () => {
     expect(StudyKitSchema.safeParse({ warmup: { intro: 'i', questions: [{ q: 'q', a: 'a' }], level: 'platinum-ish' } }).success).toBe(false);
   });
 });
+
+/** The cottage's route, before or after the observatory (docs/proposals/w1-cottage-adaptive.md §7.1, ADR 0018). */
+describe('the cottage route, by profile', () => {
+  const COT = STUDY_KITS['w1-cottage']!;
+  const UNITS = ['describing', 'chance', 'bayes', 'random-variables', 'samples', 'likelihood', 'losses', 'how-sure', 'listen-tell'] as const;
+  const row = (l: ReturnType<typeof ledger>, warmup = false) => route(J, l, COT, { warmup }).map((s) => s.advice);
+  const reasons = (l: ReturnType<typeof ledger>, id: string) => route(J, l, COT).find((s) => s.unit.id === id)!.because;
+  const C = 'core', S = 'skim', R = 'reinforce', F = 'stretch';
+
+  const evidence = (id: string) => {
+    const n = J.nodes.find((x) => x.id === id)!;
+    return [...n.activities.required, ...n.activities.mastery].map((a) => rec(a, id));
+  };
+  const BOTH = [...evidence('w1-camp'), ...evidence('w1-library')];
+  const at = (node: string, check: string, level: RubricLevel): Command => ({ type: 'markCheck', node, check, level });
+  const demo = (...cmds: Command[]) => {
+    let j = demoJournal(J, 'midJourney');
+    for (const c of cmds) {
+      const r = apply(J, j, c, new Date((clock += 60_000)));
+      if (!r.ok) throw new Error(`${c.type}: ${r.error}`);
+      j = r.journal;
+    }
+    return fold(J, j);
+  };
+
+  it('builds on six prerequisites and runs nine units, each in a step of the place', () => {
+    expect(COT.prerequisites!.map((p) => p.id)).toEqual(['loop', 'framing', 'numpy', 'derivatives', 'loss-gradients', 'english']);
+    expect(COT.units!.map((u) => u.id)).toEqual(UNITS);
+    expect(unknownSources(J, COT)).toEqual([]);
+  });
+
+  it('A. newcomer: the library done, evidence only, the observatory not started — every unit is core', () => {
+    const l = ledger(...BOTH);
+    expect(l.records['w1-observatory']).toBeUndefined();
+    expect(row(l)).toEqual([C, C, C, C, C, C, C, C, C]);
+  });
+
+  it('B. the mid-journey demo shows all four kinds of advice', () => {
+    const l = fold(J, demoJournal(J, 'midJourney'));
+    expect(row(l)).toEqual([S, S, F, R, R, F, R, F, C]);
+    // The first source of derivatives is Bronze in Calculus, which the demo holds.
+    expect(reasons(l, 'likelihood')).toEqual(['You hold Bronze in Calculus and Optimisation.']);
+    expect(reasons(l, 'describing')).toEqual(['You hold Bronze in Probability and Statistics.']);
+  });
+
+  it('C. before the observatory, framing strong: U6 and U7 stay core with no sign from there', () => {
+    const l = ledger(...BOTH, at('w1-camp', 'framing', 'strong'));
+    expect(row(l)).toEqual([C, C, F, C, C, C, C, F, C]);
+    expect(reasons(l, 'likelihood')).toEqual([]);
+  });
+
+  it('D. a strong observatory and a strong loop: go further on U4, U6, U7 and U8; NumPy still reinforces', () => {
+    const l = demo(at('w1-camp', 'loop', 'strong'));
+    expect(row(l)).toEqual([S, S, F, F, R, F, F, F, C]);
+    expect(reasons(l, 'losses')).toEqual(['Your check “The learning loop” at The Learning Problem: Strong — could teach it.', 'Your check “Gradients of MSE and cross-entropy” at Gradients and Descent: Strong — could teach it.']);
+  });
+
+  it('E. the warm-up all right: skim only the two Bronze units', () => {
+    const l = ledger(...BOTH);
+    expect(row(l, true)).toEqual([S, S, C, C, C, C, C, C, C]);
+  });
+
+  it('the lesson prompt: unchanged without signs, and in the demo it names what the observatory showed', () => {
+    expect(lessonContext(J, ledger(...BOTH), COT, 'guidedExercise')).toBeNull();
+    const ctx = lessonContext(J, fold(J, demoJournal(J, 'midJourney')), COT, 'guidedExercise')!;
+    expect(ctx.shown).toEqual(['Framing a problem', 'Derivatives', 'Gradients of MSE and cross-entropy']);
+    expect(ctx.care.slice(0, 2)).toEqual(['The learning loop', 'NumPy and vectorised code']);
+    expect(ctx.skim).toEqual(['Describing a scatter of readings', 'Chance: events and the rules']);
+    expect(ctx.further.map((t) => t.split(':')[0])).toEqual(['A clue changes the odds', 'The most likely value', 'How sure can we be?']);
+  });
+});

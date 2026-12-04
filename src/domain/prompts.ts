@@ -133,6 +133,51 @@ export function lossCurvePrompt(): string {
   ].join('\n');
 }
 
+/** Conditional-probability drills, after the Parcel Map: estimate, then Bayes and counts. */
+export function bayesDrillPrompt(): string {
+  return [
+    'You are my probability tutor for Machine Learning.',
+    LEARNER.profile,
+    '',
+    'Give me 8 conditional-probability problems, one at a time, from easy to hard: two dice and cards first, then base-rate problems from ML (fraud flags, spam filters, a medical screening model, a rare defect on a production line), and finally one with two pieces of evidence that are independent given the true class (state each clue’s sensitivity and false-positive rate).',
+    '',
+    'For each: ask me to estimate first, in one sentence, before calculating. Then make me solve it twice — with Bayes’ rule and with counts out of 1,000 — and check that both agree. Correct me and name the trap I fell into (confusing P(A|B) with P(B|A), ignoring the base rate, assuming independence). Keep a score, and at the end tell me which trap I fall into most.',
+    '',
+    'Start with the first problem.',
+  ].join('\n');
+}
+
+/** A small likelihood experiment in NumPy, after the Tally Board's Likelihood station. */
+export function likelihoodLabPrompt(): string {
+  return [
+    'You are my pair programmer for a small statistics experiment in Python with NumPy and Matplotlib. I write the code; you review it, point out bugs, and suggest the next step. Build any plot I ask for as a small interactive visualisation if you can.',
+    LEARNER.profile,
+    '',
+    'The experiment, in four parts:',
+    '1. Draw 11 readings from X ~ Normal(mu = 42, sigma = 0.2) — standard deviation 0.2, variance 0.04; in NumPy, rng.normal(loc=42, scale=0.2), where scale is the standard deviation — with a fixed seed. Compute the mean, the median and both standard deviations (divide by n and by n − 1), and say which one is the maximum-likelihood estimate and why it is biased.',
+    '2. Plot the Gaussian log-likelihood ℓ(μ) on a grid of μ with σ fixed, find its maximum numerically, and confirm it equals the sample mean.',
+    '3. Add one outlier (48.0) and show how the peak moves; then fit the median instead and compare.',
+    '4. Fit a line to x = [10, 20, 30, 40, 50, 60], y = [36, 49, 66, 79, 96, 109] by maximising the Gaussian likelihood (or minimising its negative) with gradient descent, and check it matches least squares (w ≈ 1.483, b ≈ 20.6).',
+    '',
+    'Ask me to predict each result before I run it. Do not write the whole solution for me. Start with part 1.',
+  ].join('\n');
+}
+
+/** Judge real claims that one model beats another, after the Tally Board's Samples station. */
+export function claimsPrompt(): string {
+  return [
+    'You are my research assistant for statistical thinking in Machine Learning.',
+    LEARNER.profile,
+    '',
+    '1. Find two or three recent, real claims that one model or method beats another (a paper, a model card or an engineering blog). Give me the links and say which sources are primary.',
+    '2. For each, extract: the test set size, the metric, the reported gap, whether the spread across runs or seeds is given, whether both models were tested on the same examples (a paired comparison), and how the test data was sampled.',
+    '3. Help me judge each claim: estimate the standard error of the metric where you can; for a paired comparison, ask whether the disagreements are reported. Never conclude that two models are equal just because a gap is small or two intervals overlap. Say what would make the conclusion stronger.',
+    '4. Suggest one short reading (a chapter or an article) on uncertainty in model evaluation, at my level.',
+    '',
+    'Use a small table for step 2. Do not judge the claims for me before I try. Start with step 1.',
+  ].join('\n');
+}
+
 const SYSTEM: Record<Os, string> = { unix: 'macOS / Linux', powershell: 'Windows with PowerShell', cmd: 'Windows with CMD' };
 const PATH: Record<SetupPath, string> = {
   fresh: 'I am setting it up from scratch.',

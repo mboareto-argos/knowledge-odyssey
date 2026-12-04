@@ -54,4 +54,18 @@ describe('the visit state', () => {
     expect(newVisit().scope.shown).toBe(0);
     expect(newVisit().contour.probe).toBeNull();
   });
+
+  it('keeps the Cottage’s widgets for the visit only: they start at the kit’s defaults and change only their own slice', () => {
+    let s = newVisit();
+    expect(s.tally).toEqual({ station: 'readings', misread: true, n: null, draws: 0, mu: null, sigma: null });
+    expect(s.parcels).toEqual({ station: 'count', base: null, recall: null, fpr: null, recall2: null, fpr2: null, guess: null, revealed: false });
+    const before = s;
+    s = visitReducer(s, { type: 'tally', next: (x) => ({ ...x, station: 'samples', n: 16, draws: 3 }) });
+    s = visitReducer(s, { type: 'parcels', next: (x) => ({ ...x, guess: 0.9, revealed: true, base: 0.2 }) });
+    expect(s.tally).toMatchObject({ station: 'samples', n: 16, draws: 3 });
+    expect(s.parcels).toMatchObject({ guess: 0.9, revealed: true, base: 0.2 });
+    expect({ ...s, tally: before.tally, parcels: before.parcels }).toEqual(before);
+    expect(newVisit().tally.draws).toBe(0);
+    expect(newVisit().parcels.guess).toBeNull();
+  });
 });

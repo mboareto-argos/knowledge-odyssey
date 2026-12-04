@@ -4,7 +4,7 @@ import { ASSISTANTS } from '../content/assistants';
 import { JOURNEY } from '../content/journey';
 import { LEARNER } from '../content/learner';
 import { STUDY_KITS } from '../content/studyKits';
-import { currentStep, derivativesPrompt, englishPrompt, lessonPrompt, lossCurvePrompt, setupHelpPrompt, sorterPrompt, vocabularyPrompt } from './prompts';
+import { bayesDrillPrompt, claimsPrompt, currentStep, derivativesPrompt, likelihoodLabPrompt, englishPrompt, lessonPrompt, lossCurvePrompt, setupHelpPrompt, sorterPrompt, vocabularyPrompt } from './prompts';
 
 const lib = JOURNEY.nodes.find((n) => n.id === 'w1-library')!;
 const done = (...kinds: string[]) => ({ activities: Object.fromEntries(kinds.map((k) => [k, { at: '2026-12-01T00:00:00Z', evidence: 'x', xp: 0, demo: false }])), checks: {}, attempts: [], xp: 0 });
@@ -72,10 +72,11 @@ describe('lesson prompts', () => {
 
 describe('the English prompt with a context (ADR 0017)', () => {
   const obs = JOURNEY.nodes.find((n) => n.id === 'w1-observatory')!;
+  const cot = JOURNEY.nodes.find((n) => n.id === 'w1-cottage')!;
   const ctx = { shown: [], care: ['Technical English', 'Thinking aloud in English: Add these eleven terms to your glossary first.'], skim: [], further: [] };
 
   it('is exactly the same without one', () => {
-    for (const n of [lib, obs]) {
+    for (const n of [lib, obs, cot]) {
       const t = englishPrompt(n, 'W1');
       expect(englishPrompt(n, 'W1', null)).toBe(t);
       expect(englishPrompt(n, 'W1', undefined)).toBe(t);
@@ -106,5 +107,34 @@ describe('the Observatory’s widget prompts (ADR 0017)', () => {
     expect(t).toContain('2/n for squared error');
     expect(t).toContain('1/n for cross-entropy');
     expect(t.endsWith('Wait for my numbers.')).toBe(true);
+  });
+});
+
+describe('the Cottage’s widget prompts (ADR 0018)', () => {
+  it('carry the learner’s profile and end on what to do first', () => {
+    for (const t of [bayesDrillPrompt(), likelihoodLabPrompt(), claimsPrompt()]) expect(t).toContain(LEARNER.profile);
+    expect(bayesDrillPrompt().endsWith('Start with the first problem.')).toBe(true);
+    expect(likelihoodLabPrompt().endsWith('Start with part 1.')).toBe(true);
+    expect(claimsPrompt().endsWith('Start with step 1.')).toBe(true);
+  });
+
+  it('ask for an estimate and both methods, state the second clue’s rates and independence', () => {
+    const t = bayesDrillPrompt();
+    expect(t).toContain('with Bayes’ rule and with counts out of 1,000');
+    expect(t).toContain('independent given the true class');
+    expect(t).toContain('sensitivity and false-positive rate');
+  });
+
+  it('write the Normal with σ as the standard deviation, as NumPy’s scale', () => {
+    const t = likelihoodLabPrompt();
+    expect(t).toContain('X ~ Normal(mu = 42, sigma = 0.2)');
+    expect(t).toContain('scale is the standard deviation');
+    expect(t).toContain('w ≈ 1.483, b ≈ 20.6');
+  });
+
+  it('never conclude two models are equal, and ask for paired disagreements', () => {
+    const t = claimsPrompt();
+    expect(t).toContain('Never conclude that two models are equal');
+    expect(t).toContain('paired comparison');
   });
 });

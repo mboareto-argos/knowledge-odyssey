@@ -17,12 +17,12 @@ import { z } from 'zod';
  *   explorable→ one interactive explanation, named by `widget`
  *
  * Coordinates are in the interior's art pixels; points stand where the
- * explorer's feet go to use them. The World 01 library, camp and observatory have one so far.
+ * explorer's feet go to use them. The World 01 library, camp, observatory and cottage have one so far.
  */
 export const POINT_KINDS = ['mentor', 'resources', 'lesson', 'practice', 'archive', 'english', 'kit', 'explorable'] as const;
 export type PointKind = (typeof POINT_KINDS)[number];
 /** The interactive explanations that exist; one is added when a place needs it. */
-export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable'] as const;
+export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap'] as const;
 export type Widget = (typeof WIDGETS)[number];
 
 const Pt = z.object({ x: z.number(), y: z.number() });
@@ -269,6 +269,66 @@ const OBSERVATORY: Interior = {
   route: ['telescope', 'contour-table', 'charts', 'desk', 'slate', 'horn', 'logbook'],
 };
 
-export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY].map((d) => InteriorSchema.parse(d));
+/**
+ * The Cartographer's Cottage (World 01 side quest, Probability and
+ * Statistics): a timber-framed cottage on a rainy afternoon, grey light from
+ * the big window, a hearth in the corner. The Cartographer works at the
+ * drafting table in the middle; the Tally Board hangs on the back wall and
+ * the Parcel Map lies on a table to the right. Study is on the left (atlas
+ * shelf, drafting desk, survey ledger), English by the fire. See
+ * docs/proposals/w1-cottage-adaptive.md (§4).
+ */
+const COTTAGE: Interior = {
+  place: 'w1-cottage',
+  name: 'The Cartographer’s Cottage',
+  art: 'cottage',
+  width: 320,
+  height: 208,
+  spawn: { x: 160, y: 188 },
+  exit: { x: 146, y: 197, w: 28, h: 11 },
+  solid: [
+    // Walls: the back wall with the window, the sides, and the front wall on each side of the door.
+    { x: 0, y: 0, w: 320, h: 56 },
+    { x: 0, y: 0, w: 12, h: 208 },
+    { x: 308, y: 0, w: 12, h: 208 },
+    { x: 0, y: 196, w: 146, h: 12 },
+    { x: 174, y: 196, w: 146, h: 12 },
+    // Furniture.
+    { x: 280, y: 56, w: 28, h: 40 }, // the hearth in the corner
+    { x: 150, y: 74, w: 20, h: 8 }, // where the Cartographer stands
+    { x: 128, y: 84, w: 64, h: 20 }, // drafting table
+    { x: 12, y: 90, w: 26, h: 24 }, // atlas shelf
+    { x: 20, y: 140, w: 56, h: 16 }, // drafting desk
+    { x: 88, y: 170, w: 20, h: 14 }, // survey ledger on its lectern
+    { x: 208, y: 132, w: 48, h: 18 }, // parcel map table
+    { x: 274, y: 108, w: 28, h: 14 }, // fireside chair
+  ],
+  npcs: [
+    {
+      id: 'cartographer',
+      name: 'The Cartographer',
+      look: 'cartographer',
+      at: { x: 160, y: 80 },
+      greeting: [
+        'Come in out of the rain, explorer. Every map I have drawn is wrong — the question is by how much.',
+        'Measure a bridge twice and you get two answers. Measure it a hundred times and you get a distribution.',
+        'Look at my Tally Board and my Parcel Map first. Then we will see where your losses come from.',
+      ],
+    },
+  ],
+  points: [
+    { id: 'cartographer', kind: 'mentor', label: 'The Cartographer', hint: 'Your mentor here: the steps, your route and a warm-up.', box: { x: 151, y: 52, w: 18, h: 28 }, stand: { x: 160, y: 118 }, npc: 'cartographer' },
+    { id: 'tally-board', kind: 'explorable', widget: 'tallyBoard', label: 'Tally Board', hint: 'Readings pinned by the hundred: spread, samples and the most likely value.', box: { x: 26, y: 10, w: 56, h: 42 }, stand: { x: 54, y: 68 } },
+    { id: 'parcel-map', kind: 'explorable', widget: 'parcelMap', label: 'Parcel Map', hint: 'A thousand parcels and one clue: how evidence changes the odds.', box: { x: 204, y: 118, w: 56, h: 32 }, stand: { x: 232, y: 164 } },
+    { id: 'atlas', kind: 'resources', label: 'Atlas Shelf', hint: 'Study materials for this place.', box: { x: 12, y: 62, w: 30, h: 52 }, stand: { x: 50, y: 104 } },
+    { id: 'desk', kind: 'lesson', label: 'Drafting Desk', hint: 'Start a lesson with an AI tutor.', box: { x: 20, y: 128, w: 56, h: 28 }, stand: { x: 48, y: 170 } },
+    { id: 'ledger', kind: 'practice', label: 'Survey Ledger', hint: 'The exercises of this place, and your evidence.', box: { x: 84, y: 146, w: 28, h: 38 }, stand: { x: 122, y: 178 } },
+    { id: 'fireside', kind: 'english', label: 'Fireside Chair', hint: 'Listen to a lecture, then tell it back in English.', box: { x: 268, y: 92, w: 36, h: 30 }, stand: { x: 286, y: 136 } },
+    { id: 'pigeonholes', kind: 'archive', label: 'Pigeonholes', hint: 'What you have recorded here, and your skills.', box: { x: 226, y: 10, w: 40, h: 44 }, stand: { x: 246, y: 68 } },
+  ],
+  route: ['tally-board', 'parcel-map', 'atlas', 'desk', 'ledger', 'fireside', 'pigeonholes'],
+};
+
+export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE].map((d) => InteriorSchema.parse(d));
 
 export const interiorOf = (place: string): Interior | undefined => INTERIORS.find((d) => d.place === place);

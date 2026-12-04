@@ -164,3 +164,31 @@ rubric, at the end of each world.
   touches no rule, check or prompt.
 - Places with checks and units: the camp, the library and the observatory.
   The others adopt the pattern one at a time, as data.
+
+## Addendum (ADR 0018, cottage stage 2)
+
+- **No code changed here.** The cottage adopts checks, units, the warm-up
+  level and the adapted prompts as data only.
+- **Several checks on one activity, with one evidence.** The journal keeps
+  one evidence per activity and the `check` event carries no note, so one
+  text unlocks every check of its activity. The cottage has four checks on
+  its guided exercise. It tells them apart in its content, without a schema,
+  journal or save change: the step's task asks for four labelled parts,
+  *(1) Describe* to *(4) Likelihood*, and each check's *meets* line names the
+  part it reads (*Part 1 of your evidence: …*). A test keeps the parts and
+  the checks aligned. A note per check in the `check` event stays a possible
+  evolution, for when more places need it.
+- **A place reachable in either order.** The cottage opens after the library
+  alone, so it can come before or after the observatory. No rule handles
+  the order: the observatory's sources simply give no sign before it, and
+  those units stay *core*.
+- Places with checks and units: the camp, the library, the observatory and
+  the cottage.
+
+## Addendum (ADR 0018, cottage stage 4)
+
+- The cottage's closing changed nothing here. Its checks, labelled parts,
+  kit and warm-up level work as described in the stage 2 addendum. The final
+  art touches no rule, check or prompt.
+- Places with checks and units: the camp, the library, the observatory and
+  the cottage. The others adopt the pattern one at a time, as data.

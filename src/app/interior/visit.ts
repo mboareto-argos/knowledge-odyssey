@@ -3,7 +3,7 @@ import type { Answer, Os, SetupPath } from '../../content/studyKits';
 /**
  * What a learner does during one visit to an interior: points opened, kit
  * checkboxes, the loop's w and log, sorter answers, word-card drafts, the
- * warm-up and the Observatory's two widgets.
+ * warm-up, the Observatory's two widgets and the Cottage's two.
  * It lives in the room while it is open, so switching panels loses nothing,
  * and it is dropped on leaving. It is never saved and never reaches the
  * journal: XP still comes only from recorded evidence.
@@ -30,6 +30,19 @@ export interface Visit {
   readonly scope: { readonly station: string; readonly w: number | null; readonly h: number | null; readonly eta: number | null; readonly shown: number };
   /** The Contour Table: raw kilobytes or centred, the point probed for its gradient, the rate picked and the steps shown. */
   readonly contour: { readonly raw: boolean; readonly probe: { readonly w: number; readonly b: number } | null; readonly eta: number | null; readonly shown: number };
+  /** The Tally Board: station, the misread on or off, n and how many Draws so far, and the likelihood's μ and σ (null: the kit's defaults). */
+  readonly tally: { readonly station: string; readonly misread: boolean; readonly n: number | null; readonly draws: number; readonly mu: number | null; readonly sigma: number | null };
+  /** The Parcel Map: station, the first clue's rates, the second clue's, the guess made before the reveal, and whether it is revealed (null: the kit's defaults). */
+  readonly parcels: {
+    readonly station: string;
+    readonly base: number | null;
+    readonly recall: number | null;
+    readonly fpr: number | null;
+    readonly recall2: number | null;
+    readonly fpr2: number | null;
+    readonly guess: number | null;
+    readonly revealed: boolean;
+  };
 }
 
 type Slice = Exclude<keyof Visit, 'visited'>;
@@ -50,6 +63,8 @@ export const newVisit = (): Visit => ({
   warmup: { revealed: {}, right: {} },
   scope: { station: 'slope', w: null, h: null, eta: null, shown: 0 },
   contour: { raw: false, probe: null, eta: null, shown: 0 },
+  tally: { station: 'readings', misread: true, n: null, draws: 0, mu: null, sigma: null },
+  parcels: { station: 'count', base: null, recall: null, fpr: null, recall2: null, fpr2: null, guess: null, revealed: false },
 });
 
 export function visitReducer(s: Visit, a: VisitAction): Visit {
