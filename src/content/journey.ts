@@ -49,7 +49,10 @@ interface Stop {
   completion: string;
   mastery: string;
   resources: Resource[];
+  checks?: Check[];
 }
+
+type Check = NonNullable<QuestNode['checks']>[number];
 
 interface WorldPlan {
   id: string;
@@ -151,6 +154,12 @@ const PLANS: WorldPlan[] = [
       completion: 'The environment works and the five problems are framed with inputs, targets and a success measure.',
       mastery: 'You can explain the learning loop without notes and the glossary is started in English.',
       resources: [R.googleIntroMl, R.d2lIntro, R.pdshWhatIsMl],
+      checks: [
+        { id: 'env', activity: 'activeReview', label: 'Notebook environment', meets: 'The validation cell runs in your environment.', strong: 'You can recreate the environment from scratch and explain each step.' },
+        { id: 'framing', activity: 'activeReview', label: 'Problem framing', meets: 'The five problems have inputs, a target (or none) and a success measure.', strong: 'You can say why each one is supervised or unsupervised, and what would change it.' },
+        { id: 'loop', activity: 'explainWithoutNotes', label: 'The learning loop', meets: 'You explain data → model → loss → optimiser without notes.', strong: 'You explain why a loss is needed and what the optimiser changes, with an example.' },
+        { id: 'glossary', activity: 'englishPractice', label: 'English glossary', meets: 'Twenty terms with your own definitions and example sentences.', strong: 'You use the terms naturally when you write or speak about ML.' },
+      ],
     },
     main: [
       {
@@ -160,16 +169,23 @@ const PLANS: WorldPlan[] = [
         objective: 'Compute and interpret vector and matrix operations, and see a matrix as a transformation of space.',
         weeks: 1.5,
         topics: ['Linear Algebra', 'Vectors and Matrices', 'Matrix Operations'],
-        objectives: ['Compute dot products, matrix products, transposes and inverses by hand', 'Interpret a matrix as a linear transformation and the determinant as a change of area'],
+        objectives: ['Compute dot products, matrix products, transposes and inverses by hand', 'Interpret a matrix as a linear transformation and the determinant as a change of area', "Write a linear model's predictions and its MSE in matrix form, and check them in NumPy"],
         steps: {
-          guidedExercise: ['Work through the operations', 'Watch Essence of Linear Algebra chapters 1–9 and solve the matching exercises in MML chapter 2: dot products, matrix–vector and matrix–matrix products, transpose, inverse and determinant of 2×2 and 3×3 matrices, by hand. Hand in the solved set.'],
-          independentExercise: ['Build it yourself', 'Without NumPy, implement vector add, dot product, matrix multiply and transpose in plain Python; check them against NumPy on random inputs. Then show, with a plotted 2D grid, what three matrices of your choice do to space (rotation, shear, projection).'],
+          guidedExercise: ['Work through the operations', 'Start with vectors as feature vectors: add, scale, norm and distance. Then watch Essence of Linear Algebra chapters 1–9 and solve the matching exercises in MML chapter 2: dot products, matrix–vector and matrix–matrix products, transpose, inverse and determinant of 2×2 and 3×3 matrices, by hand. Hand in the solved set.'],
+          independentExercise: ['Build it yourself', 'Without NumPy, implement vector add, dot product, matrix multiply and transpose in plain Python; check them against NumPy on random inputs. Then show, with a plotted 2D grid, what three matrices of your choice do to space (rotation, shear, projection). Finally, put the Learning Loop’s six examples in a matrix and compute every prediction and the MSE with one NumPy expression; check that it matches the loop.'],
           explainWithoutNotes: ['Explain a matrix', 'Explain without notes why matrix multiplication is the composition of two transformations, and why the dot product measures how much two vectors point the same way.'],
           englishPractice: ['Read and summarise', 'Read MML section 2.7 (linear mappings) in English and write a 150-word summary in English using the new terms in your glossary.'],
         },
         completion: 'The exercise set and your own implementations are done and checked against NumPy.',
         mastery: 'You explain matrices as transformations without notes, and the English summary is written.',
         resources: [R.la3b1b, R.mml, R.d2lLinalg, R.numpy],
+        checks: [
+          { id: 'by-hand', activity: 'guidedExercise', label: 'Operations by hand', meets: 'You compute products, transposes, inverses and determinants by hand, correctly.', strong: 'You work fast and catch your own mistakes by checking shapes and geometry.' },
+          { id: 'numpy', activity: 'independentExercise', label: 'Vectorised NumPy', meets: 'Your plain-Python functions match NumPy on random inputs.', strong: 'You write the matrix form directly, and know when a loop is slower and why.' },
+          { id: 'similarity', activity: 'explainWithoutNotes', label: 'Dot product and distance', meets: 'You explain the dot product as alignment and distance as a norm.', strong: 'You connect them to projection, and to choosing a distance for a problem.' },
+          { id: 'transform', activity: 'explainWithoutNotes', label: 'Matrix as transformation', meets: 'You explain a matrix by where it sends the basis, and products as composition.', strong: 'You predict what a matrix does to the grid before plotting it.' },
+          { id: 'math-reading', activity: 'englishPractice', label: 'Reading maths in English', meets: 'Your 150-word summary of MML section 2.7 is accurate.', strong: 'You can explain the section’s notation to someone else, in English.' },
+        ],
       },
       {
         place: 'w1-observatory',
@@ -968,6 +984,7 @@ function nodesOf(p: WorldPlan, previousBoss: string | undefined): QuestNode[] {
       completion: s.completion,
       mastery: s.mastery,
       resources: s.resources,
+      ...(s.checks ? { checks: s.checks } : {}),
       ...(kind === 'boss' ? { rubric: p.rubric } : {}),
     };
   };

@@ -1,0 +1,142 @@
+# ADR 0016 — Place checks: how each concept went
+
+Status: accepted · 2026-12-03 (the adaptive library, stages 1–4)
+
+## Context
+
+The adaptive library proposal (`docs/proposals/w1-library-adaptive.md`) asks
+places to adapt to how earlier places went. The journal could not say that.
+Activity evidence is free text; the only automatic check is its length
+(`EVIDENCE_MIN_CHARS`). A camp `activeReview` mixes the environment, the
+learning loop and five framed problems in one record. Visit state (sorter,
+loop, kit, word cards) is dropped on leaving (ADR 0014, ADR 0015). Skill
+mastery is too coarse and comes too late: Machine Learning builds on Linear
+Algebra, Calculus and Probability, so it cannot be assessed right after the
+camp (ADR 0007). The only structured judgement of quality was the boss
+rubric, at the end of each world.
+
+## Decision
+
+- **Checks in content.** A node may declare `checks`. A check is a
+  per-concept criterion tied to one of the node's activities, with what
+  *Meets the bar* and *Strong — could teach it* mean for it. The schema
+  refuses a check on an activity the place does not have (or on
+  `bossPassed`), and an id used twice. `w1-camp` has four (`env`,
+  `framing`, `loop`, `glossary`). `w1-library` has five (`by-hand`, `numpy`,
+  `similarity`, `transform`, `math-reading`). Other places have none and
+  work as before.
+- **A `check` journal event** `{ node, check, level, at, demo? }`. Levels use
+  the existing rubric scale (`notYet / meets / strong`). The `markCheck`
+  command marks a check, and is refused when:
+  - the place is unknown or locked;
+  - the check is unknown;
+  - the level is unknown;
+  - the check's activity has no evidence yet.
+  The latest mark counts. Earlier ones stay in the journal.
+- **No effect on progress.** A check earns no XP and adds no history line. It
+  changes no node status, unlock, skill, item or boss, and produces an empty
+  outcome (no feedback toast). It only records how it went, for later places
+  to read.
+- **Self-assessment with concrete descriptors**, like the boss rubric. The
+  game does not judge evidence text.
+- **UI.** Once an activity's evidence is recorded, the interior's Practice
+  Table (and the English step) shows *How did it go?* under the activity's
+  "Done when" line, with one row of three buttons per check. The Knowledge
+  Archive / Trail Signpost lists the marks (*How it went · n/m*).
+- **Save format 4.** The new event type joins the save schema. 3 → 4 is an
+  identity migration, as 1 → 2 was. The bump makes an older app refuse a newer
+  save instead of calling it damaged.
+- **Demo.** The mid-journey demo marks two camp checks and all five library
+  checks, so the adaptation stages can be seen without touching real
+  progress.
+
+## Consequences
+
+- Later places can tell "completed with a gap in X" from "completed well".
+  Stage 2 reads this to suggest a route through the library: reinforce,
+  standard, go further or skim. No signal means the standard route.
+- Old records have no marks and stay valid. A learner can mark checks for
+  places already done.
+- Adding checks to another place is data only. The pattern extends to the
+  rest of the journey one place at a time.
+- Marks are honest only if the learner is honest. As with the boss, the
+  descriptors are concrete to make that easier, and nothing is gained by
+  inflating them: no XP or unlock depends on them.
+
+## Stage 2: units and the suggested route
+
+- **Prerequisites and units in study kits.** A kit may declare:
+  - `prerequisites`: what the place builds on, each with `sources` in
+    priority order (a skill at a level, a check, or evidence at a place);
+  - `units`: content to study within one of the place's steps (`step`),
+    never a new activity, with `needs` (prerequisite ids), an optional
+    `intro` flag, an optional `skimWith` skill level, and optional
+    `reinforce` and `stretch` texts.
+  The kit schema refuses unknown `needs`. `unknownSources` (tested) finds
+  sources that point at nothing in the journey.
+- **`domain/readiness.ts`, one table.**
+  - A prerequisite's sign is its first source that says something. A skill
+    held at the level reads as strong; a check reads as its mark; evidence
+    alone reads as meets. Nothing found means no sign.
+  - Per unit: any weak need (*Not yet*) → **reinforce**. Otherwise, the
+    `skimWith` skill held → **skim**. Otherwise, every need strong →
+    **go further**, or **skim** for an introduction. Otherwise → **core**.
+  - No weights, no sums. No sign gives core, never a skip.
+- **The library kit:**
+  - four prerequisites: `ml-basics`, `loop`, `python`, `english`;
+  - seven units, from *Vectors as data* to *Linear models in matrix form*,
+    bridged to the camp's Learning Loop data.
+- **The Scholar** shows *What earlier places tell me* (one line per
+  prerequisite, with its reason) and *Your route through this place*: each
+  unit with its advice, the reinforcement or challenge text, the reason and
+  the step it is studied in. Every unit stays open. Steps, criteria, XP and
+  the interior are unchanged.
+- **The library node** gains an objective on linear models in matrix form.
+  Its guided exercise now starts from vectors as feature vectors. Its
+  independent exercise ends with the Learning Loop's six examples in matrix
+  form, checked in NumPy. Completion, mastery and resources are unchanged.
+
+## Stage 3: the lesson prompt, the steps and the warm-up
+
+- **Lesson context.** `lessonContext(journey, ledger, kit, step)` looks only
+  at the units studied in that step, and collects:
+  - the prerequisites they rest on that are strong (*shown*) or weak
+    (*care*);
+  - the units to reinforce (with the reinforcement text), to skim, and to
+    take further (with the challenge text).
+  When nothing applies, it is null. `lessonPrompt(..., context)` adds those
+  sections, in a fixed order and before the teaching requirements, with one
+  line asking the tutor to adapt and keep the exercises and criteria. Without
+  a context the prompt is byte-for-byte the one before (tested). The Study
+  Desk says when a prompt is adapted.
+- **Step advice.** The Practice Table and the English step show the
+  *Reinforce* and *Go further* lines of that step's units, with the reasons,
+  between "Done when" and the checks. Criteria are unchanged.
+  - A unit may name a place in `setupHelp`. When it is reinforced, it offers
+    that place's `setupHelpPrompt`, for an existing setup, with the system
+    and assistant to choose. The library's *Matrices as tables* reuses the
+    camp's validation cell this way, instead of copying it.
+- **An eighth library unit**, *Reading the maths in English*, on the English
+  step, rests on the `english` prerequisite. A weak glossary reinforces it
+  with ten terms first. Silver in Technical Reading takes it further: an
+  80-word explanation for a non-specialist.
+- **Warm-up.** A kit may hold `warmup` questions. The mentor offers them in a
+  closed section: answer on paper, reveal each answer, and mark *I got it* or
+  *I missed it*. With every answer right, the units with `skimWith` are
+  suggested to skim, with the reason *Your warm-up today: all right*. The
+  prompt follows the same suggestion. The answers live in the visit state
+  (`warmup`), like the camp's sorter and loop: they are dropped on leaving,
+  never saved, and never reach the journal. A weak need still wins: it is
+  reinforced, never skimmed.
+
+## Stage 4: closing
+
+- Reviewed stages 1–3. One fix: list keys that could repeat. The rest of the
+  review found nothing to change.
+- The mid-journey demo now also records the camp's mastery steps and marks
+  its loop *Not yet* and its glossary *Strong*. The library then shows every
+  kind of advice (skim, reinforce, go further), and a test keeps it so.
+- Known limits:
+  - the English speaking-practice prompt gets no context;
+  - only the camp and the library have checks and units. Other places adopt
+    the pattern one at a time, as data.

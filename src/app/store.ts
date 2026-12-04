@@ -106,6 +106,8 @@ interface AppState {
   equip(slot: GearSlot, item: string | null): void;
   startMission(node: string): string | null;
   recordActivity(node: string, activity: ActivityKind, evidence: string): string | null;
+  /** Mark how a check of a place went (no XP; see ADR 0016). */
+  markCheck(node: string, check: string, level: RubricLevel): string | null;
   /** Record a level of skill mastery with evidence per criterion. */
   assessSkill(skill: string, level: SkillLevel, evidence: Record<string, string>): string | null;
   fightBoss(node: string, scores: Record<string, RubricLevel>, notes: Record<string, string>): { error: string } | { outcome: Outcome };
@@ -222,6 +224,10 @@ export const useApp = create<AppState>((set, get) => {
     },
     recordActivity: (node, activity, evidence) => {
       const r = exec({ type: 'record', node, activity, evidence });
+      return r.ok ? null : r.error;
+    },
+    markCheck: (node, check, level) => {
+      const r = exec({ type: 'markCheck', node, check, level });
       return r.ok ? null : r.error;
     },
     assessSkill: (skill, level, evidence) => {

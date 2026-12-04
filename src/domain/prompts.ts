@@ -4,6 +4,7 @@ import { LEARNER } from '../content/learner';
 import type { QuestNode } from '../content/schema';
 import type { Os, SetupPath } from '../content/studyKits';
 import type { NodeRecord } from './journal';
+import type { LessonContext } from './readiness';
 
 /**
  * Prompts for external AI tutors, built from a place's own data: its title,
@@ -25,8 +26,22 @@ const list = (items: readonly string[]) => items.map((t) => `- ${t}`).join('\n')
 /** The professor's subject: the place's first topic, “for Machine Learning” unless it already says so. */
 const subject = (topic: string) => (/machine learning/i.test(topic) ? topic : `${topic} for Machine Learning`);
 
-/** A lesson on one step of a place, for one assistant. */
-export function lessonPrompt(node: QuestNode, world: string, step: Step, assistant: Assistant): string {
+/** The lines a lesson gains from what earlier places say (none without a context). */
+function adapted(c: LessonContext | null | undefined): string[] {
+  if (!c) return [];
+  const part = (title: string, items: readonly string[]) => (items.length ? ['', title, list(items)] : []);
+  return [
+    ...part('What I have already shown:', c.shown),
+    ...part('Where I need more care:', c.care),
+    ...part('Skip quickly over what I already know:', c.skim),
+    ...part('Go further on:', c.further),
+    '',
+    'Adapt the lesson to this: do not re-teach what I have shown, spend more time where I need care, and keep the exercises and their criteria the same.',
+  ];
+}
+
+/** A lesson on one step of a place, for one assistant, adapted to what earlier places say when a context is given. */
+export function lessonPrompt(node: QuestNode, world: string, step: Step, assistant: Assistant, context?: LessonContext | null): string {
   const mode = LESSON_MODE[step.activity as ActivityKind];
   return [
     `Act as a rigorous university-level professor of ${subject(node.topics[0]!)}, and as an interactive tutor.`,
@@ -43,6 +58,7 @@ export function lessonPrompt(node: QuestNode, world: string, step: Step, assista
     `Today's lesson: ${step.title}.`,
     `What I have to do: ${step.task}`,
     ...(mode ? [mode] : []),
+    ...adapted(context),
     '',
     'Teaching requirements:',
     TEACHING_RULES.map((r, i) => `${i + 1}. ${r}`).join('\n'),

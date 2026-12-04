@@ -23,6 +23,8 @@ export interface Visit {
   /** Answers given, in card order, and how many cards have been read past their feedback. */
   readonly sorter: { readonly answers: readonly Answer[]; readonly seen: number };
   readonly cards: { readonly at: number; readonly drafts: Readonly<Record<string, string>>; readonly revealed: Readonly<Record<string, boolean>> };
+  /** The mentor's warm-up: answers revealed and self-checked, by question index. */
+  readonly warmup: { readonly revealed: Readonly<Record<number, boolean>>; readonly right: Readonly<Record<number, boolean>> };
 }
 
 type Slice = Exclude<keyof Visit, 'visited'>;
@@ -40,6 +42,7 @@ export const newVisit = (): Visit => ({
   loop: { w: null, station: 'data', log: [] },
   sorter: { answers: [], seen: 0 },
   cards: { at: 0, drafts: {}, revealed: {} },
+  warmup: { revealed: {}, right: {} },
 });
 
 export function visitReducer(s: Visit, a: VisitAction): Visit {

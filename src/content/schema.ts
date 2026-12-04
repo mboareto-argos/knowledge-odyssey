@@ -60,6 +60,26 @@ export const NodeSchema = z.object({
   mastery: z.string().min(1),
   /** A few high-quality references (at most three). */
   resources: z.array(ResourceSchema).max(4),
+  /**
+   * Checks: per-concept criteria of this place, each tied to one of its
+   * activities. After recording that activity's evidence, the learner marks
+   * each check notYet / meets / strong (the rubric scale). A check earns no
+   * XP and never locks anything; it only tells later places how it went.
+   * See ADR 0016.
+   */
+  checks: z
+    .array(
+      z.object({
+        id: z.string().regex(/^[a-z][a-z0-9-]*$/),
+        activity,
+        label: z.string().min(1),
+        /** What “Meets the bar” means for this check. */
+        meets: z.string().min(1),
+        /** What “Strong — could teach it” means for this check. */
+        strong: z.string().min(1),
+      }),
+    )
+    .optional(),
   /** Boss only: what the assessment checks. */
   rubric: z.array(z.object({ id: z.string(), label: z.string(), description: z.string() })).optional(),
   /** What counts as done. */
@@ -150,6 +170,12 @@ export const JourneySchema = z
       const stepActs = n.steps.map((s) => s.activity);
       if (new Set(stepActs).size !== stepActs.length || stepActs.length !== acts.length || !acts.every((a) => stepActs.includes(a)))
         ctx.addIssue({ code: 'custom', message: `${n.id}: needs exactly one step per activity` });
+      const checkIds = new Set<string>();
+      for (const c of n.checks ?? []) {
+        if (checkIds.has(c.id)) ctx.addIssue({ code: 'custom', message: `${n.id}: check ${c.id} twice` });
+        checkIds.add(c.id);
+        if (!acts.includes(c.activity) || c.activity === 'bossPassed') ctx.addIssue({ code: 'custom', message: `${n.id}: check ${c.id} belongs to an activity this place does not have` });
+      }
     }
     for (const w of j.worlds) {
       const mine = j.nodes.filter((n) => n.world === w.id);

@@ -14,7 +14,7 @@ import type { Journal, JournalEvent } from '../domain/journal';
  * app would refuse. The same format is used for local saves and JSON exports.
  */
 export const APP_ID = 'knowledge-odyssey';
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export const KEYS = {
   save: `${APP_ID}:save`,
@@ -39,6 +39,7 @@ const EventSchema = z.discriminatedUnion('type', [
     at: iso,
     demo,
   }),
+  z.object({ type: z.literal('check'), node: z.string(), check: z.string(), level: z.enum(RUBRIC_LEVELS), at: iso, demo }),
   z.object({
     type: z.literal('skillAssessment'),
     skill: z.string(),
@@ -83,6 +84,9 @@ export type Migration = (old: Record<string, unknown>) => Record<string, unknown
  *   boss defeated before stays defeated, and nothing is claimed that the
  *   learner did not already show. Node, activity, skill and item ids did not
  *   change, so everything else carries over unchanged.
+ * - 3 → 4: per-place check events (`check`, ADR 0016) were added. A version-3
+ *   journal has none, so it carries over unchanged; as in 1 → 2, the bump
+ *   makes an older app refuse a newer save instead of calling it damaged.
  */
 export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   1: (v1) => v1,
@@ -100,6 +104,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     });
     return { ...v2, journal: { ...journal, events } };
   },
+  3: (v3) => v3,
 };
 
 export function serialize(data: SaveData, now: Date): string {

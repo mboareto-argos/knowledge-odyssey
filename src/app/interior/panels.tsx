@@ -4,13 +4,16 @@ import type { AssistantId } from '../../content/assistants';
 import type { Interior as InteriorDef, InteriorPoint } from '../../content/interiors';
 import { JOURNEY } from '../../content/journey';
 import { MASTERY } from '../../content/skills';
-import type { StudyKit } from '../../content/studyKits';
+import { studyKit, type StudyKit } from '../../content/studyKits';
 import { nodeById } from '../../domain/progress';
+import { lessonContext } from '../../domain/readiness';
 import { currentStep, englishPrompt, lessonPrompt, vocabularyPrompt } from '../../domain/prompts';
 import { Activity } from '../Panel';
 import { Medal } from '../SkillTree';
 import { useApp } from '../store';
 import { formatDay, nodePanel, placeSkills, type NodePanel } from '../viewModel';
+import { Checks, MarkedChecks } from './Checks';
+import { LearningRoute, StepAdvice, Warmup, warmupPassed } from './Route';
 import { AssistantPicker, assistantOf, PromptBox, ResourceCard } from './shared';
 import type { Update, Visit } from './visit';
 import { WordCards } from './WordCards';
@@ -36,9 +39,11 @@ export interface MentorProps {
   visited: ReadonlySet<string>;
   /** Walk to a point and open it. */
   onGo(id: string): void;
+  warmup: Visit['warmup'];
+  updateWarmup: Update<'warmup'>;
 }
 
-export function Mentor({ def, point, p, greeted, onGreeted, visited, onGo }: MentorProps) {
+export function Mentor({ def, point, p, greeted, onGreeted, visited, onGo, warmup, updateWarmup }: MentorProps) {
   const npc = def.npcs.find((n) => n.id === point.npc);
   const labelOf = (kind: InteriorPoint['kind']) => def.points.find((q) => q.kind === kind)?.label;
   const practice = labelOf('practice');
@@ -97,6 +102,8 @@ export function Mentor({ def, point, p, greeted, onGreeted, visited, onGo }: Men
               Start mission
             </button>
           )}
+          <Warmup place={def.place} s={warmup} update={updateWarmup} />
+          <LearningRoute place={def.place} warmup={warmupPassed(studyKit(def.place), warmup)} />
           {def.route && def.route.length > 0 && (
             <>
               <h3>Suggested route</h3>
@@ -142,7 +149,7 @@ export function Resources({ p }: { p: NodePanel }) {
   );
 }
 
-export function Lesson({ place, p }: { place: string; p: NodePanel }) {
+export function Lesson({ place, p, warmup = false }: { place: string; p: NodePanel; warmup?: boolean }) {
   const ledger = useApp((s) => s.ledger);
   const node = nodeById(JOURNEY, place);
   const world = p.world;
@@ -151,7 +158,8 @@ export function Lesson({ place, p }: { place: string; p: NodePanel }) {
   const [stepId, setStepId] = useState(() => currentStep(node, ledger.records[place]).activity);
   const step = steps.find((s) => s.activity === stepId) ?? steps[0]!;
   const assistant = assistantOf(ai);
-  const prompt = useMemo(() => lessonPrompt(node, world, step, assistant), [node, world, step, assistant]);
+  const context = useMemo(() => lessonContext(JOURNEY, ledger, studyKit(place), step.activity, { warmup }), [ledger, place, step.activity, warmup]);
+  const prompt = useMemo(() => lessonPrompt(node, world, step, assistant, context), [node, world, step, assistant, context]);
   return (
     <>
       <h2 id="ipanel-title">A lesson with an AI tutor</h2>
@@ -176,6 +184,7 @@ export function Lesson({ place, p }: { place: string; p: NodePanel }) {
         ))}
       </ul>
       <p className="small">{step.task}</p>
+      {context && <p className="small note">Adapted to what earlier places tell: what you have shown, where to take more care, and what to skim or take further.</p>}
       <PromptBox prompt={prompt} assistant={assistant} />
     </>
   );
@@ -200,6 +209,8 @@ export function Practice({ p }: { p: NodePanel }) {
             <p className="small criterion">
               <b>Done when:</b> {a.required ? p.completion : p.mastery}
             </p>
+            <StepAdvice place={p.id} activity={a.kind} />
+            <Checks node={p.id} activity={a.kind} />
           </li>
         ))}
       </ul>
@@ -230,6 +241,7 @@ export function Archive({ def, p }: { def: InteriorDef; p: NodePanel }) {
       ) : (
         <p className="muted">Nothing recorded yet. Evidence you record {recordedAt(def)} is kept here.</p>
       )}
+      <MarkedChecks node={place} />
       <h3>Skills taught here</h3>
       <ul className="archive-skills">
         {skills.map((s) => (
@@ -277,9 +289,13 @@ export function English({ place, p, vocabulary, cards, updateCards }: { place: s
         <b>Why:</b> technical English is part of mastering this place. <b>Done when:</b> {p.mastery}
       </p>
       {row ? (
-        <ul className="activities">
-          <Activity node={p.id} a={row} locked={p.state === 'locked'} open={open} onOpen={() => setOpen(!open)} onDone={() => setOpen(false)} />
-        </ul>
+        <>
+          <ul className="activities">
+            <Activity node={p.id} a={row} locked={p.state === 'locked'} open={open} onOpen={() => setOpen(!open)} onDone={() => setOpen(false)} />
+          </ul>
+          <StepAdvice place={p.id} activity={row.kind} />
+          <Checks node={p.id} activity={row.kind} />
+        </>
       ) : (
         <p className="muted">This place has no English step.</p>
       )}

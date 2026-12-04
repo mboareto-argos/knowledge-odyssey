@@ -31,6 +31,10 @@ import { missingGear, missingPrerequisites, nodeById, nodeState, nodeStates, wor
  * - Skill mastery (Bronze, Silver, Gold) is its own assessment with evidence
  *   for each criterion of the level; completing places never grants it, and it
  *   earns no XP (see domain/skills.ts).
+ * - A check (a per-concept criterion of a place) is marked notYet / meets /
+ *   strong only after its activity has evidence. The latest mark counts. It
+ *   earns no XP and changes no status, skill or boss: it only says how it
+ *   went, for later places to adapt to (ADR 0016).
  */
 export type JournalEvent =
   | { readonly type: 'started'; readonly node: string; readonly at: string; readonly demo?: true }
@@ -47,6 +51,14 @@ export type JournalEvent =
       readonly node: string;
       readonly scores: Readonly<Record<string, RubricLevel>>;
       readonly notes: Readonly<Record<string, string>>;
+      readonly at: string;
+      readonly demo?: true;
+    }
+  | {
+      readonly type: 'check';
+      readonly node: string;
+      readonly check: string;
+      readonly level: RubricLevel;
       readonly at: string;
       readonly demo?: true;
     }
@@ -87,9 +99,17 @@ export interface BossAttempt {
   readonly demo: boolean;
 }
 
+export interface CheckRecord {
+  readonly level: RubricLevel;
+  readonly at: string;
+  readonly demo: boolean;
+}
+
 export interface NodeRecord {
   readonly startedAt?: string;
   readonly activities: Partial<Record<ActivityKind, ActivityRecord>>;
+  /** The latest mark per check id. */
+  readonly checks: Readonly<Record<string, CheckRecord>>;
   readonly attempts: readonly BossAttempt[];
   readonly completedAt?: string;
   readonly masteredAt?: string;
@@ -146,6 +166,7 @@ export function bossHp(n: QuestNode, scores: Readonly<Record<string, RubricLevel
 interface MutableRecord {
   startedAt?: string;
   activities: Partial<Record<ActivityKind, ActivityRecord>>;
+  checks: Record<string, CheckRecord>;
   attempts: BossAttempt[];
   completedAt?: string;
   masteredAt?: string;
@@ -201,7 +222,12 @@ export function fold(j: Journey, journal: Journal): Ledger {
     }
     hasDemo ||= !!e.demo;
     const n = nodeById(j, e.node);
-    const r = (records[e.node] ??= { activities: {}, attempts: [], xp: 0 });
+    const r = (records[e.node] ??= { activities: {}, checks: {}, attempts: [], xp: 0 });
+    if (e.type === 'check') {
+      // Only how it went: no XP, no status, no history line.
+      r.checks[e.check] = { level: e.level, at: e.at, demo: !!e.demo };
+      continue;
+    }
     if (e.type === 'started') {
       r.startedAt ??= e.at;
       history.push({ at: e.at, node: n.id, text: `Started ${n.title}`, xp: 0, demo: !!e.demo });
@@ -248,6 +274,13 @@ function check(j: Journey, p: Progress, r: MutableRecord | undefined, e: NodeEve
     return gear.length && !missingPrerequisites(j, p, n.id).length ? `You need the ${gear.map((g) => g.name).join(' and ')} to enter.` : 'This place is still locked.';
   }
   if (e.type === 'started') return r?.startedAt ? 'Already started.' : null;
+  if (e.type === 'check') {
+    const c = n.checks?.find((x) => x.id === e.check);
+    if (!c) return 'That check is not part of this place.';
+    if (!RUBRIC_LEVELS.includes(e.level)) return 'Unknown level.';
+    if (!r?.activities[c.activity]) return `Record the evidence for “${ACTIVITY_LABEL[c.activity]}” first.`;
+    return null;
+  }
   if (e.type === 'activity') {
     if (e.activity === 'bossPassed') return 'A boss is defeated in the boss fight, not by recording it.';
     if (![...n.activities.required, ...n.activities.mastery].includes(e.activity)) return 'That activity is not part of this place.';
@@ -271,6 +304,7 @@ function check(j: Journey, p: Progress, r: MutableRecord | undefined, e: NodeEve
 export type Command =
   | { readonly type: 'start'; readonly node: string }
   | { readonly type: 'record'; readonly node: string; readonly activity: ActivityKind; readonly evidence: string }
+  | { readonly type: 'markCheck'; readonly node: string; readonly check: string; readonly level: RubricLevel }
   | { readonly type: 'fightBoss'; readonly node: string; readonly scores: Record<string, RubricLevel>; readonly notes: Record<string, string> }
   | { readonly type: 'assessSkill'; readonly skill: string; readonly level: SkillLevel; readonly evidence: Record<string, string> };
 
@@ -310,7 +344,9 @@ export function apply(j: Journey, journal: Journal, cmd: Command, now: Date, dem
       ? { type: 'started', node: cmd.node, at, ...tag }
       : cmd.type === 'record'
         ? { type: 'activity', node: cmd.node, activity: cmd.activity, evidence: cmd.evidence.trim(), at, ...tag }
-        : { type: 'bossAttempt', node: cmd.node, scores: cmd.scores, notes: trimmed(cmd.notes), at, ...tag };
+        : cmd.type === 'markCheck'
+          ? { type: 'check', node: cmd.node, check: cmd.check, level: cmd.level, at, ...tag }
+          : { type: 'bossAttempt', node: cmd.node, scores: cmd.scores, notes: trimmed(cmd.notes), at, ...tag };
   const problem = check(j, before.progress, before.records[cmd.node] as MutableRecord | undefined, event);
   if (problem) return { ok: false, error: problem };
   const next: Journal = { events: [...journal.events, event] };

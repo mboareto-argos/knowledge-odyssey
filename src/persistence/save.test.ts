@@ -77,6 +77,17 @@ describe('save format', () => {
     expect(parseSave(JSON.stringify(bad))).toMatchObject({ ok: false, error: expect.stringContaining('damaged') });
   });
 
+  it('round-trips check events, loads a version-3 save unchanged and rejects unknown check levels', () => {
+    const withCheck: Journal = { events: [...ONE.events, { type: 'check', node: 'w1-camp', check: 'env', level: 'meets', at: '2026-12-01T10:00:00.000Z' }] };
+    const r = parseSave(serialize({ name: 'Ana', journal: withCheck }, T0));
+    expect(r.ok && r.save.journal).toEqual(withCheck);
+    const v3 = { app: APP_ID, version: 3, savedAt: T0.toISOString(), name: 'Ana', journal: ONE };
+    expect(parseSave(JSON.stringify(v3))).toMatchObject({ ok: true, save: { journal: ONE } });
+    const bad = JSON.parse(serialize({ name: 'Ana', journal: withCheck }, T0));
+    bad.journal.events[1].level = 'excellent';
+    expect(parseSave(JSON.stringify(bad))).toMatchObject({ ok: false, error: expect.stringContaining('damaged') });
+  });
+
   it('refuses to upgrade when a migration step is missing', () => {
     const raw = serialize({ name: 'Ana', journal: ONE }, T0);
     expect(parseSave(raw, {}, SAVE_VERSION + 1)).toMatchObject({ ok: false, error: expect.stringContaining(`no upgrade from save format ${SAVE_VERSION}`) });
