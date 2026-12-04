@@ -155,6 +155,48 @@ export function thresholdPrompt(): string {
   ].join('\n');
 }
 
+/** After the Sorting Ring: Lloyd's two steps by hand, and predicting where they stop (ADR 0021). */
+export function sortingRingPrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I have just watched k-means on sixty pebbles in 2D: assign each pebble to its nearest marker, move each marker to the mean of its pebbles, again until nothing changes; from four different starts, one of which stopped in a worse grouping; and with one outlier added.',
+    '',
+    'Give me small problems to solve by hand, one at a time: six to eight points in 1D or 2D and two or three starting centres. Before each step, ask me which points will change group; then ask me for the new assignment, the new centres and the inertia. Ask me to predict where it will converge before I run it to the end.',
+    'Include one start that ends in a worse local minimum, and one with an outlier, and ask me what I would do about each. Never give me code to copy, and do not solve a step for me: correct mine.',
+    '',
+    'Start with the first problem.',
+  ].join('\n');
+}
+
+/** After the Lens Stone's scale and choose-K stations (ADR 0021). */
+export function lensStonePrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I have just grouped stones by height in centimetres and weathering from 0 to 1, in raw units and standardised, and compared the inertia and the mean silhouette for K from 1 to 8.',
+    '',
+    'Quiz me, one question at a time, on: which feature decides a Euclidean distance when the scales differ, and why; standardising with whose mean and spread, and what to do with a new point; when to take a log first; why the inertia cannot choose K; what the silhouette measures, with a small example I compute by hand; and why no internal metric knows what a group means.',
+    'Then give me two short datasets described in words (features and units) and ask me what I would scale and how I would argue for a K. Ask me for an argument every time, and for one limitation of my choice.',
+    '',
+    'Start with the first question.',
+  ].join('\n');
+}
+
+/** After the Lens Stone's shapes: a sceptic challenges the names given to groups (ADR 0021). */
+export function readingPrompt(): string {
+  return [
+    'You are a sceptical colleague reviewing a clustering analysis.',
+    LEARNER.profile,
+    'I have just seen k-means cut two rings in half, and I am learning to read groups without inventing meaning.',
+    '',
+    'I will describe my groups: the features, the K I chose and why, and the mean of each feature in each group, with the names I gave them. Challenge each name: ask what in the means supports it, what else could explain the same means, and whether the group would survive another seed, another K or another scaling. If I had a hidden label, ask me how my groups compare with it, without letting me force a match.',
+    'Never name a group for me. End by asking me for the one limitation I would put in my report.',
+    '',
+    'Ask me to describe my groups first.',
+  ].join('\n');
+}
+
 /** More supervised-or-unsupervised scenarios, after the Sorting Crates. */
 export function sorterPrompt(): string {
   return [

@@ -22,6 +22,8 @@ describe('study kits', () => {
         if (p.widget === 'parcelMap') expect(kit?.parcels, `${room.place}/${p.id}`).toBeDefined();
         if (p.widget === 'curveBench') expect(kit?.bench, `${room.place}/${p.id}`).toBeDefined();
         if (p.widget === 'thresholdGate') expect(kit?.gate, `${room.place}/${p.id}`).toBeDefined();
+        if (p.widget === 'sortingRing') expect(kit?.ring, `${room.place}/${p.id}`).toBeDefined();
+        if (p.widget === 'lensStone') expect(kit?.lens, `${room.place}/${p.id}`).toBeDefined();
       }
     }
     for (const id of Object.keys(STUDY_KITS)) expect(JOURNEY.nodes.some((n) => n.id === id)).toBe(true);
@@ -95,8 +97,8 @@ describe('the observatory kit and node (ADR 0017)', () => {
     for (const u of kit.units!) expect(obs.steps.some((s) => s.activity === u.step), u.id).toBe(true);
   });
 
-  it('a warm-up speaks for one skill, except the yard’s, whose questions cover both of its skills (ADR 0020)', () => {
-    const SKILLS: Record<string, string[]> = { 'w1-library': ['linear-algebra'], 'w1-observatory': ['calculus'], 'w1-cottage': ['probability'], 'w1-yard': ['linear-algebra', 'calculus'] };
+  it('a warm-up speaks for one skill, except the yard’s, whose questions cover both of its skills (ADR 0020), and the stones’, whose bronze warm-up skims only the unit on scale (ADR 0021)', () => {
+    const SKILLS: Record<string, string[]> = { 'w1-library': ['linear-algebra'], 'w1-observatory': ['calculus'], 'w1-cottage': ['probability'], 'w1-yard': ['linear-algebra', 'calculus'], 'w1-stones': ['linear-algebra', 'probability'] };
     for (const [id, kit] of Object.entries(STUDY_KITS)) {
       if (!kit.warmup) continue;
       const skills = [...new Set(kit.units!.flatMap((u) => (u.skimWith ? [u.skimWith.skill] : [])))];
@@ -173,11 +175,12 @@ describe('the cottage kit and node (ADR 0018)', () => {
     expect(cot.resources.map((r) => r.url)).toEqual(['https://mml-book.github.io/', 'https://cs229.stanford.edu/', 'https://www.3blue1brown.com/lessons/bayes-theorem', 'https://seeing-theory.brown.edu/']);
     expect(cot.resources[1]!.title).toBe('Stanford CS229 — Probability review and lectures');
     for (const r of cot.resources) expect(r.note, r.title).toBeTruthy();
-    for (const id of ['w1-stones', 'w1-guardian']) {
+    for (const id of ['w1-guardian']) {
       const cs = JOURNEY.nodes.find((n) => n.id === id)!.resources.find((r) => r.url === 'https://cs229.stanford.edu/');
       expect(cs, id).toEqual({ title: 'Stanford CS229 — Machine Learning', url: 'https://cs229.stanford.edu/' });
     }
-    // The yard has its own entry too, with a note (ADR 0020).
+    // The yard and the stones have their own entries too, with a note (ADR 0020, ADR 0021).
+    expect(JOURNEY.nodes.find((n) => n.id === 'w1-stones')!.resources[1]).toMatchObject({ url: 'https://cs229.stanford.edu/', kind: 'course', note: expect.stringContaining('k-means') });
     expect(JOURNEY.nodes.find((n) => n.id === 'w1-yard')!.resources[0]).toMatchObject({ url: 'https://cs229.stanford.edu/', kind: 'course', note: expect.stringContaining('logistic regression') });
   });
 

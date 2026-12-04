@@ -3,7 +3,7 @@ import type { Answer, Os, SetupPath } from '../../content/studyKits';
 /**
  * What a learner does during one visit to an interior: points opened, kit
  * checkboxes, the loop's w and log, sorter answers, word-card drafts, the
- * warm-up, the Observatory's two widgets, the Cottage's two and the Yard's two.
+ * warm-up, the Observatory's two widgets, the Cottage's two, the Yard's two and the Stones' two.
  * It lives in the room while it is open, so switching panels loses nothing,
  * and it is dropped on leaving. It is never saved and never reaches the
  * journal: XP still comes only from recorded evidence.
@@ -58,6 +58,10 @@ export interface Visit {
   };
   /** The Threshold Gate: station, threshold (null: the kit's default; Infinity: always say no) and cost profile. */
   readonly gate: { readonly station: string; readonly t: number | null; readonly cost: string | null };
+  /** The Sorting Ring: station, the start shown (null: the kit's first), the half-step reached, and the outlier on or off (ADR 0021). */
+  readonly ring: { readonly station: string; readonly start: string | null; readonly h: number; readonly outlier: boolean };
+  /** The Lens Stone: station, raw or standardised, K (null: the default) and the rings' labels revealed. */
+  readonly lens: { readonly station: string; readonly standard: boolean; readonly k: number | null; readonly revealed: boolean };
 }
 
 export interface Choice {
@@ -90,6 +94,8 @@ export const newVisit = (): Visit => ({
   parcels: { station: 'count', base: null, recall: null, fpr: null, recall2: null, fpr2: null, guess: null, revealed: false },
   bench: { station: 'fit', degree: null, lambda: null, committed: null, chestA: null, chestB: null },
   gate: { station: 'balanced', t: null, cost: null },
+  ring: { station: 'step', start: null, h: 0, outlier: false },
+  lens: { station: 'scale', standard: false, k: null, revealed: false },
 });
 
 export function visitReducer(s: Visit, a: VisitAction): Visit {

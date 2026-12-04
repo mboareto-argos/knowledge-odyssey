@@ -26,6 +26,7 @@ foundations, deep learning, LLMs, agents, production and research.
 | Observatory interior | ✅ Walk into the World 01 observatory at night, under its copper dome and a moonbeam — the Astronomer, the Great Telescope (the slope of the camp's loss, then gradient descent at four rates), the Contour Table (two knobs, the gradient as an arrow, centred against raw kilobytes: 10 steps against 20,633), the Chart Cabinet, Observer's Desk, Derivation Slate, Speaking Horn and Logbook Shelf, with a suggested route. Five checks, nine units read from the camp's and the library's checks, and a calculus warm-up that counts as Bronze — `docs/adr/0017-observatory-interior.md`, `docs/proposals/w1-observatory-adaptive.md` |
 | Cottage interior | ✅ Walk into the World 01 cottage on a rainy afternoon: timbers and cream plaster, rain running down the big window, a hearth in the corner, and the Cartographer with a suggested route through eight points. The Tally Board (readings and a misread, seeded samples of means against σ / √n, a paired model comparison, the Gaussian likelihood) and the Parcel Map (guess, then 18 of 67 flagged parcels are fraud; the base-rate curve; a second clue to 324 / 373). Six checks, each naming the labelled part of the evidence it reads, nine units read from earlier places, and a probability warm-up that counts as Bronze — `docs/adr/0018-cottage-interior.md`, `docs/proposals/w1-cottage-adaptive.md` |
 | Practice Pavilion interior | ✅ Walk into the World 01 training yard, an open timber pavilion in daylight, clouds drifting between the posts and ribbons in the breeze — the Yard Master by the Sealed Chest, the Curve Bench (fit, choose, then break the sealed chest once) and the Threshold Gate (move a threshold, count what gets through, price the mistakes), Tool Rack (with open datasets), Planning Table, Build Bench (the project, recorded in five parts with a check each), Speaker's Stand (the English presentation) and Ribbon Post, with a suggested route, an adaptive route through ten units and "Ready for the Guardian?" — `docs/adr/0020-yard-interior.md`, `docs/proposals/w1-yard-adaptive.md` |
+| Standing Stones interior | ✅ Walk into the World 01 stone circle at dusk, its walls the stones themselves, runes pulsing on the Lens Stone and fireflies over the far bank — the Stone Reader by the Lens Stone, the Sorting Ring at the centre, Cairn of Tablets, Lantern Stone, Survey Slab, Message Stone and Memory Cairn, with a suggested route. The survey is recorded in four labelled parts (k-means from scratch, features and scale, choosing K, reading the groups) with six checks, an adaptive kit of seven units, a Bronze warm-up, three open datasets and tutor rules. The Sorting Ring steps k-means half a step at a time from four starts and with an outlier; the Lens Stone shows scale deciding the groups, the inertia and silhouette by K, and two rings k-means cuts in half — both reading centres generated offline (`scripts/stones-data.ts`) — `docs/adr/0021-stones-interior.md`, `docs/proposals/w1-stones-adaptive.md` |
 | Trailhead Camp interior | ✅ Walk into the World 01 camp at dusk: the Trail Guide and a suggested route, a setup kit for Python, NumPy and JupyterLab (new or existing setup, macOS/Linux, PowerShell or CMD), the Learning Loop with a simplified optimiser, the Sorting Crates (supervised or unsupervised), word cards and "Where the trail leads"; practice lasts only for the visit, XP still comes only from evidence — `docs/adr/0015-camp-interior.md` |
 
 ## Commands
@@ -76,7 +77,7 @@ production builds. Demo progress is never saved: choose **Your progress (saved)*
 Some places can be entered: their panel shows **Enter …** once they are open (so far the World 01 library,
 *The Great Library*, the camp, *Trailhead Camp*, a clearing at dusk around a campfire, and *The Observatory*, a
 stone tower at night under its copper dome, *The Cartographer's Cottage*, a timber room on a rainy
-day, and *The Practice Pavilion*, an open pavilion in the training yard in daylight). Inside, walk with WASD or the arrow keys, or click or tap where to go, and press E (or click an
+day, *The Practice Pavilion*, an open pavilion in the training yard in daylight, and *The Standing Stones*, a stone circle at dusk under the moon). Inside, walk with WASD or the arrow keys, or click or tap where to go, and press E (or click an
 object) to use what is in reach. The dock at the bottom lists every object.
 
 - **The Scholar:** the place's objective, steps and progress. In the library it also says what earlier places tell
@@ -163,6 +164,18 @@ chooses by a validation set and opens a sealed chest once, its numbers drawn off
 for each mistake and a rare class where "always no" is 95% accurate. Clouds drift between the posts and the ribbons
 stream in the breeze (both still with reduced motion); the Yard Master breathes, blinks and blows the whistle.
 `scripts/interior-preview.ts` renders any room, or its people's poses, to a PNG for review.
+
+In **The Standing Stones** (ADR 0021), the World 01 discovery that the Vector Lens opens, the Stone
+Reader suggests a route through the Sorting Ring, Lens Stone, Cairn of Tablets, Lantern Stone, Survey Slab, Message
+Stone and Memory Cairn. The survey is recorded in four labelled parts — k-means from scratch, features and scale,
+choosing K, reading the groups — each read by its own check; the Cairn of Tablets lists *Wholesale customers*, *Seeds*
+and *Wine* with their licences and DOIs, and the lesson prompts ask for a prediction before every run and never name a
+group before its means. The **Sorting Ring** runs k-means half a step at a time — assign, move — from four starts, one
+of which stops in a worse grouping, and with an outlier; the **Lens Stone** groups stones in raw and standardised
+units, compares the inertia and the silhouette for K from 1 to 8, and cuts two rings in half before revealing them.
+Nothing is trained in the game: `scripts/stones-data.ts` (with `--check`) writes the centres, and the room only
+assigns and measures. The runes on the Lens Stone pulse, fireflies drift over the far bank, the
+lantern flickers, and the Stone Reader sometimes kneels to take a rubbing of a rune.
 
 The room shows at whole-number scales, never below 2×; when it does not fit, the camera follows the explorer.
 

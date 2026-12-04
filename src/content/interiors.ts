@@ -22,7 +22,7 @@ import { z } from 'zod';
 export const POINT_KINDS = ['mentor', 'resources', 'lesson', 'practice', 'archive', 'english', 'kit', 'explorable'] as const;
 export type PointKind = (typeof POINT_KINDS)[number];
 /** The interactive explanations that exist; one is added when a place needs it. */
-export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate'] as const;
+export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate', 'sortingRing', 'lensStone'] as const;
 export type Widget = (typeof WIDGETS)[number];
 
 const Pt = z.object({ x: z.number(), y: z.number() });
@@ -388,6 +388,67 @@ const YARD: Interior = {
   route: ['curve-bench', 'threshold-gate', 'tool-rack', 'planning-table', 'build-bench', 'speakers-stand', 'ribbon-post'],
 };
 
-export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD].map((d) => InteriorSchema.parse(d));
+/**
+ * The Standing Stones (ADR 0021, docs/proposals/w1-stones-adaptive.md §6):
+ * the stone circle of the World 01 map at dusk, the first room whose walls
+ * are the stones themselves. The far arc of the circle closes the north, with
+ * the Lens Stone (a trilithon carved with runes) in the middle; the side
+ * stones and the four corner stones close the rest, with the opening to the
+ * south. The Sorting Ring, a low slab of pebbles, sits at the centre.
+ */
+const STONES: Interior = {
+  place: 'w1-stones',
+  name: 'The Standing Stones',
+  art: 'stones',
+  width: 336,
+  height: 208,
+  spawn: { x: 168, y: 188 },
+  exit: { x: 152, y: 197, w: 32, h: 11 },
+  solid: [
+    // The far arc of the circle with the Lens Stone, the side stones, and the near stones on each side of the opening.
+    { x: 0, y: 0, w: 336, h: 54 },
+    { x: 0, y: 0, w: 10, h: 208 },
+    { x: 326, y: 0, w: 10, h: 208 },
+    { x: 0, y: 196, w: 152, h: 12 },
+    { x: 184, y: 196, w: 152, h: 12 },
+    // The four corner stones, which round the circle off.
+    { x: 10, y: 54, w: 14, h: 22 },
+    { x: 312, y: 54, w: 14, h: 22 },
+    { x: 10, y: 176, w: 14, h: 20 },
+    { x: 312, y: 176, w: 14, h: 20 },
+    // Furniture.
+    { x: 212, y: 78, w: 20, h: 8 }, // where the Stone Reader stands
+    { x: 128, y: 120, w: 80, h: 24 }, // the Sorting Ring
+    { x: 28, y: 154, w: 56, h: 16 }, // the Survey Slab
+    { x: 272, y: 162, w: 26, h: 16 }, // the Message Stone
+    { x: 292, y: 104, w: 26, h: 14 }, // the Memory Cairn
+  ],
+  npcs: [
+    {
+      id: 'stone-reader',
+      name: 'The Stone Reader',
+      look: 'stoneReader',
+      at: { x: 222, y: 84 },
+      greeting: [
+        'You carry the Lens, so the runes will speak to you. Nobody labelled these stones — they only lie closer to some than to others.',
+        'The stones fall into groups. The names are ours — and we may be wrong.',
+        'So: scale first, read the means, then name. And say what your groups cannot tell you.',
+      ],
+    },
+  ],
+  points: [
+    { id: 'stone-reader', kind: 'mentor', label: 'The Stone Reader', hint: 'Your guide here: the steps, your route and a warm-up.', box: { x: 213, y: 56, w: 18, h: 28 }, stand: { x: 222, y: 104 }, npc: 'stone-reader' },
+    { id: 'sorting-ring', kind: 'explorable', widget: 'sortingRing', label: 'The Sorting Ring', hint: 'Place the markers, then watch the pebbles choose a side.', box: { x: 128, y: 104, w: 80, h: 40 }, stand: { x: 168, y: 156 } },
+    { id: 'lens-stone', kind: 'explorable', widget: 'lensStone', label: 'The Lens Stone', hint: 'Read the runes: scale, how many groups, and the shapes k-means misses.', box: { x: 132, y: 6, w: 72, h: 46 }, stand: { x: 168, y: 68 } },
+    { id: 'cairn', kind: 'resources', label: 'Cairn of Tablets', hint: 'Study materials for this place.', box: { x: 26, y: 8, w: 44, h: 44 }, stand: { x: 48, y: 68 } },
+    { id: 'lantern-stone', kind: 'lesson', label: 'Lantern Stone', hint: 'Start a lesson with an AI tutor.', box: { x: 268, y: 8, w: 36, h: 44 }, stand: { x: 286, y: 68 } },
+    { id: 'survey-slab', kind: 'practice', label: 'Survey Slab', hint: 'The investigation of this place, and your evidence.', box: { x: 28, y: 140, w: 56, h: 30 }, stand: { x: 56, y: 184 } },
+    { id: 'message-stone', kind: 'english', label: 'Message Stone', hint: 'Write your post in English.', box: { x: 270, y: 140, w: 30, h: 38 }, stand: { x: 256, y: 186 } },
+    { id: 'memory-cairn', kind: 'archive', label: 'Memory Cairn', hint: 'What you have recorded here, and your skills.', box: { x: 290, y: 84, w: 30, h: 34 }, stand: { x: 304, y: 130 } },
+  ],
+  route: ['sorting-ring', 'lens-stone', 'cairn', 'lantern-stone', 'survey-slab', 'message-stone', 'memory-cairn'],
+};
+
+export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD, STONES].map((d) => InteriorSchema.parse(d));
 
 export const interiorOf = (place: string): Interior | undefined => INTERIORS.find((d) => d.place === place);

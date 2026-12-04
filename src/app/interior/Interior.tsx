@@ -19,6 +19,8 @@ import { warmupPassed } from './Route';
 import { CurveBench } from './CurveBench';
 import { ParcelMap } from './ParcelMap';
 import { ThresholdGate } from './ThresholdGate';
+import { SortingRing } from './SortingRing';
+import { LensStone } from './LensStone';
 import { useRoomOnly } from './roomOnly';
 import { SlopeScope } from './SlopeScope';
 import { TallyBoard } from './TallyBoard';
@@ -274,6 +276,8 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       parcels: ((next) => dispatch({ type: 'parcels', next })) as Update<'parcels'>,
       bench: ((next) => dispatch({ type: 'bench', next })) as Update<'bench'>,
       gate: ((next) => dispatch({ type: 'gate', next })) as Update<'gate'>,
+      ring: ((next) => dispatch({ type: 'ring', next })) as Update<'ring'>,
+      lens: ((next) => dispatch({ type: 'lens', next })) as Update<'lens'>,
     }),
     [dispatch],
   );
@@ -303,6 +307,8 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       if (point.widget === 'parcelMap' && kit?.parcels) return <ParcelMap parcels={kit.parcels} s={visit.parcels} update={up.parcels} journal={journal} />;
       if (point.widget === 'curveBench' && kit?.bench) return <CurveBench bench={kit.bench} s={visit.bench} update={up.bench} journal={journal} />;
       if (point.widget === 'thresholdGate' && kit?.gate) return <ThresholdGate gate={kit.gate} s={visit.gate} update={up.gate} journal={journal} />;
+      if (point.widget === 'sortingRing' && kit?.ring) return <SortingRing ring={kit.ring} s={visit.ring} update={up.ring} journal={journal} />;
+      if (point.widget === 'lensStone' && kit?.lens) return <LensStone lens={kit.lens} s={visit.lens} update={up.lens} journal={journal} />;
       return <Missing point={point} />;
   }
 }

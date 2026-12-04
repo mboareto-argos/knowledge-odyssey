@@ -60,10 +60,10 @@ describe('evidence in parts', () => {
     expect(evidenceParts(partsTemplate(PARTS), PARTS)).toEqual(Object.fromEntries(PARTS.map((p) => [p, ''])));
   });
 
-  it('come from the place’s checks: five for the project, none for the presentation or elsewhere', () => {
+  it('come from the place’s checks: five for the project, none for the presentation or elsewhere (but the stones, ADR 0021)', () => {
     expect(partsOf(yard, 'practicalChallenge')).toEqual(PARTS);
     expect(partsOf(yard, 'englishPresentation')).toEqual([]);
-    for (const n of J.nodes.filter((x) => x.id !== 'w1-yard')) expect((n.checks ?? []).some((c) => c.part), n.id).toBe(false);
+    for (const n of J.nodes.filter((x) => x.id !== 'w1-yard' && x.id !== 'w1-stones')) expect((n.checks ?? []).some((c) => c.part), n.id).toBe(false);
   });
 
   it('the schema wants a part on every check of an activity or on none, and no part twice', () => {
