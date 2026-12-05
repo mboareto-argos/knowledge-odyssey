@@ -2,22 +2,25 @@ import type { Interior } from '../../../content/interiors';
 import type { PixelBuffer } from '../../pixel';
 import { buildCamp, guideFrames } from './camp';
 import { buildCottage, cartographerFrames } from './cottage';
-import { buildLibrary, scholarFrames, type InteriorArt } from './library';
+import { buildGuardian, guardianBowedFrames, guardianFrames } from './guardian';
+import { buildLibrary, NO_STATE, scholarFrames, type InteriorArt, type RoomState } from './library';
 import { astronomerFrames, buildObservatory } from './observatory';
 import { buildStones, stoneReaderFrames } from './stones';
 import { buildYard, yardMasterFrames } from './yard';
 
 /** Art for interiors and their people, by the keys interiors.ts uses. */
-const ROOMS: Readonly<Record<string, (d: Interior) => InteriorArt>> = { library: buildLibrary, camp: buildCamp, observatory: buildObservatory, cottage: buildCottage, yard: buildYard, stones: buildStones };
-const PEOPLE: Readonly<Record<string, () => PixelBuffer[]>> = { scholar: scholarFrames, guide: guideFrames, astronomer: astronomerFrames, cartographer: cartographerFrames, yardMaster: yardMasterFrames, stoneReader: stoneReaderFrames };
+const ROOMS: Readonly<Record<string, (d: Interior, s: RoomState) => InteriorArt>> = { library: buildLibrary, camp: buildCamp, observatory: buildObservatory, cottage: buildCottage, yard: buildYard, stones: buildStones, guardian: buildGuardian };
+const PEOPLE: Readonly<Record<string, () => PixelBuffer[]>> = { scholar: scholarFrames, guide: guideFrames, astronomer: astronomerFrames, cartographer: cartographerFrames, yardMaster: yardMasterFrames, stoneReader: stoneReaderFrames, guardian: guardianFrames, guardianBowed: guardianBowedFrames };
 
 export const hasInteriorArt = (key: string) => key in ROOMS;
 export const hasPersonArt = (key: string) => key in PEOPLE;
 
-const rooms = new Map<Interior, InteriorArt>();
-export function interiorArt(d: Interior): InteriorArt {
-  let a = rooms.get(d);
-  if (!a) rooms.set(d, (a = ROOMS[d.art]!(d)));
+const rooms = new Map<string, InteriorArt>();
+/** A room's art for a state of its place (the same art for every state of a room that ignores it), built once per state. */
+export function interiorArt(d: Interior, s: RoomState = NO_STATE): InteriorArt {
+  const key = `${d.place}|${s.done ? 1 : 0}|${s.glow.join('')}`;
+  let a = rooms.get(key);
+  if (!a) rooms.set(key, (a = ROOMS[d.art]!(d, s)));
   return a;
 }
 
@@ -28,4 +31,5 @@ export function personFrames(look: string): PixelBuffer[] {
   return f;
 }
 
-export type { InteriorArt };
+export { NO_STATE };
+export type { InteriorArt, RoomState };

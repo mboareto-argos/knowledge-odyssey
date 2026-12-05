@@ -4,7 +4,8 @@
  *   npx tsx scripts/interior-preview.ts <place> <out.png> [scale] [frame]
  *   npx tsx scripts/interior-preview.ts <place> <out.png> [scale] people
  * `frame` picks every animated prop's frame (default 0); `people` instead
- * writes each person's distinct poses side by side.
+ * writes each person's distinct poses side by side. After them, `done` draws
+ * the place as done and `glow=01212` sets the room's glow levels (ADR 0022).
  */
 import { writeFileSync } from 'node:fs';
 import { gradeSprite, lightScene } from '../src/art/v2/compose';
@@ -13,24 +14,27 @@ import { PixelBuffer } from '../src/art/pixel';
 import { interiorOf } from '../src/content/interiors';
 import { png, pngRGBA } from './lib/png';
 
-const [place, out, scaleArg, mode] = process.argv.slice(2);
+const [place, out, scaleArg, mode, ...rest] = process.argv.slice(2);
 const d = interiorOf(place ?? '');
-if (!d || !out) throw new Error('usage: interior-preview.ts <place> <out.png> [scale] [frame|people]');
+if (!d || !out) throw new Error('usage: interior-preview.ts <place> <out.png> [scale] [frame|people] [done] [glow=…]');
 const scale = Number(scaleArg ?? 3);
-const art = interiorArt(d);
+const glow = rest.find((a) => a.startsWith('glow='));
+const art = interiorArt(d, { done: rest.includes('done'), glow: glow ? [...glow.slice(5)].map(Number) : [] });
+const lookOf = (n: (typeof d.npcs)[number]) => art.looks?.[n.id] ?? n.look;
 
 if (mode === 'people') {
   const poses: PixelBuffer[] = [];
   const seen = new Set<string>();
   for (const n of d.npcs)
-    for (const f of personFrames(n.look)) {
+    for (const f of personFrames(lookOf(n))) {
       // Compare the frames as drawn, before grading: a dark room grades every copy anew.
       const key = f.data.join();
       if (!seen.has(key)) poses.push(gradeSprite(f, art.grade.ambient));
       seen.add(key);
     }
-  const sheet = new PixelBuffer(poses.length * 22 + 4, 32);
-  poses.forEach((p, i) => sheet.blit(p, 4 + i * 22, 2));
+  const cell = Math.max(...poses.map((p) => p.width)) + 4;
+  const sheet = new PixelBuffer(poses.length * cell + 4, Math.max(...poses.map((p) => p.height)) + 4);
+  poses.forEach((p, i) => sheet.blit(p, 4 + i * cell, 2));
   writeFileSync(out, png(sheet, scale * 3));
 } else {
   const k = Number(mode ?? 0);
@@ -58,7 +62,7 @@ if (mode === 'people') {
     sprites.push({
       y: n.at.y,
       draw: () => {
-        const f = gradeSprite(personFrames(n.look)[0]!, art.grade.ambient);
+        const f = gradeSprite(personFrames(lookOf(n))[0]!, art.grade.ambient);
         const c = f.toRGBA();
         put(c, c, f.width, f.height, Math.round(n.at.x - f.width / 2), Math.round(n.at.y - f.height + 1));
       },

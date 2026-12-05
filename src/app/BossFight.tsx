@@ -40,6 +40,8 @@ export function BossFight() {
 function Fight({ id, onClose }: { id: string; onClose(): void }) {
   const ledger = useApp((s) => s.ledger);
   const fight = useApp((s) => s.fightBoss);
+  // Opened from inside the boss's room (ADR 0022): drawn over the room.
+  const overRoom = useApp((s) => s.interior !== null);
   const n = nodeById(JOURNEY, id);
   const world = JOURNEY.worlds.find((w) => w.id === n.world)!;
   const rubric = n.rubric ?? [];
@@ -71,7 +73,7 @@ function Fight({ id, onClose }: { id: string; onClose(): void }) {
   };
 
   return (
-    <div className="boss-screen" role="dialog" aria-modal="true" aria-labelledby="boss-title">
+    <div className={`boss-screen${overRoom ? ' over-room' : ''}`} role="dialog" aria-modal="true" aria-labelledby="boss-title">
       <div className="boss-card">
         <button type="button" className="close" onClick={onClose} aria-label="Leave the boss fight" autoFocus>
           ×

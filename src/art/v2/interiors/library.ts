@@ -36,7 +36,20 @@ export interface InteriorArt {
   readonly grade: Grade;
   /** Lights that flicker: a light additive glow drawn over the scene, without relighting it. */
   readonly flicker?: readonly Light[];
+  /** People drawn with another look than the stage gives them, by NPC id (a room's state, ADR 0022). */
+  readonly looks?: Readonly<Record<string, string>>;
 }
+
+/**
+ * What a room's art may depend on, from its place's progress (ADR 0022): the
+ * place done, and a glow level per item a room shows lit (the boss's rubric:
+ * 0 dark, 1 lit, 2 bright). Rooms that do not use it ignore it.
+ */
+export interface RoomState {
+  readonly done: boolean;
+  readonly glow: readonly number[];
+}
+export const NO_STATE: RoomState = { done: false, glow: [] };
 
 const WARM = [255, 190, 110] as const;
 const DAY = [215, 205, 255] as const;

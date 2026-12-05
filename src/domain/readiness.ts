@@ -205,3 +205,20 @@ export function guardianReadiness(j: Journey, l: Ledger, map: GuardianMap): Guar
     return { id: c.id, label: boss?.rubric?.find((r) => r.id === c.id)?.label ?? c.id, lines, summary };
   });
 }
+
+/** How far a check has got, for comparing criteria: nothing yet is the weakest, strong the strongest. */
+const STATE_RANK: Record<GuardianState, number> = { none: 0, notYet: 1, unmarked: 2, meets: 3, strong: 4 };
+
+/**
+ * The criterion to prepare first (ADR 0022): the one whose checks stand
+ * lowest on average; the rubric's order breaks a tie. Null when every check
+ * is strong.
+ */
+export function weakestCriterion(list: readonly GuardianCriterion[]): string | null {
+  let best: { id: string; score: number } | null = null;
+  for (const c of list) {
+    const score = c.lines.reduce((s, x) => s + STATE_RANK[x.state], 0) / Math.max(1, c.lines.length);
+    if (score < STATE_RANK.strong && (!best || score < best.score)) best = { id: c.id, score };
+  }
+  return best?.id ?? null;
+}

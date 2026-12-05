@@ -27,6 +27,7 @@ foundations, deep learning, LLMs, agents, production and research.
 | Cottage interior | ✅ Walk into the World 01 cottage on a rainy afternoon: timbers and cream plaster, rain running down the big window, a hearth in the corner, and the Cartographer with a suggested route through eight points. The Tally Board (readings and a misread, seeded samples of means against σ / √n, a paired model comparison, the Gaussian likelihood) and the Parcel Map (guess, then 18 of 67 flagged parcels are fraud; the base-rate curve; a second clue to 324 / 373). Six checks, each naming the labelled part of the evidence it reads, nine units read from earlier places, and a probability warm-up that counts as Bronze — `docs/adr/0018-cottage-interior.md`, `docs/proposals/w1-cottage-adaptive.md` |
 | Practice Pavilion interior | ✅ Walk into the World 01 training yard, an open timber pavilion in daylight, clouds drifting between the posts and ribbons in the breeze — the Yard Master by the Sealed Chest, the Curve Bench (fit, choose, then break the sealed chest once) and the Threshold Gate (move a threshold, count what gets through, price the mistakes), Tool Rack (with open datasets), Planning Table, Build Bench (the project, recorded in five parts with a check each), Speaker's Stand (the English presentation) and Ribbon Post, with a suggested route, an adaptive route through ten units and "Ready for the Guardian?" — `docs/adr/0020-yard-interior.md`, `docs/proposals/w1-yard-adaptive.md` |
 | Standing Stones interior | ✅ Walk into the World 01 stone circle at dusk, its walls the stones themselves, runes pulsing on the Lens Stone and fireflies over the far bank — the Stone Reader by the Lens Stone, the Sorting Ring at the centre, Cairn of Tablets, Lantern Stone, Survey Slab, Message Stone and Memory Cairn, with a suggested route. The survey is recorded in four labelled parts (k-means from scratch, features and scale, choosing K, reading the groups) with six checks, an adaptive kit of seven units, a Bronze warm-up, three open datasets and tutor rules. The Sorting Ring steps k-means half a step at a time from four starts and with an outlier; the Lens Stone shows scale deciding the groups, the inertia and silhouette by K, and two rings k-means cuts in half — both reading centres generated offline (`scripts/stones-data.ts`) — `docs/adr/0021-stones-interior.md`, `docs/proposals/w1-stones-adaptive.md` |
+| Guardian's Gate interior | ✅ Walk into the World 01 boss's hall, a stone room under the Guardian's head, where nothing new is taught — the Mathematical Guardian in its niche is both the mentor and the boss, and one point prepares each criterion of its rubric: Reckoning Tablets (solve), Flawed Ledger (analyse), Unseen Chest (implement), Speaker's Dais (explain) and Examiner's Table (justify), with the Axiom Shelf and the Hall of Attempts. An adaptive review in six units rests on every World 01 check, the Guardian marks the weakest criterion and leads to the point that prepares it, the Dais prepares a 20-minute oral block by block, the Table holds a sceptical examiner, the Chest offers datasets the yard did not use, and the Hall lists every fight criterion by criterion. The boss fight opens over the room, and on the map the Guardian now opens its panel (fight or enter) like any place. The Reckoning Tablets set ten problems against a visible clock (three lists and a hard one, answers checked within a tolerance, every miss sent back to the room that taught it, an evidence line to copy), and the Flawed Ledger hides flaws in three evaluation reports and shows the score as reported against the honest one. Its five-axis inlay lights each criterion by the last fight (Meets, or brightly for Strong), and once the Guardian is defeated the sigil ring opens on a lit passage, the Guardian bows and the Axiom Sigil hangs in the Hall of Attempts — `docs/adr/0022-guardian-interior.md`, `docs/proposals/w1-guardian-adaptive.md` |
 | Trailhead Camp interior | ✅ Walk into the World 01 camp at dusk: the Trail Guide and a suggested route, a setup kit for Python, NumPy and JupyterLab (new or existing setup, macOS/Linux, PowerShell or CMD), the Learning Loop with a simplified optimiser, the Sorting Crates (supervised or unsupervised), word cards and "Where the trail leads"; practice lasts only for the visit, XP still comes only from evidence — `docs/adr/0015-camp-interior.md` |
 
 ## Commands
@@ -77,7 +78,7 @@ production builds. Demo progress is never saved: choose **Your progress (saved)*
 Some places can be entered: their panel shows **Enter …** once they are open (so far the World 01 library,
 *The Great Library*, the camp, *Trailhead Camp*, a clearing at dusk around a campfire, and *The Observatory*, a
 stone tower at night under its copper dome, *The Cartographer's Cottage*, a timber room on a rainy
-day, *The Practice Pavilion*, an open pavilion in the training yard in daylight, and *The Standing Stones*, a stone circle at dusk under the moon). Inside, walk with WASD or the arrow keys, or click or tap where to go, and press E (or click an
+day, *The Practice Pavilion*, an open pavilion in the training yard in daylight, *The Standing Stones*, a stone circle at dusk under the moon, and *The Guardian's Gate*, the boss's stone hall). Inside, walk with WASD or the arrow keys, or click or tap where to go, and press E (or click an
 object) to use what is in reach. The dock at the bottom lists every object.
 
 - **The Scholar:** the place's objective, steps and progress. In the library it also says what earlier places tell
@@ -176,6 +177,29 @@ units, compares the inertia and the silhouette for K from 1 to 8, and cuts two r
 Nothing is trained in the game: `scripts/stones-data.ts` (with `--check`) writes the centres, and the room only
 assigns and measures. The runes on the Lens Stone pulse, fireflies drift over the far bank, the
 lantern flickers, and the Stone Reader sometimes kneels to take a rubbing of a rune.
+
+In **The Guardian's Gate** (ADR 0022), the World 01 boss's hall, nothing new is taught: it is where the
+world is reviewed against the Guardian's five criteria and the fight is fought. The Guardian, seated in its niche, is
+the mentor; **Face the Mathematical Guardian** opens the same boss fight as the map, over the room, which waits
+underneath (Escape closes the fight first). The Guardian's list of "Ready for the Guardian?" — the same map the Yard Master reads — marks the
+weakest criterion and leads to the point that prepares it, and its route reviews each criterion in one unit, sending a
+weak check back to the room that taught it. The Speaker's Dais prepares the 20-minute oral in four blocks with a mock
+oral for each; the Examiner's Table holds a sceptical examiner and a flawed evaluation to critique; the Unseen Chest
+holds the trial's task, the order of work and four datasets the yard did not use (Airfoil Self-Noise, Rice, Combined
+Cycle Power Plant, Raisin); and the Hall of Attempts lists every fight, criterion by criterion. On the map, the Guardian now opens its panel — fight, or enter the
+hall — like any other place. The **Reckoning Tablets** set a list of ten problems, one of each kind the solve criterion
+covers (a matrix product, a determinant, the chain rule, a gradient, a descent step, Bayes with a base rate, an
+expectation, a variance, a likelihood and a norm), against a visible 20-minute clock that never stops anything. Answers
+are checked only at the end, within each problem's tolerance; a wrong answer that matches a classic slip names it, every
+miss names the room that taught it, and a line is ready to paste into the fight as evidence. The **Flawed Ledger** holds
+three short evaluation reports — a leaky clinic, a chest tuned on the test, a quiet fraud at about 2% positives — with
+the six kinds of flaw planted among their lines; flag a line, name the flaw, then reveal what was found, missed or
+wrongly flagged, and the score as reported against the honest one. Both draw on data written once by
+`scripts/guardian-data.ts` (run with `--check` to verify `src/content/guardianData.data.ts`). The hall is drawn as a
+solemn stone court: glyph pillars, braziers that flicker, and the Guardian seated in its niche — awake, speaking with
+its glyphs pulsing, blinking. Before it, a five-axis inlay lights each criterion as the last fight rated it, and once
+the Guardian is defeated the sigil ring opens on a lit passage, the Guardian bows its head and the Axiom Sigil hangs in
+the Hall of Attempts. A fight won over the room changes the hall at once.
 
 The room shows at whole-number scales, never below 2×; when it does not fit, the camera follows the explorer.
 

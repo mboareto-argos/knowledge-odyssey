@@ -48,6 +48,67 @@ describe('interiors', () => {
     expect(stones.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'explorable', 'explorable', 'lesson', 'mentor', 'practice', 'resources']);
     expect(stones.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['lensStone', 'sortingRing']);
     expect(stones.route).toEqual(['sorting-ring', 'lens-stone', 'cairn', 'lantern-stone', 'survey-slab', 'message-stone', 'memory-cairn']);
+    const gate = interiorOf('w1-guardian')!;
+    expect(gate.name).toBe('The Guardian’s Gate');
+    expect([gate.width, gate.height]).toEqual([336, 224]);
+    expect(gate.points).toHaveLength(8);
+    expect(gate.npcs.map((n) => n.id)).toEqual(['guardian']);
+    expect(gate.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'explorable', 'explorable', 'lesson', 'mentor', 'practice', 'resources']);
+    expect(gate.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['flawedLedger', 'reckoningTablets']);
+    expect(gate.route).toEqual(['reckoning-tablets', 'flawed-ledger', 'axiom-shelf', 'examiners-table', 'unseen-chest', 'speakers-dais', 'hall-of-attempts']);
+  });
+
+  it('every World 01 place has a room, the boss’s too, and the Guardian is its own mentor (ADR 0022)', () => {
+    for (const n of JOURNEY.nodes.filter((x) => x.world === 'w1')) expect(interiorOf(n.id), n.id).toBeDefined();
+    const gate = interiorOf('w1-guardian')!;
+    expect(JOURNEY.nodes.find((n) => n.id === gate.place)!.kind).toBe('boss');
+    const mentor = gate.points.find((p) => p.kind === 'mentor')!;
+    expect(mentor.npc).toBe('guardian');
+    // The Guardian sits in its niche: larger than a person, its feet on solid stone, drawn inside the room.
+    const frames = personFrames('guardian');
+    for (const f of frames) expect([f.width, f.height]).toEqual([56, 72]);
+    const npc = gate.npcs[0]!;
+    expect(canStand(gate, npc.at.x, npc.at.y - 2)).toBe(false);
+    expect(npc.at.y - frames[0]!.height + 1).toBeGreaterThanOrEqual(0);
+    expect(frames[0]!.data.join()).toBe(frames.at(-1)!.data.join());
+  });
+
+  it('draw the Guardian’s Gate for its place’s state: the axes lit by the last fight, and after the victory the Guardian bowed (ADR 0022)', () => {
+    const gate = interiorOf('w1-guardian')!;
+    const key = (f: { data: ArrayLike<number> }) => Array.from(f.data).join();
+    // Four distinct poses: awake, speaking and a blink before, bowed after; each animation starts and ends on the same picture.
+    const before = personFrames('guardian');
+    const after = personFrames('guardianBowed');
+    expect(new Set([...before, ...after].map(key)).size).toBe(5);
+    for (const fs of [before, after]) {
+      expect(key(fs[0]!)).toBe(key(fs.at(-1)!));
+      for (const f of fs) expect([f.width, f.height]).toEqual([56, 72]);
+    }
+    const dark = interiorArt(gate, { done: false, glow: [0, 0, 0, 0, 0] });
+    const lit = interiorArt(gate, { done: false, glow: [1, 0, 0, 0, 0] });
+    const bright = interiorArt(gate, { done: false, glow: [2, 0, 0, 0, 0] });
+    const won = interiorArt(gate, { done: true, glow: [1, 1, 1, 1, 1] });
+    expect(key(lit.base)).not.toBe(key(dark.base));
+    expect(key(bright.base)).not.toBe(key(lit.base));
+    // A bright axis carries its own light; the victory swaps the Guardian's look and opens the sigil.
+    expect(bright.lights.length).toBe(dark.lights.length + 1);
+    expect(dark.looks).toBeUndefined();
+    expect(won.looks).toEqual({ guardian: 'guardianBowed' });
+    expect(key(won.base)).not.toBe(key(interiorArt(gate, { done: false, glow: [1, 1, 1, 1, 1] }).base));
+    // The same state gives the same art, built once.
+    expect(interiorArt(gate, { done: false, glow: [1, 0, 0, 0, 0] })).toBe(lit);
+    // The braziers flicker, and their fire moves.
+    expect(dark.flicker).toHaveLength(2);
+    expect(dark.props.filter((q) => (q.frames?.length ?? 0) > 1)).toHaveLength(2);
+  });
+
+  it('draw every other room the same whatever its place’s state', () => {
+    for (const d of INTERIORS.filter((x) => x.art !== 'guardian')) {
+      const a = interiorArt(d);
+      const b = interiorArt(d, { done: true, glow: [2, 2] });
+      expect(Array.from(b.base.data).join(), d.place).toBe(Array.from(a.base.data).join());
+      expect(b.looks, d.place).toBeUndefined();
+    }
   });
 
   it('show each step at one point: the place’s English step at its English point, the rest at its practice point (ADR 0020)', () => {
@@ -63,7 +124,7 @@ describe('interiors', () => {
   });
 
   it('suggest a route through every point but the mentor, once each', () => {
-    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!, interiorOf('w1-stones')!]) {
+    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!, interiorOf('w1-stones')!, interiorOf('w1-guardian')!]) {
       const others = d.points.filter((p) => p.kind !== 'mentor').map((p) => p.id);
       expect([...d.route!].sort(), d.place).toEqual(others.sort());
     }

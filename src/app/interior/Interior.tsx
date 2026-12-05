@@ -14,14 +14,17 @@ import { ContourTable } from './ContourTable';
 import { Kit } from './Kit';
 import { LabelSorter } from './LabelSorter';
 import { LearningLoop } from './LearningLoop';
-import { Archive, English, KIND_ICON, Lesson, Mentor, Practice, Resources } from './panels';
+import { Archive, English, KIND_ICON, Lesson, Mentor, OralPrep, Practice, Resources } from './panels';
 import { warmupPassed } from './Route';
 import { CurveBench } from './CurveBench';
 import { ParcelMap } from './ParcelMap';
 import { ThresholdGate } from './ThresholdGate';
 import { SortingRing } from './SortingRing';
 import { LensStone } from './LensStone';
+import { FlawedLedger } from './FlawedLedger';
+import { ReckoningTablets } from './ReckoningTablets';
 import { useRoomOnly } from './roomOnly';
+import { roomStateOf } from './roomState';
 import { SlopeScope } from './SlopeScope';
 import { TallyBoard } from './TallyBoard';
 import { newVisit, visitReducer, type Update, type Visit, type VisitAction } from './visit';
@@ -69,6 +72,10 @@ function Room({ def }: { def: InteriorDef }) {
   const [visit, dispatch] = useReducer(visitReducer, undefined, newVisit);
   const visited = visit.visited;
   const p = nodePanel(JOURNEY, ledger, def.place);
+  // The room's art follows its place's state: a fight won over the room changes it at once (ADR 0022).
+  const roomState = useMemo(() => roomStateOf(JOURNEY, ledger, def.place), [ledger, def.place]);
+  const roomStateRef = useRef(roomState);
+  roomStateRef.current = roomState;
 
   // Kept in refs so the canvas, created once, reads the latest state.
   const state = useRef({ open, greeted, visited });
@@ -84,9 +91,12 @@ function Room({ def }: { def: InteriorDef }) {
 
   useEffect(() => {
     const v = createInteriorView(stage.current!, def, heroWearing(looks ? looks.split('+') : []), {
+      state: roomStateRef.current,
       open: () => state.current.open,
       fresh: () => freshPoints(def, state.current.greeted, state.current.visited),
       busy: (e) => {
+        // The boss fight over the room takes the keys (ADR 0022).
+        if (useApp.getState().bossFight) return true;
         const t = e.target as HTMLElement | null;
         if (!t) return false;
         if (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) return true;
@@ -105,6 +115,7 @@ function Room({ def }: { def: InteriorDef }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [def]);
   useEffect(() => view.current?.setHero(heroWearing(looks ? looks.split('+') : [])), [looks]);
+  useEffect(() => view.current?.setRoomState(roomState), [roomState]);
 
   // H shows or hides the bar, as on the map; a phone on its side always has the room only.
   const toggle = useRef(() => {});
@@ -113,7 +124,7 @@ function Room({ def }: { def: InteriorDef }) {
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== 'h' || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key.toLowerCase() !== 'h' || e.metaKey || e.ctrlKey || e.altKey || useApp.getState().bossFight) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
       toggle.current();
@@ -124,7 +135,8 @@ function Room({ def }: { def: InteriorDef }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      // Escape closes the boss fight first; the room stays as it was.
+      if (e.key !== 'Escape' || useApp.getState().bossFight) return;
       if (state.current.open) setOpen(null);
       else exitRef.current();
     };
@@ -278,6 +290,8 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       gate: ((next) => dispatch({ type: 'gate', next })) as Update<'gate'>,
       ring: ((next) => dispatch({ type: 'ring', next })) as Update<'ring'>,
       lens: ((next) => dispatch({ type: 'lens', next })) as Update<'lens'>,
+      tablets: ((next) => dispatch({ type: 'tablets', next })) as Update<'tablets'>,
+      ledger: ((next) => dispatch({ type: 'ledger', next })) as Update<'ledger'>,
     }),
     [dispatch],
   );
@@ -295,6 +309,8 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
     case 'archive':
       return <Archive def={def} p={p} />;
     case 'english':
+      // A boss's English point prepares the explain criterion's oral (ADR 0022).
+      if (kit?.oral) return <OralPrep place={def.place} oral={kit.oral} />;
       return <English place={def.place} p={p} vocabulary={kit?.vocabulary} cards={visit.cards} updateCards={up.cards} warmup={warmupPassed(kit, visit.warmup)} />;
     case 'kit':
       return kit?.setup ? <Kit setup={kit.setup} s={visit.kit} update={up.kit} journal={journal} /> : <Missing point={point} />;
@@ -309,6 +325,8 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       if (point.widget === 'thresholdGate' && kit?.gate) return <ThresholdGate gate={kit.gate} s={visit.gate} update={up.gate} journal={journal} />;
       if (point.widget === 'sortingRing' && kit?.ring) return <SortingRing ring={kit.ring} s={visit.ring} update={up.ring} journal={journal} />;
       if (point.widget === 'lensStone' && kit?.lens) return <LensStone lens={kit.lens} s={visit.lens} update={up.lens} journal={journal} />;
+      if (point.widget === 'reckoningTablets' && kit?.tablets) return <ReckoningTablets tablets={kit.tablets} s={visit.tablets} update={up.tablets} journal={journal} />;
+      if (point.widget === 'flawedLedger' && kit?.ledger) return <FlawedLedger ledger={kit.ledger} s={visit.ledger} update={up.ledger} journal={journal} />;
       return <Missing point={point} />;
   }
 }

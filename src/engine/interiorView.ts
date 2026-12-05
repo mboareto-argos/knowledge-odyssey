@@ -1,5 +1,5 @@
 import { gradeSprite, lightScene } from '../art/v2/compose';
-import { interiorArt, personFrames } from '../art/v2/interiors';
+import { interiorArt, NO_STATE, personFrames, type RoomState } from '../art/v2/interiors';
 import { spriteCanvas } from '../art/v2/preview/live';
 import type { PixelBuffer } from '../art/pixel';
 import type { CharacterSheet, Facing } from '../art/sprites/character';
@@ -19,6 +19,8 @@ export interface InteriorView {
   /** Walk to a point and use it on arrival. */
   go(id: string): void;
   setHero(sheet: CharacterSheet): void;
+  /** Redraw the room for a new state of its place (ADR 0022): the Guardian defeated, the rubric's axes lit. */
+  setRoomState(s: RoomState): void;
   /**
    * What the HUD and an open panel hide of the stage, in stage pixels. The
    * scale is taken from what the HUD leaves; the camera keeps the explorer
@@ -38,6 +40,8 @@ export interface InteriorOptions {
   readonly onUse: (id: string) => void;
   readonly onNear: (id: string | null) => void;
   readonly onLeave: () => void;
+  /** The place's state the room's art is drawn for, at first (none: the default). */
+  readonly state?: RoomState;
 }
 
 /** Steering speed in room pixels per millisecond. */
@@ -51,13 +55,6 @@ const KEYS: Readonly<Record<string, readonly [number, number]>> = {
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function createInteriorView(host: HTMLElement, d: Interior, sheet: CharacterSheet, o: InteriorOptions): InteriorView {
-  const art = interiorArt(d);
-  const ambient = art.grade.ambient;
-  const base = document.createElement('canvas');
-  base.width = d.width;
-  base.height = d.height;
-  base.getContext('2d')!.putImageData(new ImageData(lightScene(art.base, art.lights, art.grade) as Uint8ClampedArray<ArrayBuffer>, d.width, d.height), 0, 0);
-
   const canvas = document.createElement('canvas');
   canvas.className = 'interior-canvas';
   canvas.setAttribute('aria-hidden', 'true');
@@ -67,22 +64,40 @@ export function createInteriorView(host: HTMLElement, d: Interior, sheet: Charac
   host.append(canvas, tag);
   const g = canvas.getContext('2d')!;
 
-  // Furniture that stands up from the floor, lit like the room and drawn in depth order.
-  // Animated props are lit once per frame, up front.
-  const props = art.props.map((q) => {
-    const canvases = (q.frames ?? [q.buf]).map((buf) => {
-      const c = document.createElement('canvas');
-      c.width = buf.width;
-      c.height = buf.height;
-      const lit = lightScene(buf, art.lights.map((l) => ({ ...l, x: l.x - q.x, y: l.y - q.y })), art.grade);
-      const alpha = buf.toRGBA();
-      for (let i = 3; i < lit.length; i += 4) lit[i] = alpha[i]!;
-      c.getContext('2d')!.putImageData(new ImageData(lit as Uint8ClampedArray<ArrayBuffer>, c.width, c.height), 0, 0);
-      return c;
+  // The room's art for its place's state (ADR 0022), rebuilt when that state changes.
+  let state: RoomState = o.state ?? NO_STATE;
+  let art = interiorArt(d, state);
+  let ambient = art.grade.ambient;
+  const base = document.createElement('canvas');
+  base.width = d.width;
+  base.height = d.height;
+  type Prop = { canvases: HTMLCanvasElement[]; frameMs: number; x: number; y: number; baseY: number };
+  type Person = (typeof d.npcs)[number] & { frames: HTMLCanvasElement[] };
+  let props: Prop[] = [];
+  let people: Person[] = [];
+  const paint = () => {
+    ambient = art.grade.ambient;
+    base.getContext('2d')!.putImageData(new ImageData(lightScene(art.base, art.lights, art.grade) as Uint8ClampedArray<ArrayBuffer>, d.width, d.height), 0, 0);
+    // Furniture that stands up from the floor, lit like the room and drawn in depth order.
+    // Animated props are lit once per frame, up front.
+    props = art.props.map((q) => {
+      const canvases = (q.frames ?? [q.buf]).map((buf) => {
+        const c = document.createElement('canvas');
+        c.width = buf.width;
+        c.height = buf.height;
+        const lit = lightScene(buf, art.lights.map((l) => ({ ...l, x: l.x - q.x, y: l.y - q.y })), art.grade);
+        const alpha = buf.toRGBA();
+        for (let i = 3; i < lit.length; i += 4) lit[i] = alpha[i]!;
+        c.getContext('2d')!.putImageData(new ImageData(lit as Uint8ClampedArray<ArrayBuffer>, c.width, c.height), 0, 0);
+        return c;
+      });
+      return { canvases, frameMs: q.frameMs ?? 150, x: q.x, y: q.y, baseY: q.baseY };
     });
-    return { canvases, frameMs: q.frameMs ?? 150, x: q.x, y: q.y, baseY: q.baseY };
-  });
-  const people = d.npcs.map((n) => ({ ...n, frames: personFrames(n.look).map((f) => spriteCanvas(gradeSprite(f, ambient))) }));
+    // A room's state may draw a person with another look (the Guardian bowed after its defeat).
+    people = d.npcs.map((n) => ({ ...n, frames: personFrames(art.looks?.[n.id] ?? n.look).map((f) => spriteCanvas(gradeSprite(f, ambient))) }));
+  };
+  paint();
+  let sheetNow = sheet;
   let hero = gradeHero(sheet, ambient);
   const ctl = new HeroController(d.spawn, SPEED);
   ctl.steer(d.spawn, 'up');
@@ -287,7 +302,15 @@ export function createInteriorView(host: HTMLElement, d: Interior, sheet: Charac
   return {
     go,
     setHero: (s) => {
+      sheetNow = s;
       hero = gradeHero(s, ambient);
+    },
+    setRoomState: (s) => {
+      if (s.done === state.done && s.glow.join() === state.glow.join()) return;
+      state = s;
+      art = interiorArt(d, s);
+      paint();
+      hero = gradeHero(sheetNow, ambient);
     },
     setInsets: (hud, panel) => {
       const same = (a: Insets, b: Insets) => a.top === b.top && a.right === b.right && a.bottom === b.bottom && a.left === b.left;
