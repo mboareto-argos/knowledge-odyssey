@@ -1,9 +1,10 @@
 import type { Answer, Os, SetupPath } from '../../content/studyKits';
+import type { Mark } from '../../domain/ledger';
 
 /**
  * What a learner does during one visit to an interior: points opened, kit
  * checkboxes, the loop's w and log, sorter answers, word-card drafts, the
- * warm-up, the Observatory's two widgets, the Cottage's two, the Yard's two and the Stones' two.
+ * warm-up, the Observatory's two widgets, the Cottage's two, the Yard's two, the Stones' two and the Guardian's two.
  * It lives in the room while it is open, so switching panels loses nothing,
  * and it is dropped on leaving. It is never saved and never reaches the
  * journal: XP still comes only from recorded evidence.
@@ -62,6 +63,14 @@ export interface Visit {
   readonly ring: { readonly station: string; readonly start: string | null; readonly h: number; readonly outlier: boolean };
   /** The Lens Stone: station, raw or standardised, K (null: the default) and the rings' labels revealed. */
   readonly lens: { readonly station: string; readonly standard: boolean; readonly k: number | null; readonly revealed: boolean };
+  /**
+   * The Reckoning Tablets: the list picked (null: the kit's first), when its
+   * clock started (null: not started), the answers typed by problem id, and
+   * the time taken when the list was checked (null: not yet) (ADR 0022).
+   */
+  readonly tablets: { readonly list: string | null; readonly started: number | null; readonly answers: Readonly<Record<string, string>>; readonly checkedAfter: number | null };
+  /** The Flawed Ledger: the report shown (null: the first), each report's marks by line, and which reports are revealed. */
+  readonly ledger: { readonly report: string | null; readonly marks: Readonly<Record<string, Readonly<Record<number, Mark>>>>; readonly revealed: Readonly<Record<string, boolean>> };
 }
 
 export interface Choice {
@@ -96,6 +105,8 @@ export const newVisit = (): Visit => ({
   gate: { station: 'balanced', t: null, cost: null },
   ring: { station: 'step', start: null, h: 0, outlier: false },
   lens: { station: 'scale', standard: false, k: null, revealed: false },
+  tablets: { list: null, started: null, answers: {}, checkedAfter: null },
+  ledger: { report: null, marks: {}, revealed: {} },
 });
 
 export function visitReducer(s: Visit, a: VisitAction): Visit {

@@ -17,12 +17,12 @@ import { z } from 'zod';
  *   explorable→ one interactive explanation, named by `widget`
  *
  * Coordinates are in the interior's art pixels; points stand where the
- * explorer's feet go to use them. The World 01 library, camp, observatory, cottage and yard have one so far.
+ * explorer's feet go to use them. Every World 01 place has one: the library, camp, observatory, cottage, yard, standing stones and the Guardian's gate.
  */
 export const POINT_KINDS = ['mentor', 'resources', 'lesson', 'practice', 'archive', 'english', 'kit', 'explorable'] as const;
 export type PointKind = (typeof POINT_KINDS)[number];
 /** The interactive explanations that exist; one is added when a place needs it. */
-export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate', 'sortingRing', 'lensStone'] as const;
+export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate', 'sortingRing', 'lensStone', 'reckoningTablets', 'flawedLedger'] as const;
 export type Widget = (typeof WIDGETS)[number];
 
 const Pt = z.object({ x: z.number(), y: z.number() });
@@ -449,6 +449,68 @@ const STONES: Interior = {
   route: ['sorting-ring', 'lens-stone', 'cairn', 'lantern-stone', 'survey-slab', 'message-stone', 'memory-cairn'],
 };
 
-export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD, STONES].map((d) => InteriorSchema.parse(d));
+/**
+ * The Guardian's Gate, inside (ADR 0022): a stone hall cut under the
+ * Guardian's head, where nothing new is taught. The Guardian sits in a niche
+ * in the north wall, and is both the mentor and the boss; a five-axis inlay
+ * in the floor before it stands for the rubric. One point prepares each
+ * criterion: the Reckoning Tablets (solve) and the Flawed Ledger (analyse)
+ * on the side walls, the Examiner's Table (justify) and the Speaker's Dais
+ * (explain) by the gate, the Unseen Chest (implement) in the middle. The
+ * shelf and the hall of attempts stand against the north wall.
+ */
+const GUARDIAN: Interior = {
+  place: 'w1-guardian',
+  name: 'The Guardian’s Gate',
+  art: 'guardian',
+  width: 336,
+  height: 224,
+  spawn: { x: 168, y: 204 },
+  exit: { x: 152, y: 213, w: 32, h: 11 },
+  solid: [
+    // The north wall with the Guardian's niche, the side walls, and the south wall on each side of the gate.
+    { x: 0, y: 0, w: 336, h: 60 },
+    { x: 0, y: 0, w: 10, h: 224 },
+    { x: 326, y: 0, w: 10, h: 224 },
+    { x: 0, y: 212, w: 152, h: 12 },
+    { x: 184, y: 212, w: 152, h: 12 },
+    // The Guardian, seated in its niche, and the two braziers beside it.
+    { x: 140, y: 60, w: 56, h: 28 },
+    { x: 104, y: 60, w: 16, h: 14 },
+    { x: 216, y: 60, w: 16, h: 14 },
+    // Furniture.
+    { x: 10, y: 112, w: 48, h: 24 }, // the Reckoning Tablets
+    { x: 278, y: 112, w: 48, h: 24 }, // the Flawed Ledger
+    { x: 150, y: 154, w: 36, h: 12 }, // the Unseen Chest
+    { x: 28, y: 176, w: 60, h: 16 }, // the Examiner's Table
+    { x: 248, y: 176, w: 60, h: 16 }, // the Speaker's Dais
+  ],
+  npcs: [
+    {
+      id: 'guardian',
+      name: 'The Mathematical Guardian',
+      look: 'guardian',
+      at: { x: 168, y: 88 },
+      greeting: [
+        'You have walked the whole of the Foundations to stand here. I do not ask what you read. I ask what you can show.',
+        'Five questions, and every one must hold: explain, solve, implement, analyse, justify. Each has a place in this hall to prepare it.',
+        'Fall, and you may return. I keep what you said.',
+      ],
+    },
+  ],
+  points: [
+    { id: 'guardian', kind: 'mentor', label: 'The Mathematical Guardian', hint: 'The Guardian: your readiness, a route to review, and the fight.', box: { x: 140, y: 16, w: 56, h: 72 }, stand: { x: 168, y: 108 }, npc: 'guardian' },
+    { id: 'reckoning-tablets', kind: 'explorable', widget: 'reckoningTablets', label: 'Reckoning Tablets', hint: 'Solve against the clock, with no reference open.', box: { x: 14, y: 96, w: 44, h: 40 }, stand: { x: 74, y: 128 } },
+    { id: 'flawed-ledger', kind: 'explorable', widget: 'flawedLedger', label: 'Flawed Ledger', hint: 'Find what is wrong in an evaluation someone else wrote.', box: { x: 278, y: 96, w: 44, h: 40 }, stand: { x: 262, y: 128 } },
+    { id: 'axiom-shelf', kind: 'resources', label: 'Axiom Shelf', hint: 'Study materials for this place.', box: { x: 22, y: 8, w: 52, h: 52 }, stand: { x: 48, y: 76 } },
+    { id: 'examiners-table', kind: 'lesson', label: 'Examiner’s Table', hint: 'Defend your choices to an AI examiner.', box: { x: 28, y: 160, w: 60, h: 32 }, stand: { x: 58, y: 204 } },
+    { id: 'unseen-chest', kind: 'practice', label: 'Unseen Chest', hint: 'The trial’s task, and a dataset you have not seen.', box: { x: 150, y: 140, w: 36, h: 26 }, stand: { x: 168, y: 180 } },
+    { id: 'speakers-dais', kind: 'english', label: 'Speaker’s Dais', hint: 'Prepare the twenty minutes you will say without notes.', box: { x: 248, y: 160, w: 60, h: 32 }, stand: { x: 278, y: 204 } },
+    { id: 'hall-of-attempts', kind: 'archive', label: 'Hall of Attempts', hint: 'Every fight you have fought, and what it said.', box: { x: 262, y: 8, w: 52, h: 52 }, stand: { x: 288, y: 76 } },
+  ],
+  route: ['reckoning-tablets', 'flawed-ledger', 'axiom-shelf', 'examiners-table', 'unseen-chest', 'speakers-dais', 'hall-of-attempts'],
+};
+
+export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD, STONES, GUARDIAN].map((d) => InteriorSchema.parse(d));
 
 export const interiorOf = (place: string): Interior | undefined => INTERIORS.find((d) => d.place === place);

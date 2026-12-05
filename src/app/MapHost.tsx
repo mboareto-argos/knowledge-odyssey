@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 
 import { heroWearing, itemIcon } from '../art/v2/gear';
 import { prepareLiveView } from '../art/v2/preview/live';
+import { interiorOf } from '../content/interiors';
 import { JOURNEY } from '../content/journey';
 import { wornGear } from '../domain/items';
 import { canVisit, nodeStates, worldUnlocked, type Progress } from '../domain/progress';
@@ -81,7 +82,8 @@ export function MapHost() {
         if (JOURNEY.worlds.some((w) => w.id === id)) return openWorld(id);
         select(id);
         const n = JOURNEY.nodes.find((x) => x.id === id);
-        if (n?.kind === 'boss') openBossFight(id);
+        // A boss with a room is chosen like any place: its panel offers the fight or the room (ADR 0022).
+        if (n?.kind === 'boss' && !interiorOf(id)) openBossFight(id);
       },
       onArrive: (id) => {
         if (useApp.getState().arriving === id) setArriving(null);

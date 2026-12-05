@@ -197,6 +197,67 @@ export function readingPrompt(): string {
   ].join('\n');
 }
 
+/** A block of a boss's oral, at its English point: three follow-up questions, as an examiner asks them (ADR 0022). */
+export function mockOralPrompt(node: QuestNode, block: { readonly title: string; readonly covers: readonly string[] }, minutes: number): string {
+  return [
+    ...ENGLISH_COACH,
+    '',
+    LEARNER.profile,
+    `I am preparing a ${minutes}-minute oral explanation in English, without notes, for "${node.title}": ${node.objective}`,
+    `This part is "${block.title}". It must cover:`,
+    list(block.covers),
+    '',
+    'Let me explain this part aloud for about five minutes without interrupting. Then ask me three follow-up questions, one at a time, as a demanding examiner would: one that checks I understand it rather than recite it, one that asks for a small worked example, and one that connects it to another part of how a model learns. I answer without notes.',
+    'After each answer, say whether it would meet the bar and what was missing, then correct my English.',
+    '',
+    'Start by asking me to begin.',
+  ].join('\n');
+}
+
+/** At a boss's lesson point: a sceptical examiner questions each technical choice (ADR 0022). */
+export function examinerPrompt(node: QuestNode, rules: readonly string[] = []): string {
+  const justify = node.rubric?.find((c) => c.id === 'justify');
+  return [
+    'You are a sceptical examiner for a machine-learning assessment.',
+    LEARNER.profile,
+    `The assessment is "${node.title}": ${node.objective}`,
+    ...(justify ? [`The criterion you examine: ${justify.label} — ${justify.description}`] : []),
+    '',
+    'I will describe the project I am defending: the problem, the data, the model, the features, the learning rate, the regularisation, the threshold and the metric. Question each choice in turn: what I chose, the number that supports it, what I would have chosen otherwise, and what would change my mind.',
+    ...(rules.length ? ['', 'Rules:', list(rules)] : []),
+    '',
+    'Ask me to describe my project first.',
+  ].join('\n');
+}
+
+/** For a boss's analyse criterion: the learner pastes an evaluation and finds its flaws (ADR 0022). */
+/** After the Reckoning Tablets: fresh problems of the kinds missed, one at a time, never the answer. */
+export function tabletsPrompt(missed: readonly string[]): string {
+  return [
+    'You are my tutor for the mathematics behind machine learning.',
+    LEARNER.profile,
+    missed.length
+      ? `Against the clock, I just missed these kinds of problem: ${missed.join('; ')}.`
+      : 'Against the clock, I just solved ten problems: a matrix product, a determinant, the chain rule, a gradient, a descent step, Bayes with a base rate, an expectation, a variance, a likelihood and a norm.',
+    '',
+    `Set me one fresh problem of ${missed.length ? 'each of those kinds' : 'each kind'}, one at a time, with numbers that work out by hand. Wait for my answer and my working. Never give me the answer: when I am wrong, ask a question that points at the step where it went wrong.`,
+    'When I have them all right, set me one harder problem that combines two of them.',
+  ].join('\n');
+}
+
+export function ledgerPrompt(): string {
+  return [
+    'You are my reviewer for machine-learning evaluations.',
+    LEARNER.profile,
+    'I am practising finding what is wrong in an evaluation someone else wrote.',
+    '',
+    'Write me a short evaluation report of a model — six to eight lines: the data, how it was split, what was tuned and on which set, and the scores reported. Hide two or three flaws in it, chosen from: the target leaking in through a column known only afterwards, scaling or feature selection fitted before the split, a choice made on the test set, accuracy reported where one class is rare, a random split of data with a time order, the same rows in training and test.',
+    'Then wait while I name each flaw, the line it is in, what it does to the reported score, and how to fix it. Do not hint. When I am done, tell me which flaws I found, which I missed, and whether I named any that are not flaws.',
+    '',
+    'Then offer me another report, a little harder.',
+  ].join('\n');
+}
+
 /** More supervised-or-unsupervised scenarios, after the Sorting Crates. */
 export function sorterPrompt(): string {
   return [
