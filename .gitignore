@@ -5,3 +5,5 @@ dist
 test-results
 art-export
 *.tsbuildinfo
+playwright-report
+blob-report

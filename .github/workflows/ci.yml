@@ -1,5 +1,6 @@
 # Every pull request and every push to main: the tests, the type check, the
-# build, and the three generated data files checked against their generators.
+# build, and the three generated data files checked against their generators;
+# and, in a job of its own running alongside, the smoke tests in a real browser.
 name: CI
 
 on:
@@ -33,3 +34,39 @@ jobs:
         run: npx vite build
       - name: Generated data is up to date
         run: npm run check:data
+
+  e2e:
+    # The smoke tests (ADR 0023): the production build in Chromium.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Playwright version
+        id: pw
+        run: echo "version=$(npx playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: pw-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: Install Chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Install Chromium's system libraries
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - name: Smoke tests
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
