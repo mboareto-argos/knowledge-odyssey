@@ -47,9 +47,22 @@ logic in `scripts/lib/links.ts`):
 - First run (2026-12-06): 86 links, 81 ok, no broken.
   - **Redirected (4):** the three 3Blue1Brown topic pages (`/topics/x` now
     goes to `/?topic=x`) and Anthropic's "Building effective agents" (now
-    under `/research/`). They still work and are left for a content change.
+    under `/research/`). They still worked, and were updated the same day
+    (see below).
   - **Unverified (1):** claude.ai, as expected.
 - Vitest covers the collection, the reading of answers, the visit limits and
   the report, with no network.
 - A site that starts refusing robots shows up as broken. If a check by hand
   shows the page is fine, add the site to `BLOCKERS`.
+
+## Update — redirects fixed (2026-12-06)
+
+The four redirected links now point at their final addresses:
+
+- the 3Blue1Brown pages `?topic=linear-algebra`, `?topic=calculus` and
+  `?topic=neural-networks`;
+- Anthropic's `/research/building-effective-agents`.
+
+Each is defined once in `src/content/journey.ts` and shared by every place
+that cites it. The checker now reports 86 links: 85 ok, 0 redirected,
+0 broken, and claude.ai unverified.

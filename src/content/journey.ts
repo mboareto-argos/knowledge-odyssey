@@ -84,11 +84,11 @@ function rubric(explain: string, solve: string, implement: string, analyse: stri
 }
 
 const R = {
-  la3b1b: { title: '3Blue1Brown — Essence of Linear Algebra', url: 'https://www.3blue1brown.com/topics/linear-algebra', kind: 'video', note: 'A short animated series that builds the geometric intuition: vectors, linear transformations, matrix multiplication as composition, determinants.' },
-  calc3b1b: { title: '3Blue1Brown — Essence of Calculus', url: 'https://www.3blue1brown.com/topics/calculus', kind: 'video', note: 'Chapters 1–4 build the intuition: what a derivative is, the rules seen geometrically, and the chain rule.' },
+  la3b1b: { title: '3Blue1Brown — Essence of Linear Algebra', url: 'https://www.3blue1brown.com/?topic=linear-algebra', kind: 'video', note: 'A short animated series that builds the geometric intuition: vectors, linear transformations, matrix multiplication as composition, determinants.' },
+  calc3b1b: { title: '3Blue1Brown — Essence of Calculus', url: 'https://www.3blue1brown.com/?topic=calculus', kind: 'video', note: 'Chapters 1–4 build the intuition: what a derivative is, the rules seen geometrically, and the chain rule.' },
   d2lCalculus: { title: 'Dive into Deep Learning — Calculus', url: 'https://d2l.ai/chapter_preliminaries/calculus.html', kind: 'book', note: 'Derivatives, partial derivatives, gradients and the chain rule as code uses them, with plots.' },
   googleGd: { title: 'Google for Developers — Gradient descent', url: 'https://developers.google.com/machine-learning/crash-course/linear-regression/gradient-descent', kind: 'course', note: 'The official crash-course pages on gradient descent and on choosing the learning rate, with interactive exercises.' },
-  nn3b1b: { title: '3Blue1Brown — Neural Networks', url: 'https://www.3blue1brown.com/topics/neural-networks' },
+  nn3b1b: { title: '3Blue1Brown — Neural Networks', url: 'https://www.3blue1brown.com/?topic=neural-networks' },
   mml: { title: 'Mathematics for Machine Learning (Deisenroth, Faisal, Ong)', url: 'https://mml-book.github.io/', kind: 'book', note: 'The free textbook for the formal side, with exercises: linear algebra, analytic geometry, calculus and probability for ML.' },
   cs229Models: { title: 'Stanford CS229 — Machine Learning', url: 'https://cs229.stanford.edu/', kind: 'course', note: 'The lecture notes on linear regression, logistic regression and generalisation: the derivations you rebuild here, in full.' },
   mlccOverfitting: { title: 'Google for Developers — Datasets, generalization, and overfitting', url: 'https://developers.google.com/machine-learning/crash-course/overfitting', kind: 'course', note: 'The official crash-course module on splitting data, generalisation, overfitting and L2 regularisation.' },
@@ -113,7 +113,7 @@ const R = {
   attention: { title: 'Attention Is All You Need (Vaswani et al., 2017)', url: 'https://arxiv.org/abs/1706.03762' },
   hfLlm: { title: 'Hugging Face — LLM Course', url: 'https://huggingface.co/learn/llm-course' },
   hfAgents: { title: 'Hugging Face — Agents Course', url: 'https://huggingface.co/learn/agents-course' },
-  effectiveAgents: { title: 'Anthropic — Building effective agents', url: 'https://www.anthropic.com/engineering/building-effective-agents' },
+  effectiveAgents: { title: 'Anthropic — Building effective agents', url: 'https://www.anthropic.com/research/building-effective-agents' },
   mcp: { title: 'Model Context Protocol — specification and docs', url: 'https://modelcontextprotocol.io' },
   lostMiddle: { title: 'Lost in the Middle (Liu et al., 2023)', url: 'https://arxiv.org/abs/2307.03172' },
   rag: { title: 'Retrieval-Augmented Generation (Lewis et al., 2020)', url: 'https://arxiv.org/abs/2005.11401' },

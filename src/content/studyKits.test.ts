@@ -111,7 +111,7 @@ describe('the observatory kit and node (ADR 0017)', () => {
 
   it('has the four approved resources, the third objective and the tasks that start from the camp', () => {
     expect(obs.resources.map((r) => r.url)).toEqual([
-      'https://www.3blue1brown.com/topics/calculus',
+      'https://www.3blue1brown.com/?topic=calculus',
       'https://mml-book.github.io/',
       'https://d2l.ai/chapter_preliminaries/calculus.html',
       'https://developers.google.com/machine-learning/crash-course/linear-regression/gradient-descent',
