@@ -30,6 +30,7 @@ foundations, deep learning, LLMs, agents, production and research.
 | Guardian's Gate interior | ✅ Walk into the World 01 boss's hall, a stone room under the Guardian's head, where nothing new is taught — the Mathematical Guardian in its niche is both the mentor and the boss, and one point prepares each criterion of its rubric: Reckoning Tablets (solve), Flawed Ledger (analyse), Unseen Chest (implement), Speaker's Dais (explain) and Examiner's Table (justify), with the Axiom Shelf and the Hall of Attempts. An adaptive review in six units rests on every World 01 check, the Guardian marks the weakest criterion and leads to the point that prepares it, the Dais prepares a 20-minute oral block by block, the Table holds a sceptical examiner, the Chest offers datasets the yard did not use, and the Hall lists every fight criterion by criterion. The boss fight opens over the room, and on the map the Guardian now opens its panel (fight or enter) like any place. The Reckoning Tablets set ten problems against a visible clock (three lists and a hard one, answers checked within a tolerance, every miss sent back to the room that taught it, an evidence line to copy), and the Flawed Ledger hides flaws in three evaluation reports and shows the score as reported against the honest one. Its five-axis inlay lights each criterion by the last fight (Meets, or brightly for Strong), and once the Guardian is defeated the sigil ring opens on a lit passage, the Guardian bows and the Axiom Sigil hangs in the Hall of Attempts — `docs/adr/0022-guardian-interior.md`, `docs/proposals/w1-guardian-adaptive.md` |
 | Smoke tests | ✅ Playwright opens the production build in Chromium and walks a few journeys a player would (map, a room, the save, phone screens), failing on any console error; runs locally and as its own CI job — `docs/adr/0023-smoke-tests.md` |
 | Rooms on demand | ✅ A room's code (its art, study kits, widgets and data) is a chunk of its own, fetched when a place with a room is first selected, so the map starts with 569 kB of script instead of 949 kB (175 kB gzipped instead of 295 kB); a short curtain covers a slow fetch, and a failed one says so and offers Try again — `docs/adr/0024-lazy-rooms.md` |
+| Link checker | ✅ Every external link in the content (86 today) is visited weekly and on demand, and broken ones are reported with the place they appear in; redirects worth updating and sites that refuse robots are listed apart — `docs/adr/0025-link-checker.md` |
 | Trailhead Camp interior | ✅ Walk into the World 01 camp at dusk: the Trail Guide and a suggested route, a setup kit for Python, NumPy and JupyterLab (new or existing setup, macOS/Linux, PowerShell or CMD), the Learning Loop with a simplified optimiser, the Sorting Crates (supervised or unsupervised), word cards and "Where the trail leads"; practice lasts only for the visit, XP still comes only from evidence — `docs/adr/0015-camp-interior.md` |
 
 ## Commands
@@ -42,6 +43,7 @@ npm run test:e2e     # Playwright smoke tests on the production build (first tim
 npm run typecheck
 npm run build
 npm run check:data   # the generated data files match their generators (Curve Bench, Standing Stones, Guardian's Gate)
+npm run check:links  # every external link in the content (needs the network; also runs weekly in GitHub Actions)
 npm run art:export   # v1 PNG review sheets into ./art-export
 npx tsx scripts/export-v2.ts art-export/v2 2   # v2 maps as PNG (args: outDir scale [overworld|w1…w6] [x,y,w,h])
 ```
@@ -54,6 +56,11 @@ They check that the overworld draws, that a World 01 room can be reached by keyb
 save survives a reload, that phone screens (375×812, 812×375) have no sideways scroll and a room's panel fits, and that
 `art.html` and `style.html` load. Any console error fails a test. On a CI failure the report and traces are kept as an
 artifact for a week.
+
+The link checker (ADR 0025) visits every external link in the content: resources, kit references, datasets and their
+DOIs, and the assistants. It reports broken links with where they appear, redirects worth updating, and sites that
+refuse robots (claude.ai) to check by hand. It runs every Monday and on demand (`.github/workflows/links.yml`), not on
+pull requests, and fails only on a broken link.
 
 Rooms are loaded on demand (ADR 0024). Their code is a chunk of its own, fetched when a place with a room is first
 selected. `src/app/interior/RoomHost.tsx` is the only module outside it that refers to it, so nothing else outside

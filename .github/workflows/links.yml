@@ -1,0 +1,27 @@
+# Every external link in the content, checked weekly and on demand (ADR 0025).
+# Not on pull requests: it depends on other people's sites, which can be down
+# for an hour without anything here being wrong. The report is in the job
+# summary; the run fails only if a link is broken.
+name: Links
+
+on:
+  schedule:
+    - cron: '17 6 * * 1' # Mondays, 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check links
+        run: npm run check:links
