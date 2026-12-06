@@ -28,6 +28,7 @@ foundations, deep learning, LLMs, agents, production and research.
 | Practice Pavilion interior | ✅ Walk into the World 01 training yard, an open timber pavilion in daylight, clouds drifting between the posts and ribbons in the breeze — the Yard Master by the Sealed Chest, the Curve Bench (fit, choose, then break the sealed chest once) and the Threshold Gate (move a threshold, count what gets through, price the mistakes), Tool Rack (with open datasets), Planning Table, Build Bench (the project, recorded in five parts with a check each), Speaker's Stand (the English presentation) and Ribbon Post, with a suggested route, an adaptive route through ten units and "Ready for the Guardian?" — `docs/adr/0020-yard-interior.md`, `docs/proposals/w1-yard-adaptive.md` |
 | Standing Stones interior | ✅ Walk into the World 01 stone circle at dusk, its walls the stones themselves, runes pulsing on the Lens Stone and fireflies over the far bank — the Stone Reader by the Lens Stone, the Sorting Ring at the centre, Cairn of Tablets, Lantern Stone, Survey Slab, Message Stone and Memory Cairn, with a suggested route. The survey is recorded in four labelled parts (k-means from scratch, features and scale, choosing K, reading the groups) with six checks, an adaptive kit of seven units, a Bronze warm-up, three open datasets and tutor rules. The Sorting Ring steps k-means half a step at a time from four starts and with an outlier; the Lens Stone shows scale deciding the groups, the inertia and silhouette by K, and two rings k-means cuts in half — both reading centres generated offline (`scripts/stones-data.ts`) — `docs/adr/0021-stones-interior.md`, `docs/proposals/w1-stones-adaptive.md` |
 | Guardian's Gate interior | ✅ Walk into the World 01 boss's hall, a stone room under the Guardian's head, where nothing new is taught — the Mathematical Guardian in its niche is both the mentor and the boss, and one point prepares each criterion of its rubric: Reckoning Tablets (solve), Flawed Ledger (analyse), Unseen Chest (implement), Speaker's Dais (explain) and Examiner's Table (justify), with the Axiom Shelf and the Hall of Attempts. An adaptive review in six units rests on every World 01 check, the Guardian marks the weakest criterion and leads to the point that prepares it, the Dais prepares a 20-minute oral block by block, the Table holds a sceptical examiner, the Chest offers datasets the yard did not use, and the Hall lists every fight criterion by criterion. The boss fight opens over the room, and on the map the Guardian now opens its panel (fight or enter) like any place. The Reckoning Tablets set ten problems against a visible clock (three lists and a hard one, answers checked within a tolerance, every miss sent back to the room that taught it, an evidence line to copy), and the Flawed Ledger hides flaws in three evaluation reports and shows the score as reported against the honest one. Its five-axis inlay lights each criterion by the last fight (Meets, or brightly for Strong), and once the Guardian is defeated the sigil ring opens on a lit passage, the Guardian bows and the Axiom Sigil hangs in the Hall of Attempts — `docs/adr/0022-guardian-interior.md`, `docs/proposals/w1-guardian-adaptive.md` |
+| Smoke tests | ✅ Playwright opens the production build in Chromium and walks a few journeys a player would (map, a room, the save, phone screens), failing on any console error; runs locally and as its own CI job — `docs/adr/0023-smoke-tests.md` |
 | Trailhead Camp interior | ✅ Walk into the World 01 camp at dusk: the Trail Guide and a suggested route, a setup kit for Python, NumPy and JupyterLab (new or existing setup, macOS/Linux, PowerShell or CMD), the Learning Loop with a simplified optimiser, the Sorting Crates (supervised or unsupervised), word cards and "Where the trail leads"; practice lasts only for the visit, XP still comes only from evidence — `docs/adr/0015-camp-interior.md` |
 
 ## Commands
@@ -36,6 +37,7 @@ foundations, deep learning, LLMs, agents, production and research.
 npm install
 npm run dev          # / — the overworld app; /style.html — v2 art preview; /art.html — v1 Art Bible
 npm test             # Vitest
+npm run test:e2e     # Playwright smoke tests on the production build (first time: npx playwright install chromium)
 npm run typecheck
 npm run build
 npm run check:data   # the generated data files match their generators (Curve Bench, Standing Stones, Guardian's Gate)
@@ -44,7 +46,13 @@ npx tsx scripts/export-v2.ts art-export/v2 2   # v2 maps as PNG (args: outDir sc
 ```
 
 Every pull request and every push to `main` runs the same checks in GitHub Actions (`.github/workflows/ci.yml`):
-`npm ci`, the tests, the type check, the build and `npm run check:data`.
+`npm ci`, the tests, the type check, the build and `npm run check:data`, and in a second job the smoke tests.
+
+The smoke tests (`e2e/`, ADR 0023) open the production build in Chromium and use only what a player sees and presses.
+They check that the overworld draws, that a World 01 room can be reached by keyboard, entered, used and left, that the
+save survives a reload, that phone screens (375×812, 812×375) have no sideways scroll and a room's panel fits, and that
+`art.html` and `style.html` load. Any console error fails a test. On a CI failure the report and traces are kept as an
+artifact for a week.
 
 ## Map controls
 
