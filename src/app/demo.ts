@@ -1,4 +1,4 @@
-import type { RubricLevel } from '../content/balance';
+import type { ActivityKind, RubricLevel } from '../content/balance';
 import type { Journey } from '../content/schema';
 import { MASTERY, SKILL_LEVELS, type SkillLevel } from '../content/skills';
 import { apply, EMPTY_JOURNAL, fold, type Command, type Journal } from '../domain/journal';
@@ -10,12 +10,14 @@ import { heroLocation } from '../domain/progress';
  * progress". Every event a demo adds is tagged `demo`, so the HUD says the XP
  * on screen is demo data and a journal can always tell the difference.
  */
-export type DemoScenario = 'fresh' | 'midJourney';
+export type DemoScenario = 'fresh' | 'preBoss' | 'midJourney';
 /** What the demo bar shows: a loaded scenario, or progress changed by hand. */
 export type DemoState = DemoScenario | 'edited';
 
+/** In journey order: the bar lists them as they come. */
 export const DEMO_LABEL: Record<DemoScenario, string> = {
   fresh: 'Empty journey (demo)',
+  preBoss: 'Before the Guardian (demo)',
   midJourney: 'Mid-journey (demo)',
 };
 
@@ -61,8 +63,36 @@ function checks(node: string, marks: Record<string, RubricLevel>): Command[] {
   return Object.entries(marks).map(([check, level]) => ({ type: 'markCheck', node, check, level }));
 }
 
+/**
+ * World 01 done up to its boss (ADR 0022): every place the Guardian asks for,
+ * the optional standing stones left open, and checks marked so that "Ready
+ * for the Guardian?" shows each of its five states and names analyse as the
+ * criterion to prepare first.
+ */
+function preBoss(j: Journey): Command[] {
+  const record = (node: string, ...activities: ActivityKind[]): Command[] => activities.map((activity) => ({ type: 'record', node, activity, evidence: DEMO_EVIDENCE }));
+  return [
+    ...finish(j, 'w1-camp', true),
+    ...finish(j, 'w1-library', true),
+    // The observatory without its English step: its speaking check has no evidence yet.
+    ...finish(j, 'w1-observatory', false),
+    ...record('w1-observatory', 'explainWithoutNotes'),
+    ...finish(j, 'w1-cottage', true),
+    // The yard's presentation is recorded but not marked.
+    ...finish(j, 'w1-yard', true),
+    ...mastery(['linear-algebra', 'silver'], ['calculus', 'silver'], ['probability', 'bronze'], ['machine-learning', 'bronze']),
+    ...checks('w1-camp', { env: 'meets', framing: 'strong', loop: 'meets', glossary: 'meets' }),
+    ...checks('w1-library', { 'by-hand': 'meets', numpy: 'meets', similarity: 'strong', transform: 'meets', 'math-reading': 'meets' }),
+    ...checks('w1-observatory', { derivatives: 'strong', 'loss-gradients': 'strong', gradient: 'strong', descent: 'meets' }),
+    ...checks('w1-cottage', { describe: 'meets', bayes: 'meets', distributions: 'meets', likelihood: 'meets', recall: 'strong', 'listen-explain': 'meets' }),
+    // The evaluation went badly: implement and analyse both read it, and analyse has only one other check.
+    ...checks('w1-yard', { linear: 'meets', logistic: 'meets', evaluation: 'notYet', complexity: 'meets', report: 'meets' }),
+  ];
+}
+
 export function demoJournal(j: Journey, s: DemoScenario): Journal {
   if (s === 'fresh') return EMPTY_JOURNAL;
+  if (s === 'preBoss') return run(j, EMPTY_JOURNAL, preBoss(j), 0);
   const w1 = j.nodes.filter((n) => n.world === 'w1');
   const cmds: Command[] = [
     ...w1.filter((n) => n.kind !== 'boss' && n.id !== 'w1-stones').flatMap((n) => finish(j, n.id, n.kind === 'main')),
