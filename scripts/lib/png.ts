@@ -1,4 +1,4 @@
-import { deflateSync } from 'node:zlib';
+import { deflateSync, inflateSync } from 'node:zlib';
 import type { PixelBuffer } from '../../src/art/pixel';
 
 const CRC = new Uint32Array(256).map((_, n) => {
@@ -74,4 +74,23 @@ export function pngRGBA(rgba: Uint8ClampedArray, width: number, height: number, 
     chunk('IDAT', deflateSync(raw)),
     chunk('IEND', new Uint8Array()),
   ]);
+}
+
+/**
+ * A PNG's header and decompressed image data, for comparing two files by what
+ * they show: zlib builds differ between platforms, so the same pixels can
+ * compress to different bytes.
+ */
+export function unpacked(file: Buffer): Buffer {
+  const parts: Buffer[] = [];
+  const idat: Buffer[] = [];
+  for (let at = 8; at + 8 <= file.length; ) {
+    const len = file.readUInt32BE(at);
+    const type = file.toString('ascii', at + 4, at + 8);
+    const data = file.subarray(at + 8, at + 8 + len);
+    if (type === 'IHDR') parts.push(data);
+    else if (type === 'IDAT') idat.push(data);
+    at += 12 + len;
+  }
+  return Buffer.concat([...parts, inflateSync(Buffer.concat(idat))]);
 }

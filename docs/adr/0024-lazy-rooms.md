@@ -53,3 +53,12 @@ The room is a chunk of its own, loaded with `React.lazy`:
   - offline, a room shows the failure, and Try again refetches and opens it
     once the connection is back;
   - Back to the map returns, and entering again opens the room.
+
+## Update — with the service worker (2026-12-06)
+
+Since ADR 0026, the production build has a service worker that precaches
+every file, the room chunk included. The first load still neither fetches nor
+parses the room from the page. Once the page has loaded, the worker
+downloads the room chunk with the rest, so rooms open offline. Smoke tests
+other than the PWA ones block the service worker, so this ADR's tests still
+see the page's own requests.
