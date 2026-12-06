@@ -38,9 +38,13 @@ npm run dev          # / — the overworld app; /style.html — v2 art preview; 
 npm test             # Vitest
 npm run typecheck
 npm run build
+npm run check:data   # the generated data files match their generators (Curve Bench, Standing Stones, Guardian's Gate)
 npm run art:export   # v1 PNG review sheets into ./art-export
 npx tsx scripts/export-v2.ts art-export/v2 2   # v2 maps as PNG (args: outDir scale [overworld|w1…w6] [x,y,w,h])
 ```
+
+Every pull request and every push to `main` runs the same checks in GitHub Actions (`.github/workflows/ci.yml`):
+`npm ci`, the tests, the type check, the build and `npm run check:data`.
 
 ## Map controls
 
@@ -119,7 +123,7 @@ What you do at these points lasts only for the visit: it is dropped on leaving, 
 Only evidence in the Field Journal and the Vocabulary Line counts. The camp's material is in
 `src/content/studyKits.ts`. See ADR 0015.
 
-In **The Observatory** (in progress, ADR 0017) the Astronomer suggests a route as the Trail Guide does. The six
+In **The Observatory** (ADR 0017) the Astronomer suggests a route as the Trail Guide does. The six
 shared points are the Chart Cabinet, the Observer's Desk, the Derivation Slate, the Speaking Horn and the Logbook
 Shelf, with the Astronomer as mentor. Its route has nine units, from the slope of a curve to gradient descent in
 NumPy, and each reads what the camp and the library said: a weak loop or NumPy reinforces, a strong dot product or
