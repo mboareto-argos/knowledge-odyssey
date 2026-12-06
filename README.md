@@ -94,8 +94,10 @@ did (at least 30 characters). XP is paid once per activity; required activities 
 master it. A boss opens when its required places are done; in the boss fight, rate each criterion and give evidence —
 every one of the five criteria (explain, solve, implement, analyse, justify) must meet the bar. All XP numbers, levels and titles live in `src/content/balance.ts`.
 
-In development a **DEMO** bar switches between the real fresh start and a mid-journey demo, and can record placeholder
-evidence for the current place. Demo events are tagged and the HUD labels their XP "demo data"; the bar is not in
+In development a **DEMO** bar switches between the real progress and three demos: an empty journey, **Before the
+Guardian** (World 01 done up to its boss, with the standing stones still open and checks marked so that "Ready for the
+Guardian?" shows every state and points at the Flawed Ledger) and a mid-journey demo in World 02. It can also record
+placeholder evidence for the current place. Demo events are tagged and the HUD labels their XP "demo data"; the bar is not in
 production builds. Demo progress is never saved: choose **Your progress (saved)** to return to the real journey.
 
 ## Interiors
