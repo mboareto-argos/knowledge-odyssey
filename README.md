@@ -31,6 +31,7 @@ foundations, deep learning, LLMs, agents, production and research.
 | Smoke tests | ✅ Playwright opens the production build in Chromium and walks a few journeys a player would (map, a room, the save, phone screens), failing on any console error; runs locally and as its own CI job — `docs/adr/0023-smoke-tests.md` |
 | Rooms on demand | ✅ A room's code (its art, study kits, widgets and data) is a chunk of its own, fetched when a place with a room is first selected, so the map starts with 569 kB of script instead of 949 kB (175 kB gzipped instead of 295 kB); a short curtain covers a slow fetch, and a failed one says so and offers Try again — `docs/adr/0024-lazy-rooms.md` |
 | Link checker | ✅ Every external link in the content (86 today) is visited weekly and on demand, and broken ones are reported with the place they appear in; redirects worth updating and sites that refuse robots are listed apart — `docs/adr/0025-link-checker.md` |
+| Published, installable, offline | ✅ Deployed to GitHub Pages on every push to `main`; a web manifest with pixel-art icons drawn from the game's explorer makes it installable, and a service worker keeps every file, rooms included, so it opens offline after one visit — `docs/adr/0026-pages-and-pwa.md` |
 | Trailhead Camp interior | ✅ Walk into the World 01 camp at dusk: the Trail Guide and a suggested route, a setup kit for Python, NumPy and JupyterLab (new or existing setup, macOS/Linux, PowerShell or CMD), the Learning Loop with a simplified optimiser, the Sorting Crates (supervised or unsupervised), word cards and "Where the trail leads"; practice lasts only for the visit, XP still comes only from evidence — `docs/adr/0015-camp-interior.md` |
 
 ## Commands
@@ -42,7 +43,7 @@ npm test             # Vitest
 npm run test:e2e     # Playwright smoke tests on the production build (first time: npx playwright install chromium)
 npm run typecheck
 npm run build
-npm run check:data   # the generated data files match their generators (Curve Bench, Standing Stones, Guardian's Gate)
+npm run check:data   # the generated data files and icons match their generators (Curve Bench, Standing Stones, Guardian's Gate, PWA icons)
 npm run check:links  # every external link in the content (needs the network; also runs weekly in GitHub Actions)
 npm run art:export   # v1 PNG review sheets into ./art-export
 npx tsx scripts/export-v2.ts art-export/v2 2   # v2 maps as PNG (args: outDir scale [overworld|w1…w6] [x,y,w,h])
@@ -66,6 +67,16 @@ Rooms are loaded on demand (ADR 0024). Their code is a chunk of its own, fetched
 selected. `src/app/interior/RoomHost.tsx` is the only module outside it that refers to it, so nothing else outside
 `src/app/interior/` may import the rooms, the kits or their data. A smoke test fails if the room chunk is fetched on
 the first load.
+
+## Published
+
+The app is on GitHub Pages at **https://mboareto-argos.github.io/knowledge-odyssey/** (ADR 0026). Every push to `main`
+runs the tests and redeploys it (`.github/workflows/deploy.yml`). It installs as an app (manifest and icons in
+`public/icons/`, drawn by `scripts/pwa-icons.ts` from the game's own explorer) and, after one visit, works offline:
+a service worker keeps every file, rooms included. A new version waits until every tab of the app is closed, so an
+update never reloads a page mid-sentence. Progress stays in each browser, as before. To set it up, turn Pages on once:
+**Settings → Pages → Source: GitHub Actions**. Locally everything is still served from `/`; only the deploy builds with
+`BASE_PATH=/knowledge-odyssey/`.
 
 ## Map controls
 
