@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { INTERIORS } from './interiors';
 import { JOURNEY } from './journey';
 import { unknownSources } from '../domain/readiness';
-import { commandFor, OPERATING_SYSTEMS, STUDY_KITS, StudyKitSchema } from './studyKits';
+import { commandFor, OPERATING_SYSTEMS, PLACE_KITS, STUDY_KITS, StudyKitSchema, type PlaceKit } from './studyKits';
 
 const camp = STUDY_KITS['w1-camp']!;
 const urls = (k: object) => JSON.stringify(k).match(/https?:\/\/[^"\s)]+/g) ?? [];
@@ -224,5 +224,33 @@ describe('the Cottage’s widget material (ADR 0018)', () => {
     expect(p.guesses).toEqual([0.1, 0.25, 0.5, 0.75, 0.9]);
     expect(p.stations.map((x) => x.id)).toEqual(['count', 'update']);
     expect(p.text.assumption).toContain('not independent');
+  });
+});
+
+describe('one file per place (src/content/kits/)', () => {
+  // Every place file, found on disk rather than listed by hand: a file left out of PLACE_KITS shows up here.
+  const files = import.meta.glob<{ PLACE_KIT: PlaceKit }>('./kits/w[0-9]-*.ts', { eager: true });
+  const byName = Object.entries(files).map(([path, m]) => [path.replace(/^.*\/(.*)\.ts$/, '$1'), m.PLACE_KIT] as const);
+
+  it('names each file by the place its kit belongs to', () => {
+    expect(byName.length).toBeGreaterThan(0);
+    for (const [name, p] of byName) expect(p.place, name).toBe(name);
+  });
+
+  it('puts every place file, and only those, in STUDY_KITS, each kit from its own file', () => {
+    expect(Object.keys(STUDY_KITS).sort()).toEqual(byName.map(([name]) => name).sort());
+    for (const [name, p] of byName) {
+      expect(PLACE_KITS, name).toContain(p);
+      expect(STUDY_KITS[name], name).toEqual(StudyKitSchema.parse(p.kit));
+    }
+  });
+
+  it('gives each place one kit', () => {
+    const places = PLACE_KITS.map((p) => p.place);
+    expect(new Set(places).size).toBe(places.length);
+  });
+
+  it('keeps every place in the journey', () => {
+    for (const p of PLACE_KITS) expect(JOURNEY.nodes.some((n) => n.id === p.place), p.place).toBe(true);
   });
 });

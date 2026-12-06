@@ -1,0 +1,41 @@
+import type { ActivityKind } from '../balance';
+import type { Source } from './schema';
+
+/**
+ * What more than one place's kit reads: a sign from each World 01 place (its
+ * evidence or a check), the skill levels a prerequisite may stand on, the
+ * camp's six measurements and the licence most datasets carry.
+ */
+
+// ─── Signs from each place ─────────────────────────────────────────────────
+
+export const camp = (activity: ActivityKind): Source => ({ kind: 'evidence', node: 'w1-camp', activity });
+export const campCheck = (check: string): Source => ({ kind: 'check', node: 'w1-camp', check });
+export const library = (activity: ActivityKind): Source => ({ kind: 'evidence', node: 'w1-library', activity });
+export const libraryCheck = (check: string): Source => ({ kind: 'check', node: 'w1-library', check });
+export const observatory = (activity: ActivityKind): Source => ({ kind: 'evidence', node: 'w1-observatory', activity });
+export const observatoryCheck = (check: string): Source => ({ kind: 'check', node: 'w1-observatory', check });
+export const cottage = (activity: ActivityKind): Source => ({ kind: 'evidence', node: 'w1-cottage', activity });
+export const cottageCheck = (check: string): Source => ({ kind: 'check', node: 'w1-cottage', check });
+export const yard = (activity: ActivityKind): Source => ({ kind: 'evidence', node: 'w1-yard', activity });
+export const yardCheck = (check: string): Source => ({ kind: 'check', node: 'w1-yard', check });
+/** A check the Guardian's list reads, by its room's short name. */
+export const at = (room: 'library' | 'observatory' | 'cottage' | 'yard', check: string) => ({ node: `w1-${room}`, check });
+
+// ─── Skill levels ──────────────────────────────────────────────────────────
+
+export const LA_BRONZE = { skill: 'linear-algebra', level: 'bronze' } as const;
+export const LA_SILVER = { skill: 'linear-algebra', level: 'silver' } as const;
+export const LA_GOLD = { skill: 'linear-algebra', level: 'gold' } as const;
+export const CALC_BRONZE = { skill: 'calculus', level: 'bronze' } as const;
+export const CALC_SILVER = { skill: 'calculus', level: 'silver' } as const;
+export const PROB_BRONZE = { skill: 'probability', level: 'bronze' } as const;
+export const PROB_SILVER = { skill: 'probability', level: 'silver' } as const;
+export const ML_BRONZE = { skill: 'machine-learning', level: 'bronze' } as const;
+export const ML_SILVER = { skill: 'machine-learning', level: 'silver' } as const;
+
+// ─── Shared data ───────────────────────────────────────────────────────────
+
+/** The camp's six measurements: the Learning Loop's data, and the Observatory's again (shared, never copied). */
+export const CAMP_DATA = { x: [10, 20, 30, 40, 50, 60], y: [36, 49, 66, 79, 96, 109], b: 20 };
+export const CC_BY = 'CC BY 4.0';

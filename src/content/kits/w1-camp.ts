@@ -1,0 +1,113 @@
+import type { PlaceKit, StudyKit } from './schema';
+import { CAMP_DATA } from './shared';
+
+const VALIDATION_CELL = `import sys
+import numpy as np
+import matplotlib
+
+print("Python     ", sys.version.split()[0])
+print("Interpreter", sys.executable)
+print("NumPy      ", np.__version__)
+print("Matplotlib ", matplotlib.__version__)
+
+assert sys.version_info >= (3, 11), "Python 3.11 or newer is needed"
+X = np.array([[1, 2], [3, 4]])
+w = np.array([0.5, -1.0])
+print(X @ w)  # expected: [-1.5 -2.5]`;
+
+const VENV = { title: 'Python — Virtual Environments and Packages', url: 'https://docs.python.org/3/tutorial/venv.html', kind: 'docs', note: 'What a virtual environment is, and how to create and activate one.' } as const;
+const NUMPY = { title: 'NumPy — Installing NumPy', url: 'https://numpy.org/install/', kind: 'docs', note: 'The official install guide, with pip and other options.' } as const;
+const JUPYTER = { title: 'Project Jupyter — Installing Jupyter', url: 'https://jupyter.org/install', kind: 'docs', note: 'How to install and start JupyterLab.' } as const;
+
+const ACTIVATE = { unix: 'source .venv/bin/activate', powershell: '.venv\\Scripts\\Activate.ps1', cmd: '.venv\\Scripts\\activate.bat' };
+const POLICY_NOTE = { os: 'powershell', text: 'If activation is blocked by the execution policy, run Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass — it only affects this terminal window — or use CMD.' } as const;
+
+const CAMP: StudyKit = {
+  setup: {
+    intro: 'Every expedition starts with a working kit. If you already have one, just check it.',
+    fresh: [
+      { title: 'Check Python 3.11+', detail: 'Any version from 3.11 up works. On Windows, py is the Python launcher.', commands: { unix: 'python3 --version', powershell: 'py --version', cmd: 'py --version' } },
+      { title: 'Create the project’s virtual environment', detail: 'Run it in your study folder. It creates a .venv folder that keeps this journey’s packages apart.', commands: { unix: 'python3 -m venv .venv', powershell: 'py -m venv .venv', cmd: 'py -m venv .venv' }, link: VENV },
+      { title: 'Activate it', detail: 'The prompt shows (.venv) while it is active. From here on, python is the environment’s own interpreter.', commands: ACTIVATE, note: POLICY_NOTE },
+      { title: 'Install the tools into this environment', detail: 'python -m pip installs into the interpreter that is running, so the packages land in this environment.', commands: { all: 'python -m pip install numpy jupyterlab matplotlib' }, link: NUMPY },
+      { title: 'Start JupyterLab', detail: 'python -m jupyter makes JupyterLab use the same environment.', commands: { all: 'python -m jupyter lab' }, link: JUPYTER },
+      { title: 'Run the validation cell', detail: 'Create a new notebook, 00-trailhead.ipynb, and run the cell below in it.', commands: {} },
+    ],
+    existing: [
+      { title: 'Activate the environment you already use', detail: 'Use its own activation command. For an environment named .venv:', commands: ACTIVATE, note: POLICY_NOTE },
+      { title: 'See what is installed in it', detail: 'A package that is missing is listed under “Package(s) not found”.', commands: { all: 'python -m pip show numpy jupyterlab matplotlib' } },
+      { title: 'Install only what is missing', detail: 'Replace the placeholder with the missing names, for example: python -m pip install jupyterlab', commands: { all: 'python -m pip install <missing packages>' } },
+      { title: 'Run the validation cell in your notebook', detail: 'No need to recreate anything: if the cell passes, your kit is ready.', commands: {} },
+    ],
+    check: {
+      code: VALIDATION_CELL,
+      expected: 'The Python, NumPy and Matplotlib versions, the interpreter’s path and [-1.5 -2.5].',
+      why: 'Interpreter shows which Python the notebook really uses — the usual cause of “I installed it, but the notebook cannot find NumPy”.',
+      then: 'Copy the output into your “Frame the problems” evidence.',
+    },
+    links: [VENV, NUMPY, JUPYTER],
+  },
+
+  loop: {
+    data: CAMP_DATA,
+    wStart: 0.5,
+    wRange: [0, 3],
+    wStep: 0.01,
+    units: { x: 'KB', y: 'ms', xName: 'payload size', yName: 'response time' },
+    stations: [
+      { id: 'data', label: 'Data', text: 'Examples of the world: here, payload sizes and the response times we measured.' },
+      { id: 'model', label: 'Model', text: 'A rule with a knob: time = w × size + 20 ms. Training means finding a good w.' },
+      { id: 'prediction', label: 'Prediction', text: 'What the model says for each example, with the current w.' },
+      { id: 'loss', label: 'Loss', text: 'One number for how wrong the predictions are. We use the mean squared error (MSE).' },
+      { id: 'optimizer', label: 'Optimizer', text: 'The procedure that changes w to make the loss smaller.' },
+    ],
+    simplified: 'This is a simplified optimiser: it tries small changes and keeps the one that lowers the loss. Real training uses the slope of the loss to know which way to go — that is Gradient Descent, which you will study at the Observatory.',
+    closing: 'Explain this loop in your own words at the Field Journal.',
+  },
+
+  sorter: {
+    rule: 'Look at the data you would train on. If every example comes with the answer you want to predict (a label), it is supervised. If there is no answer to learn from and you are looking for structure, it is unsupervised.',
+    cards: [
+      { scenario: 'Users have marked 50,000 past emails as spam or not spam. Flag spam in new emails.', answer: 'supervised', inputs: 'Email text, sender', labels: 'spam / not spam', task: 'Classification', why: 'Every training email carries the answer — the user’s mark. The model learns to reproduce that answer for emails nobody has marked yet.' },
+      { scenario: 'Your CI logs every past build with its changed files and the duration it actually took. Estimate how long a new build will take.', answer: 'supervised', inputs: 'Changed files, size of the change', labels: 'duration in minutes', task: 'Regression', why: 'The duration of each past build is a known, recorded answer. Predicting a number learned from labelled examples is regression.' },
+      { scenario: 'Each past month of your cloud account is recorded with its usage and the amount actually billed. Predict the bill from next month’s planned usage.', answer: 'supervised', inputs: 'Planned usage (instances, storage, traffic)', labels: 'amount billed', task: 'Regression', why: 'Past months pair inputs with the bill that was really charged. That known amount is the label.' },
+      { scenario: 'Every past pull request is recorded as reverted or not reverted. Estimate the risk that a new pull request will be reverted.', answer: 'supervised', inputs: 'Size, files touched, tests changed', labels: 'reverted yes / no', task: 'Classification', why: 'The outcome of each past pull request is known and recorded, so the model learns from answered examples.' },
+      { scenario: 'Card transactions are later confirmed by the bank as fraud or legitimate. Flag fraud in new transactions.', answer: 'supervised', inputs: 'Amount, merchant, time, location', labels: 'fraud / legitimate', task: 'Classification (anomaly detection with labels)', why: 'Fraud is rare and unusual, but here each past case has a confirmed answer. With labels, finding anomalies becomes a classification problem.' },
+      { scenario: 'Thousands of support tickets, with no category assigned and no categories defined yet. Discover the main themes customers write about.', answer: 'unsupervised', inputs: 'Ticket text', labels: 'none', task: 'Clustering', why: 'No ticket says which theme it belongs to, and the themes do not exist yet. The model can only group tickets that look alike.' },
+      { scenario: 'Product usage data for every customer, with no segments defined. Group customers with similar behaviour to design new plans.', answer: 'unsupervised', inputs: 'Features used, frequency, spend', labels: 'none', task: 'Clustering', why: 'There is no “right segment” recorded for any customer. Segments are discovered from similarity, not learned from answers.' },
+      { scenario: 'Login records from your system, where no login was ever labelled as an attack. Flag logins that look unlike normal behaviour.', answer: 'unsupervised', inputs: 'Time, location, device, failed attempts', labels: 'none', task: 'Anomaly detection', why: 'Nothing tells the model which logins were attacks. It learns what normal looks like and flags what is far from it — anomaly detection without labels.' },
+      { scenario: 'Each machine sends 300 sensor readings per minute, with no labels. Compress them into a few signals that keep most of the variation, to plot and explore.', answer: 'unsupervised', inputs: '300 readings', labels: 'none', task: 'Dimensionality reduction', why: 'There is no target to predict. The goal is a simpler description of the data itself, found from the data alone.' },
+      { scenario: 'Shop receipts list the items bought together, with no labels. Find products that are often bought together.', answer: 'unsupervised', inputs: 'Items per receipt', labels: 'none', task: 'Association rules', why: 'No receipt is marked with a “right answer”. The patterns are found in how items co-occur.' },
+    ],
+    closing: 'Anomaly detection appeared in both crates (cards 5 and 8). The goal does not decide the category — the data does. With confirmed labels it is supervised; without them it is unsupervised.',
+    next: 'Now frame five problems from your own work — that is your Field Journal task.',
+  },
+
+  vocabulary: {
+    reference: { title: 'Google — Machine Learning Glossary', url: 'https://developers.google.com/machine-learning/glossary', kind: 'docs', note: 'The reference to check your own definitions against.' },
+    terms: [
+      { term: 'machine learning', definition: 'Building programs that learn a behaviour from examples (data) instead of following rules written by hand.', example: 'We used machine learning to rank search results from past clicks instead of hand-tuned weights.' },
+      { term: 'dataset', definition: 'A collection of examples used to train or evaluate a model.', example: 'The dataset has 50,000 support tickets exported from last year.' },
+      { term: 'feature', definition: 'One measurable input of an example that the model uses to make a prediction.', example: 'Payload size is the only feature in this model.' },
+      { term: 'label', definition: 'The known answer for an example: what the model should learn to predict.', example: 'Each email’s label is “spam” or “not spam”, marked by users.' },
+      { term: 'model', definition: 'A function with adjustable parameters that maps inputs to predictions.', example: 'Our model is a straight line: time = w × size + 20.' },
+      { term: 'parameter', definition: 'A value inside the model that is learned from data during training.', example: 'Training changed the parameter w from 0.5 to about 1.5.' },
+      { term: 'prediction', definition: 'The output the model gives for one example.', example: 'For a 40 KB payload, the prediction is 80 ms.' },
+      { term: 'inference', definition: 'Using a trained model to make predictions on new data.', example: 'Inference runs in the API, while training runs once a night.' },
+      { term: 'loss function', definition: 'A function that turns the model’s errors into one number to minimise.', example: 'We use the mean squared error as the loss function.' },
+      { term: 'optimizer', definition: 'The procedure that adjusts a model’s parameters to lower the loss.', example: 'The optimizer kept every change to w that made the loss smaller.' },
+      { term: 'training', definition: 'The process of finding parameter values that make the loss small on the training data.', example: 'Training took ten minutes on the full dataset.' },
+      { term: 'training set', definition: 'The part of the data the model learns from.', example: 'We kept 80% of the tickets for the training set.' },
+      { term: 'test set', definition: 'Data held back from training and used only to estimate how the model does on unseen examples.', example: 'The model scored well on the training set but poorly on the test set.' },
+      { term: 'supervised learning', definition: 'Learning from examples that come with labels, to predict the label for new inputs.', example: 'Predicting build duration from past builds is supervised learning.' },
+      { term: 'unsupervised learning', definition: 'Finding structure in data that has no labels.', example: 'We used unsupervised learning to group customers with similar usage.' },
+      { term: 'classification', definition: 'Predicting which category an example belongs to.', example: 'Flagging a pull request as likely to be reverted is a classification task.' },
+      { term: 'regression', definition: 'Predicting a number on a continuous scale.', example: 'Estimating next month’s cloud bill is a regression problem.' },
+      { term: 'clustering', definition: 'Grouping examples by similarity, without labels.', example: 'Clustering the tickets revealed five main themes.' },
+      { term: 'overfitting', definition: 'When a model fits the training data so closely, noise included, that it does worse on new data.', example: 'The deep tree memorised the training set — a clear case of overfitting.' },
+      { term: 'generalization', definition: 'How well a model performs on new data it did not see during training.', example: 'Good generalization is the real goal; a low training loss alone proves little.' },
+    ],
+  },
+};
+
+export const PLACE_KIT: PlaceKit = { place: 'w1-camp', kit: CAMP };
