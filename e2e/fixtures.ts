@@ -34,8 +34,8 @@ export function canvasColours(page: Page, selector: string): Promise<number> {
   });
 }
 
-/** Open World 01 from the world strip, pick with the arrow keys a place whose room can be entered, and enter it. Returns the room. */
-export async function openFirstRoom(page: Page) {
+/** Open World 01 from the world strip and pick, with the arrow keys, a place whose room can be entered. Returns its Enter button. */
+export async function pickFirstRoom(page: Page) {
   await page.getByRole('navigation', { name: 'Worlds' }).getByRole('button', { name: /^World 1:/ }).click();
   const map = mapCanvas(page);
   await map.focus();
@@ -45,7 +45,12 @@ export async function openFirstRoom(page: Page) {
     if (await enter.isEnabled({ timeout: 1500 }).catch(() => false)) break;
   }
   await expect(enter).toBeEnabled();
-  await enter.click();
+  return enter;
+}
+
+/** Pick a place whose room can be entered (see pickFirstRoom), and enter it. Returns the room. */
+export async function openFirstRoom(page: Page) {
+  await (await pickFirstRoom(page)).click();
   const room = page.locator('.interior[role="dialog"]');
   await expect(room).toBeVisible();
   await expect(room.locator('#interior-title')).not.toBeEmpty();

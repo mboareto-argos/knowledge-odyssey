@@ -924,3 +924,11 @@ canvas.pixel { image-rendering: pixelated; image-rendering: crisp-edges; display
 .ledger-lines li.wrong-type, .ledger-lines li.flagged { border-left-color: var(--gold); }
 .ledger-lines li p { margin: 0 0 4px; }
 .tablet-result .code pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* The room's code loading (ADR 0024): a dark curtain over the map, its text shown only if the wait is noticeable. */
+.room-loading { position: fixed; inset: 0; z-index: 30; background: var(--ink); display: grid; place-items: center; padding: 16px; color: var(--bone); }
+.room-loading[role="status"] > span { font-family: var(--mono); letter-spacing: .06em; opacity: 0; animation: room-wait .2s ease-out .25s forwards; }
+@keyframes room-wait { to { opacity: 1; } }
+.room-failed { width: min(420px, 100%); background: var(--night); border: 2px solid var(--edge); padding: 16px 18px; }
+.room-failed h2 { margin: 0 0 8px; font-family: var(--title); font-size: 1.05rem; color: var(--gold); }
+@media (prefers-reduced-motion: reduce) { .room-loading[role="status"] > span { animation: none; opacity: 1; } }

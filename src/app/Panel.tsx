@@ -1,9 +1,10 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 
 import { EVIDENCE_MIN_CHARS } from '../content/balance';
 import { JOURNEY } from '../content/journey';
 import { evidenceParts, joinParts, partsOf, partsTemplate } from '../domain/evidence';
 import { nodeById } from '../domain/progress';
+import { loadRoom } from './interior/RoomHost';
 import { CopyButton } from './interior/shared';
 import { ItemIcon } from './PixelArt';
 import { useApp } from './store';
@@ -62,6 +63,11 @@ function Node({ p }: { p: NodePanel }) {
   const [open, setOpen] = useState<string | null>(null);
   const locked = p.state === 'locked';
   const missing = p.prerequisites.filter((r) => !r.done).length;
+  // A room that can be entered from here: fetch its code now, so the door opens at once (ADR 0024).
+  const canEnter = !!p.interior && !locked;
+  useEffect(() => {
+    if (canEnter) loadRoom().catch(() => {}); // a failure here is shown, and retried, on entering
+  }, [canEnter]);
 
   const act = () => {
     if (p.action.kind === 'start') start(p.id);
