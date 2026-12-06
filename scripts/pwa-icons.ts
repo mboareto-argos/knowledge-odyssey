@@ -9,7 +9,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PixelBuffer } from '../src/art/pixel';
 import { heroV2 } from '../src/art/v2/region';
-import { png } from './lib/png';
+import { png, unpacked } from './lib/png';
 
 /** The theme's ink (#0b0912), the page background and the manifest's colours. */
 const NIGHT: [number, number, number] = [11, 9, 18];
@@ -61,7 +61,8 @@ for (const { file, canvas, scale } of ICONS) {
     } catch {
       // Missing counts as out of date.
     }
-    if (!now || !now.equals(bytes)) {
+    // Compare what the images show, not their compressed bytes (see unpacked).
+    if (!now || !unpacked(now).equals(unpacked(bytes))) {
       console.error(`public/icons/${file} is out of date: run npx tsx scripts/pwa-icons.ts`);
       stale = true;
     }
