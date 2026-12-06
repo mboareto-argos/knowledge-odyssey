@@ -1,0 +1,487 @@
+import { z } from 'zod';
+import { FLAWS } from '../../domain/ledger';
+import { PROBLEM_KINDS } from '../../domain/reckoning';
+import { ACTIVITY_XP, type ActivityKind } from '../balance';
+import { ResourceSchema } from '../schema';
+import { SKILL_LEVELS } from '../skills';
+
+/**
+ * The schema of the study material laid out inside a place's interior: a
+ * setup kit, the widgets' data, units, sorting cards and vocabulary cards.
+ * Each place's kit is in its own file in this folder, gathered by
+ * ../studyKits.ts. Pedagogical text lives in these files, never in
+ * interiors.ts (the stage). Nothing here is progress: what a learner does
+ * with it lasts only for the visit, and XP still comes only from evidence in
+ * the journal. See ADR 0014 and docs/proposals/w1-camp-interior.md.
+ */
+
+export const OPERATING_SYSTEMS = ['unix', 'powershell', 'cmd'] as const;
+export type Os = (typeof OPERATING_SYSTEMS)[number];
+export const OS_LABEL: Record<Os, string> = { unix: 'macOS / Linux', powershell: 'Windows (PowerShell)', cmd: 'Windows (CMD)' };
+
+export const SETUP_PATHS = ['fresh', 'existing'] as const;
+export type SetupPath = (typeof SETUP_PATHS)[number];
+export const SETUP_PATH_LABEL: Record<SetupPath, string> = { fresh: 'New setup', existing: 'I already have Python' };
+
+const https = z.string().url().startsWith('https://');
+const Link = ResourceSchema.extend({ url: https });
+
+const SetupStep = z.object({
+  title: z.string().min(1),
+  detail: z.string().min(1).optional(),
+  /** One command per system, or `all` when it is the same everywhere. */
+  commands: z.object({ unix: z.string(), powershell: z.string(), cmd: z.string(), all: z.string() }).partial(),
+  /** A note shown only on one system (or on all, when `os` is left out). */
+  note: z.object({ os: z.enum(OPERATING_SYSTEMS).optional(), text: z.string().min(1) }).optional(),
+  link: Link.optional(),
+});
+export type SetupStep = z.infer<typeof SetupStep>;
+
+/** The command a step shows on one system, if any. */
+export const commandFor = (s: SetupStep, os: Os): string | undefined => s.commands.all ?? s.commands[os];
+
+const SetupKit = z.object({
+  intro: z.string().min(1),
+  fresh: z.array(SetupStep).min(1),
+  existing: z.array(SetupStep).min(1),
+  /** The cell that proves the kit works, and what it should print. */
+  check: z.object({ code: z.string().min(1), expected: z.string().min(1), why: z.string().min(1), then: z.string().min(1) }),
+  links: z.array(Link).min(1),
+});
+
+export const ANSWERS = ['supervised', 'unsupervised'] as const;
+export type Answer = (typeof ANSWERS)[number];
+
+const SorterCard = z.object({
+  scenario: z.string().min(1),
+  answer: z.enum(ANSWERS),
+  inputs: z.string().min(1),
+  /** The labels in the data, or "none". */
+  labels: z.string().min(1),
+  task: z.string().min(1),
+  why: z.string().min(1),
+});
+export type SorterCard = z.infer<typeof SorterCard>;
+
+const Sorter = z.object({ rule: z.string().min(1), cards: z.array(SorterCard).min(1), closing: z.string().min(1), next: z.string().min(1) });
+
+const LoopDataSchema = z.object({ x: z.array(z.number()).min(2), y: z.array(z.number()).min(2), b: z.number() });
+const Station = z.object({ id: z.string(), label: z.string(), text: z.string() });
+const range = z.tuple([z.number(), z.number()]).refine(([a, b]) => a < b, 'a range runs low to high');
+
+const Loop = z.object({
+  data: LoopDataSchema,
+  wStart: z.number(),
+  wRange: z.tuple([z.number(), z.number()]),
+  wStep: z.number().positive(),
+  units: z.object({ x: z.string(), y: z.string(), xName: z.string(), yName: z.string() }),
+  stations: z.array(Station).min(1),
+  /** The honest note on what this optimiser is and is not. */
+  simplified: z.string().min(1),
+  closing: z.string().min(1),
+});
+
+/**
+ * The Great Telescope (ADR 0017): the camp's loss curve with b fixed, its
+ * slope, and gradient descent on w. The numbers come from domain/descent.ts.
+ */
+const Scope = z.object({
+  data: LoopDataSchema,
+  wStart: z.number(),
+  wRange: range,
+  wStep: z.number().positive(),
+  /** The secant widths to choose from, largest first. */
+  hs: z.array(z.number().positive()).min(1),
+  /** The learning rates to choose from, smallest first. */
+  rates: z.array(z.number().positive()).min(1),
+  stations: z.array(Station).min(1),
+  /** The one-line conclusion of the comparison with the camp's optimiser. */
+  compare: z.string().min(1),
+  /** Why the rate is so small here. */
+  note: z.string().min(1),
+  reference: Link,
+});
+
+/**
+ * The Contour Table (ADR 0017): L(w, b) with both knobs, in the centred and
+ * scaled size s = (x − centre) / unit, or in raw kilobytes.
+ */
+const Contour = z.object({
+  data: LoopDataSchema,
+  scale: z.object({ centre: z.number(), unit: z.number().positive() }),
+  /** The start of every run, the same point in both spaces (w = 0). */
+  start: z.object({ w: z.number(), b: z.number() }),
+  rates: z.array(z.number().positive()).min(1),
+  rawRate: z.number().positive(),
+  /** What the maps show: w and b ranges, centred (equal scales, so the gradient is drawn at right angles) and raw. */
+  window: z.object({ w: range, b: range }),
+  rawWindow: z.object({ w: range, b: range }),
+  text: z.object({ intro: z.string().min(1), convert: z.string().min(1), why: z.string().min(1), bridge: z.string().min(1) }),
+  reference: Link,
+});
+
+const share = z.number().gt(0).lt(1);
+
+/**
+ * The Tally Board (ADR 0018): the Cartographer's readings, samples of means
+ * from Normal(μ, σ) — σ the standard deviation — and the Gaussian likelihood.
+ * The numbers come from domain/stats.ts.
+ */
+const Tally = z.object({
+  readings: z.array(z.number()).min(3),
+  misread: z.number(),
+  population: z.object({ mu: z.number(), sigma: z.number().positive() }),
+  ns: z.array(z.number().int().positive()).min(1),
+  /** Samples per Draw; Draw k (from 1) uses seed + k − 1. */
+  samples: z.number().int().positive(),
+  seed: z.number().int().nonnegative(),
+  /** Two models on the same test examples: where both are right, only A, only B, neither. */
+  paired: z.object({ both: z.number().int().nonnegative(), onlyA: z.number().int().nonnegative(), onlyB: z.number().int().nonnegative(), neither: z.number().int().nonnegative(), scale: z.number().int().positive() }),
+  stations: z.array(Station).min(1),
+  text: z.object({ readings: z.string().min(1), samples: z.string().min(1), metric: z.string().min(1), likelihood: z.string().min(1), bridge: z.string().min(1) }),
+  reference: Link,
+});
+
+/**
+ * The Parcel Map (ADR 0018): a thousand parcels, a clue that flags some of
+ * them, and a second clue. The numbers come from domain/stats.ts.
+ */
+const Parcels = z.object({
+  total: z.number().int().positive(),
+  cols: z.number().int().positive(),
+  /** The defaults, then the choices for each control. */
+  base: share,
+  recall: share,
+  fpr: share,
+  bases: z.array(share).min(1),
+  recalls: z.array(share).min(1),
+  fprs: z.array(share).min(1),
+  /** The guesses offered before the reveal. */
+  guesses: z.array(share).min(2),
+  /** The base rates listed beside the curve. */
+  curve: z.array(share).min(1),
+  stations: z.array(Station).min(1),
+  text: z.object({ reveal: z.string().min(1), assumption: z.string().min(1), motto: z.string().min(1) }),
+  reference: Link,
+});
+
+const nums = (min = 0) => z.array(z.number()).min(min).readonly();
+const Sample = z.object({ x: nums(2), y: nums(2) }).refine((s) => s.x.length === s.y.length, 'x and y differ in length');
+const FitSchema = z.object({ w: nums(), b: z.number() });
+
+/**
+ * The Curve Bench (ADR 0020): four sets and the training set's fits of every
+ * degree and λ, generated once by scripts/curve-bench.ts. The room only
+ * evaluates them.
+ */
+const Bench = z.object({
+  data: z.object({
+    seed: z.number().int(),
+    noise: z.number().positive(),
+    train: Sample,
+    validation: Sample,
+    chestA: Sample,
+    chestB: Sample,
+    degrees: z.array(z.number().int().positive()).min(2).readonly(),
+    lambdas: z.array(z.number().nonnegative()).min(2).readonly(),
+    basis: z.object({ mx: z.number(), sx: z.number().positive(), means: nums(), sds: z.array(z.number().positive()).readonly() }),
+    fits: z.array(z.array(FitSchema).readonly()).readonly(),
+  }),
+  /** Where the error-by-degree plot is cut; higher errors show as “off the chart”. */
+  errorCap: z.number().positive(),
+  stations: z.array(Station).min(1),
+  text: z.object({ fit: z.string().min(1), choose: z.string().min(1), seal: z.string().min(1), fresh: z.string().min(1), tuned: z.string().min(1), visit: z.string().min(1) }),
+  reference: Link,
+});
+
+const prob = z.number().min(0).max(1);
+/**
+ * The Threshold Gate (ADR 0020): a model's probabilities for 20 positives and
+ * 20 negatives, and an imbalanced set of 2 and 38; the cost profiles to pick.
+ */
+const Gate = z.object({
+  balanced: z.object({ positives: z.array(prob).min(1), negatives: z.array(prob).min(1) }),
+  imbalanced: z.object({ positives: z.array(prob).min(1), negatives: z.array(prob).min(1) }),
+  costs: z.array(z.object({ id: slugLike(), label: z.string().min(1), fp: z.number().positive(), fn: z.number().positive() })).min(1),
+  /** The thresholds the slider stops at, low to high. */
+  thresholds: z.array(prob).min(2),
+  stations: z.array(Station).min(1),
+  text: z.object({ balanced: z.string().min(1), imbalanced: z.string().min(1), cost: z.string().min(1), bridge: z.string().min(1) }),
+  reference: Link,
+});
+const vec2 = z.array(z.number()).length(2);
+const centres = z.array(vec2).min(1);
+
+/**
+ * The Sorting Ring (ADR 0021): sixty pebbles, an outlier, four starts and
+ * the paths Lloyd took from each, generated once by scripts/stones-data.ts.
+ * The room only assigns and sums the inertia.
+ */
+const Ring = z.object({
+  data: z.object({
+    points: z.array(vec2).min(3),
+    outlier: vec2,
+    starts: z.array(z.object({ id: slugLike(), label: z.string().min(1), path: z.array(centres).min(2), pathOutlier: z.array(centres).min(2) })).min(2),
+  }),
+  stations: z.array(Station).min(1),
+  text: z.object({ predict: z.string().min(1), never: z.string().min(1), converged: z.string().min(1), starts: z.string().min(1), outlier: z.string().min(1) }),
+  reference: Link,
+});
+
+/**
+ * The Lens Stone (ADR 0021): stones in two units, the best centres for each
+ * K on the ring's pebbles, and two rings with their hidden labels.
+ */
+const Lens = z.object({
+  scale: z.object({
+    points: z.array(vec2).min(3),
+    scaling: z.object({ mean: vec2, sd: z.array(z.number().positive()).length(2) }),
+    raw: centres,
+    standard: centres,
+  }),
+  chooseK: z.object({ points: z.array(vec2).min(3), centres: z.array(centres).min(2) }),
+  rings: z.object({ points: z.array(vec2).min(3), labels: z.array(z.number().int().nonnegative()), centres }),
+  stations: z.array(Station).min(1),
+  text: z.object({ raw: z.string().min(1), standard: z.string().min(1), k: z.string().min(1), shapes: z.string().min(1), reveal: z.string().min(1) }),
+  reference: Link,
+});
+function slugLike() {
+  return z.string().regex(/^[a-z][a-z0-9-]*$/);
+}
+
+const Vocabulary = z.object({
+  reference: Link,
+  terms: z.array(z.object({ term: z.string().min(1), definition: z.string().min(1), example: z.string().min(1) })).min(1),
+});
+export type Term = z.infer<typeof Vocabulary>['terms'][number];
+
+const activity = z.enum(Object.keys(ACTIVITY_XP) as [ActivityKind, ...ActivityKind[]]);
+const slug = z.string().regex(/^[a-z][a-z0-9-]*$/);
+
+/**
+ * Where a sign about the learner comes from (ADR 0016): a skill held at a
+ * level, a check marked at a place, or evidence recorded there.
+ */
+const Source = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('skill'), skill: slug, level: z.enum(SKILL_LEVELS) }),
+  z.object({ kind: z.literal('check'), node: z.string(), check: slug }),
+  z.object({ kind: z.literal('evidence'), node: z.string(), activity }),
+]);
+export type Source = z.infer<typeof Source>;
+
+/** Something a place builds on, with its sources in order: the first that exists is the sign. */
+const Prerequisite = z.object({ id: slug, label: z.string().min(1), sources: z.array(Source).min(1) });
+export type Prerequisite = z.infer<typeof Prerequisite>;
+
+/**
+ * A unit of the place's progression: content to study within one of its
+ * steps, never a new activity. `needs` names the prerequisites it rests on;
+ * `skimWith` a skill level that makes its introduction optional.
+ */
+const Unit = z.object({
+  id: slug,
+  title: z.string().min(1),
+  text: z.string().min(1),
+  /** The step (activity) it is studied and recorded in. */
+  step: activity,
+  /** An introduction: a strong sign suggests skimming it rather than going further. */
+  intro: z.boolean().optional(),
+  needs: z.array(slug),
+  skimWith: z.object({ skill: slug, level: z.enum(SKILL_LEVELS) }).optional(),
+  /** A short exercise from a new angle, when a need is weak. */
+  reinforce: z.string().min(1).optional(),
+  /** An optional challenge, when every need is strong. */
+  stretch: z.string().min(1).optional(),
+  /** When reinforced: offer the setup-help prompt of this place's kit (reused, not copied). */
+  setupHelp: z.string().optional(),
+});
+export type Unit = z.infer<typeof Unit>;
+
+/**
+ * Open datasets for a project (ADR 0020): the checklist a free choice must
+ * meet, and a default pair with alternatives, each with its licence and DOI.
+ */
+const Dataset = z.object({
+  name: z.string().min(1),
+  /** What it is offered for: the default for a part, or an alternative. */
+  role: z.string().min(1),
+  rows: z.number().int().positive(),
+  features: z.number().int().positive(),
+  target: z.string().min(1),
+  licence: z.string().min(1),
+  doi: z.string().regex(/^10\.\d{4,}\/\S+$/),
+  url: https,
+  citation: z.string().min(1),
+  /** What to watch for: a column to drop, a date to split on, a cut to justify. */
+  note: z.string().min(1).optional(),
+});
+export type Dataset = z.infer<typeof Dataset>;
+const Datasets = z.object({
+  intro: z.string().min(1),
+  criteria: z.array(z.string().min(1)).min(1),
+  items: z.array(Dataset).min(1),
+  checked: z.string().min(1),
+  /** The order of work on a dataset not seen before, shown with the task (ADR 0022). */
+  protocol: z.array(z.string().min(1)).min(1).optional(),
+});
+
+/**
+ * “Ready for the Guardian?” (ADR 0020): which checks, across the world, speak
+ * to each criterion of a boss's rubric. Read only: it adds no requirement.
+ */
+const Guardian = z.object({
+  boss: z.string(),
+  intro: z.string().min(1),
+  /** The fixed line: the list adds no requirement and no XP. */
+  note: z.string().min(1),
+  criteria: z
+    .array(
+      z.object({
+        id: slug,
+        checks: z.array(z.object({ node: z.string(), check: slug })).min(1),
+        /** The point in the boss's own room that prepares this criterion (ADR 0022); shown only in that room. */
+        at: slug.optional(),
+      }),
+    )
+    .min(1),
+});
+export type GuardianMap = z.infer<typeof Guardian>;
+
+/**
+ * The boss's oral (ADR 0022): the explanation said without notes, in blocks,
+ * each with the sentence to say first and what it must cover. Prepared at
+ * the boss room's English point; nothing is recorded there.
+ */
+const Oral = z.object({
+  intro: z.string().min(1),
+  minutes: z.number().int().positive(),
+  blocks: z.array(z.object({ id: slug, title: z.string().min(1), oneLine: z.string().min(1), covers: z.array(z.string().min(1)).min(1) })).min(1),
+});
+export type Oral = z.infer<typeof Oral>;
+
+/**
+ * The Reckoning Tablets (ADR 0022): fixed lists of problems drawn once by
+ * scripts/guardian-data.ts, one of each kind, with the answer, the decimals
+ * asked for and the classic slips; and, per kind, where it was taught.
+ */
+const Tablets = z.object({
+  lists: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        label: z.string().min(1),
+        hard: z.boolean(),
+        problems: z.array(z.object({ id: slugLike(), kind: z.enum(PROBLEM_KINDS), text: z.string().min(1), answer: z.number(), decimals: z.number().int().min(0).max(6), slips: z.array(z.object({ value: z.number(), note: z.string().min(1) })).readonly() })).min(1).readonly(),
+      }),
+    )
+    .min(1)
+    .readonly(),
+  kinds: z.array(z.object({ kind: z.enum(PROBLEM_KINDS), label: z.string().min(1), taught: z.string().min(1) })).length(PROBLEM_KINDS.length),
+  /** The suggested time for a list; the clock never stops anything. */
+  minutes: z.number().int().positive(),
+  text: z.object({ intro: z.string().min(1), paper: z.string().min(1), done: z.string().min(1), evidence: z.string().min(1) }),
+  reference: Link,
+});
+export type Tablets = z.infer<typeof Tablets>;
+
+/**
+ * The Flawed Ledger (ADR 0022): short evaluation reports with flaws planted
+ * in some lines, and each report's score as reported and honestly, computed
+ * by scripts/guardian-data.ts on synthetic data.
+ */
+const Ledger = z.object({
+  flaws: z.array(z.object({ id: z.enum(FLAWS), label: z.string().min(1), why: z.string().min(1) })).length(FLAWS.length),
+  reports: z
+    .array(
+      z.object({
+        id: slugLike(),
+        title: z.string().min(1),
+        setting: z.string().min(1),
+        lines: z.array(z.object({ text: z.string().min(1), flaw: z.enum(FLAWS).optional() })).length(6),
+        numbers: z.array(z.object({ label: z.string().min(1), reported: z.number(), honest: z.number(), better: z.enum(['higher', 'lower']) })).min(1),
+        verdict: z.string().min(1),
+      }),
+    )
+    .min(1),
+  text: z.object({ intro: z.string().min(1), synthetic: z.string().min(1) }),
+  reference: Link,
+});
+export type Ledger = z.infer<typeof Ledger>;
+
+export const StudyKitSchema = z
+  .object({
+    setup: SetupKit.optional(),
+    loop: Loop.optional(),
+    sorter: Sorter.optional(),
+    vocabulary: Vocabulary.optional(),
+    scope: Scope.optional(),
+    contour: Contour.optional(),
+    tally: Tally.optional(),
+    parcels: Parcels.optional(),
+    prerequisites: z.array(Prerequisite).optional(),
+    units: z.array(Unit).optional(),
+    bench: Bench.optional(),
+    gate: Gate.optional(),
+    ring: Ring.optional(),
+    lens: Lens.optional(),
+    datasets: Datasets.optional(),
+    guardian: Guardian.optional(),
+    oral: Oral.optional(),
+    tablets: Tablets.optional(),
+    ledger: Ledger.optional(),
+    /** Extra rules for this place's lesson prompts (none: the prompts are the shared ones). */
+    tutor: z.array(z.string().min(1)).min(1).optional(),
+    /**
+     * Quick questions the mentor offers, answered on paper and self-checked.
+     * All right suggests skimming the units with `skimWith`, for this visit
+     * only: it is never saved (see ADR 0016).
+     */
+    warmup: z
+      .object({
+        intro: z.string().min(1),
+        questions: z.array(z.object({ q: z.string().min(1), a: z.string().min(1) })).min(1),
+        /**
+         * All right counts as holding the units' `skimWith` skill at this
+         * level, for this visit only (bronze when left out): a unit that asks
+         * for a higher level is not skimmed by the warm-up (ADR 0017).
+         */
+        level: z.enum(SKILL_LEVELS).optional(),
+      })
+      .optional(),
+  })
+  .superRefine((k, ctx) => {
+    const pre = new Set<string>();
+    for (const p of k.prerequisites ?? []) {
+      if (pre.has(p.id)) ctx.addIssue({ code: 'custom', message: `prerequisite ${p.id} twice` });
+      pre.add(p.id);
+    }
+    const units = new Set<string>();
+    for (const u of k.units ?? []) {
+      if (units.has(u.id)) ctx.addIssue({ code: 'custom', message: `unit ${u.id} twice` });
+      units.add(u.id);
+      for (const n of u.needs) if (!pre.has(n)) ctx.addIssue({ code: 'custom', message: `unit ${u.id}: unknown prerequisite ${n}` });
+    }
+    if (k.lens && k.lens.rings.points.length !== k.lens.rings.labels.length) ctx.addIssue({ code: 'custom', message: 'lens: rings and labels differ in length' });
+    if (k.tablets) {
+      const kinds = new Set(k.tablets.kinds.map((x) => x.kind));
+      if (kinds.size !== PROBLEM_KINDS.length) ctx.addIssue({ code: 'custom', message: 'tablets: a kind is missing where it was taught' });
+    }
+    if (k.ledger) {
+      for (const r of k.ledger.reports) {
+        const n = r.lines.filter((l) => l.flaw).length;
+        if (n < 2 || n > 3) ctx.addIssue({ code: 'custom', message: `ledger: ${r.id} has ${n} flaws, not 2 or 3` });
+      }
+      const planted = new Set(k.ledger.reports.flatMap((r) => r.lines.flatMap((l) => (l.flaw ? [l.flaw] : []))));
+      if (planted.size !== FLAWS.length) ctx.addIssue({ code: 'custom', message: 'ledger: not every kind of flaw is planted' });
+    }
+    if (k.loop && k.loop.data.x.length !== k.loop.data.y.length) ctx.addIssue({ code: 'custom', message: 'loop: x and y differ in length' });
+    const terms = k.vocabulary?.terms.map((t) => t.term.toLowerCase()) ?? [];
+    if (new Set(terms).size !== terms.length) ctx.addIssue({ code: 'custom', message: 'vocabulary: a term appears twice' });
+  });
+export type StudyKit = z.infer<typeof StudyKitSchema>;
+
+/** A place's kit and the place it belongs to: what each place file in src/content/kits/ exports as PLACE_KIT. */
+export interface PlaceKit {
+  readonly place: string;
+  readonly kit: StudyKit;
+}

@@ -46,7 +46,8 @@ and no link appears in an interior. The only text written for the interior
 is the Scholar's greeting, which is dialogue.
 
 (Amended for the camp.) Two more point kinds read study material that lives
-outside the interior, in `src/content/studyKits.ts` (Zod-validated, by place):
+outside the interior, in `src/content/studyKits.ts` (Zod-validated, by place;
+since 2026-12-06 one file per place in `src/content/kits/`, see below):
 `kit` (a setup kit) and `explorable` (one named widget: `learningLoop` or
 `labelSorter`). An interior may also list a suggested `route` of point ids.
 What a learner does at these points — checkboxes, the loop's `w`, sorter
@@ -153,3 +154,26 @@ camp's fire). Both stay still under `prefers-reduced-motion`.
   - no gamepad;
   - claude.ai refuses automated checks (HTTP 403), so its address was checked
     by hand as the official one.
+
+## Update — one file per place (2026-12-06)
+
+By the end of World 01, `src/content/studyKits.ts` held the schema and seven
+places' kits in 1,636 lines. With World 02 it would have doubled. It is now
+split, with no change to any kit (the kits serialise to the same JSON, byte
+for byte):
+
+- `src/content/kits/schema.ts`: the Zod schema and its types, and `PlaceKit`
+  (a place id and its kit);
+- `src/content/kits/shared.ts`: what several kits read: a sign from each
+  World 01 place (its evidence or a check), the skill levels, the camp's six
+  measurements and the CC BY licence;
+- `src/content/kits/<place id>.ts`, for example `w1-camp.ts`: one place's kit,
+  exported as `PLACE_KIT`. "Ready for the Guardian?" (`W1_GUARDIAN`) stays in
+  the Guardian's file and the yard imports it from there;
+- `src/content/studyKits.ts`: the entry point. It re-exports the schema, lists
+  `PLACE_KITS` in journey order and builds `STUDY_KITS` and `studyKit()`, so no
+  import elsewhere changed.
+
+A test finds the place files on disk. It checks that each file is named after
+the place its kit belongs to, and that `STUDY_KITS` holds every file and only
+those. A new place adds its file and one line to `PLACE_KITS`.

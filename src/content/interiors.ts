@@ -13,7 +13,7 @@ import { z } from 'zod';
  *   archive   → evidence already recorded, and the skills taught here
  *   english   → the place's English step, plus a speaking-practice prompt
  *   kit       → a preparation checklist for the place (its data lives in
- *               studyKits.ts, not here)
+ *               kits/<place id>.ts, not here)
  *   explorable→ one interactive explanation, named by `widget`
  *
  * Coordinates are in the interior's art pixels; points stand where the

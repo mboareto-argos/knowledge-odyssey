@@ -128,8 +128,9 @@ visited yet; nothing is locked. The camp adds:
   need.
 
 What you do at these points lasts only for the visit: it is dropped on leaving, never saved, and earns no XP.
-Only evidence in the Field Journal and the Vocabulary Line counts. The camp's material is in
-`src/content/studyKits.ts`. See ADR 0015.
+Only evidence in the Field Journal and the Vocabulary Line counts. Each place's material is in its own file in
+`src/content/kits/` (`w1-camp.ts` and so on), checked against `kits/schema.ts` and gathered by
+`src/content/studyKits.ts`. See ADR 0015 and ADR 0014.
 
 In **The Observatory** (ADR 0017) the Astronomer suggests a route as the Trail Guide does. The six
 shared points are the Chart Cabinet, the Observer's Desk, the Derivation Slate, the Speaking Horn and the Logbook
