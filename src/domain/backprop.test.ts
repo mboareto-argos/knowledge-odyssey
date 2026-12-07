@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { TREE_DATA } from '../content/treeData.data';
-import { treeData, NET } from '../../scripts/tree-data';
+import { sameData, treeData, NET } from '../../scripts/tree-data';
 import { adamFirstStep, blame, chainGraph, differences, gateBack, gradOf, params, paramName, relError, runOn, sgdLimit, type Valley } from './backprop';
 
 /** The Great Neuron Tree's functions and data (ADR 0029, proposal §8 and §15, stage 3). */
@@ -109,7 +109,14 @@ describe('the Three Winds', () => {
     expect(step(without)).toBeCloseTo(0.9487, 3);
   });
 
-  it('the data file is what the generator writes', () => {
-    expect(JSON.parse(JSON.stringify(treeData()))).toEqual(TREE_DATA);
+  it('the data file is what the generator writes, to within the rounding a platform adds at tiny h', () => {
+    expect(sameData(TREE_DATA, JSON.parse(JSON.stringify(treeData())))).toBe(true);
+    // The tolerance still catches a real change: a nudged rate, or a check row a millionth off.
+    const moved = JSON.parse(JSON.stringify(TREE_DATA));
+    moved.rates[0].eta = 0.021;
+    expect(sameData(TREE_DATA, moved)).toBe(false);
+    const row = JSON.parse(JSON.stringify(TREE_DATA));
+    row.check.rows[3].central += 2e-6;
+    expect(sameData(TREE_DATA, row)).toBe(false);
   });
 });

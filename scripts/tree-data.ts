@@ -8,8 +8,11 @@
  *   npx tsx scripts/tree-data.ts           write src/content/treeData.data.ts
  *   npx tsx scripts/tree-data.ts --check   fail if the file is not what this writes
  *
- * Every number is deterministic; the facts they lead to are tested in
- * src/domain/backprop.test.ts.
+ * Every number is deterministic on one machine; the facts they lead to are
+ * tested in src/domain/backprop.test.ts. The check's differences at tiny h
+ * amplify a last-bit difference in Math.exp and Math.log between platforms
+ * (the CI's Linux against a Mac), so `--check` compares numbers to within
+ * `TOLERANCE` rather than as text.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -64,6 +67,21 @@ export function treeData(): TreeData {
   };
 }
 
+/** How far two numbers may differ and still be the same datum: far below what any widget shows. */
+export const TOLERANCE = 1e-6;
+
+/** Whether two data are the same, number by number, to within `TOLERANCE`. */
+export function sameData(a: unknown, b: unknown): boolean {
+  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) <= TOLERANCE * Math.max(1, Math.abs(a));
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => sameData(x, b[i]));
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    const ka = Object.keys(a).sort();
+    const kb = Object.keys(b).sort();
+    return ka.join() === kb.join() && ka.every((k) => sameData((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+  }
+  return a === b;
+}
+
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 if (isMain) {
   const out = fileURLToPath(new URL('../src/content/treeData.data.ts', import.meta.url));
@@ -73,7 +91,8 @@ import type { TreeData } from '../domain/backprop';
 export const TREE_DATA: TreeData = ${JSON.stringify(treeData())};
 `;
   if (process.argv.includes('--check')) {
-    if (readFileSync(out, 'utf8') !== text) {
+    const { TREE_DATA } = await import('../src/content/treeData.data');
+    if (!readFileSync(out, 'utf8').startsWith(text.slice(0, text.indexOf('{"'))) || !sameData(TREE_DATA, JSON.parse(JSON.stringify(treeData())))) {
       console.error('src/content/treeData.data.ts is out of date: run npx tsx scripts/tree-data.ts');
       process.exit(1);
     }
