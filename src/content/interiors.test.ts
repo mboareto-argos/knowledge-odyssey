@@ -56,6 +56,17 @@ describe('interiors', () => {
     expect(gate.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'explorable', 'explorable', 'lesson', 'mentor', 'practice', 'resources']);
     expect(gate.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['flawedLedger', 'reckoningTablets']);
     expect(gate.route).toEqual(['reckoning-tablets', 'flawed-ledger', 'axiom-shelf', 'examiners-table', 'unseen-chest', 'speakers-dais', 'hall-of-attempts']);
+    const grove = interiorOf('w2-camp')!;
+    expect(grove.name).toBe('The Lantern Grove');
+    expect([grove.width, grove.height]).toEqual([336, 208]);
+    expect(grove.points).toHaveLength(9);
+    expect(grove.npcs.map((n) => n.id)).toEqual(['lamplighter']);
+    expect(grove.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'explorable', 'explorable', 'explorable', 'lesson', 'mentor', 'practice', 'resources']);
+    expect(grove.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['emberReview', 'firstLantern', 'twinLanterns']);
+    expect(grove.route).toEqual(['embers', 'first-lantern', 'twin-lanterns', 'hollow-log', 'firefly-bench', 'stump-desk', 'echo-hollow', 'camp-banner']);
+    // The grove opens World 02: its node is the world's checkpoint, and there is no kit point (ADR 0027).
+    expect(JOURNEY.nodes.find((n) => n.id === 'w2-camp')!.kind).toBe('checkpoint');
+    expect(grove.points.some((p) => p.kind === 'kit')).toBe(false);
   });
 
   it('every World 01 place has a room, the boss’s too, and the Guardian is its own mentor (ADR 0022)', () => {
@@ -124,7 +135,7 @@ describe('interiors', () => {
   });
 
   it('suggest a route through every point but the mentor, once each', () => {
-    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!, interiorOf('w1-stones')!, interiorOf('w1-guardian')!]) {
+    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!, interiorOf('w1-stones')!, interiorOf('w1-guardian')!, interiorOf('w2-camp')!]) {
       const others = d.points.filter((p) => p.kind !== 'mentor').map((p) => p.id);
       expect([...d.route!].sort(), d.place).toEqual(others.sort());
     }

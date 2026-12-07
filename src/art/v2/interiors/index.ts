@@ -2,6 +2,7 @@ import type { Interior } from '../../../content/interiors';
 import type { PixelBuffer } from '../../pixel';
 import { buildCamp, guideFrames } from './camp';
 import { buildCottage, cartographerFrames } from './cottage';
+import { buildGrove, lamplighterFrames } from './grove';
 import { buildGuardian, guardianBowedFrames, guardianFrames } from './guardian';
 import { buildLibrary, NO_STATE, scholarFrames, type InteriorArt, type RoomState } from './library';
 import { astronomerFrames, buildObservatory } from './observatory';
@@ -9,8 +10,8 @@ import { buildStones, stoneReaderFrames } from './stones';
 import { buildYard, yardMasterFrames } from './yard';
 
 /** Art for interiors and their people, by the keys interiors.ts uses. */
-const ROOMS: Readonly<Record<string, (d: Interior, s: RoomState) => InteriorArt>> = { library: buildLibrary, camp: buildCamp, observatory: buildObservatory, cottage: buildCottage, yard: buildYard, stones: buildStones, guardian: buildGuardian };
-const PEOPLE: Readonly<Record<string, () => PixelBuffer[]>> = { scholar: scholarFrames, guide: guideFrames, astronomer: astronomerFrames, cartographer: cartographerFrames, yardMaster: yardMasterFrames, stoneReader: stoneReaderFrames, guardian: guardianFrames, guardianBowed: guardianBowedFrames };
+const ROOMS: Readonly<Record<string, (d: Interior, s: RoomState) => InteriorArt>> = { library: buildLibrary, camp: buildCamp, observatory: buildObservatory, cottage: buildCottage, yard: buildYard, stones: buildStones, guardian: buildGuardian, grove: buildGrove };
+const PEOPLE: Readonly<Record<string, () => PixelBuffer[]>> = { scholar: scholarFrames, guide: guideFrames, astronomer: astronomerFrames, cartographer: cartographerFrames, yardMaster: yardMasterFrames, stoneReader: stoneReaderFrames, guardian: guardianFrames, guardianBowed: guardianBowedFrames, lamplighter: lamplighterFrames };
 
 export const hasInteriorArt = (key: string) => key in ROOMS;
 export const hasPersonArt = (key: string) => key in PEOPLE;
