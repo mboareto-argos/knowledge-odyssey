@@ -13,7 +13,7 @@ export function Kit({ setup, s, update, journal }: { setup: Setup; s: Visit['kit
   const [ai, setAi] = useState<AssistantId>('chatgpt');
   const steps = setup[s.path];
   const done = steps.filter((_, i) => s.checked[`${s.path}:${i}`]).length;
-  const prompt = useMemo(() => setupHelpPrompt(s.os, s.path, setup.check.code), [s.os, s.path, setup.check.code]);
+  const prompt = useMemo(() => setupHelpPrompt(s.os, s.path, setup.check.code, setup.goal), [s.os, s.path, setup.check.code, setup.goal]);
   return (
     <>
       <h2 id="ipanel-title">Your study kit</h2>

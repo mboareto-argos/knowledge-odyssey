@@ -976,3 +976,26 @@ canvas.pixel { image-rendering: pixelated; image-rendering: crisp-edges; display
 .lanterns .lamp { width: 12px; height: 12px; border: 2px solid var(--edge); background: var(--gold); flex: none; }
 .lanterns .dead .lamp { background: var(--dusk); }
 .lanterns .dim .lamp { background: #6a5a2a; }
+
+/* The Great Neuron Tree (ADR 0029): a graph sent back knot by knot, two errors on log scales, three winds down one valley (each by colour, and by name in the legend and tables). */
+.num-input { width: 7em; min-height: 32px; background: var(--ink); color: var(--bone); border: 2px solid var(--edge); padding: 4px 6px; font: 13px ui-monospace, monospace; }
+.num-input:focus { border-color: var(--neon); outline: none; }
+.loop-table tr.on td { color: var(--gold); }
+.roots-plot, .winds-plot { max-width: 420px; margin: 0 auto; }
+.roots-plot polyline, .winds-plot polyline { fill: none; stroke-width: 1.6; stroke-linejoin: round; }
+.roots-plot .grid { stroke: var(--dusk); stroke-width: 1; }
+.roots-plot .z-mark { stroke: var(--bone); stroke-width: 1; opacity: .6; }
+.roots-plot .err-central { stroke: var(--gold); }
+.roots-plot .err-forward { stroke: var(--rose); stroke-dasharray: 4 2; }
+.winds-plot .floor { fill: var(--moss); stroke: var(--ink); stroke-width: 1; }
+.winds-plot .start { fill: var(--bone); stroke: var(--ink); stroke-width: 1; }
+.winds-plot .wind-sgd { stroke: #eb6921; } .winds-plot .leaf.wind-sgd { fill: #eb6921; }
+.winds-plot .wind-momentum { stroke: var(--neon); } .winds-plot .leaf.wind-momentum { fill: var(--neon); }
+.winds-plot .wind-adam { stroke: var(--rose); } .winds-plot .leaf.wind-adam { fill: var(--rose); }
+.winds-plot .wind-adam.raw { stroke-dasharray: 4 2; opacity: .8; }
+.winds-plot .leaf { stroke: var(--ink); stroke-width: .8; }
+.roots-legend .swatch { margin-right: 8px; white-space: nowrap; }
+.roots-legend .swatch::before { content: ''; display: inline-block; width: 12px; height: 3px; margin-right: 4px; vertical-align: middle; background: currentColor; }
+.roots-legend .swatch.err-forward::before, .roots-legend .swatch.raw::before { background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 6px); }
+.swatch.err-central { color: var(--gold); } .swatch.err-forward { color: var(--rose); }
+.swatch.wind-sgd { color: #eb6921; } .swatch.wind-momentum { color: var(--neon); } .swatch.wind-adam { color: var(--rose); }

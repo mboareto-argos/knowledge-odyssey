@@ -26,6 +26,8 @@ import { FirstLantern } from './FirstLantern';
 import { FlawedLedger } from './FlawedLedger';
 import { FoldingGlass } from './FoldingGlass';
 import { FourFlames } from './FourFlames';
+import { RootsOfBlame } from './RootsOfBlame';
+import { ThreeWinds } from './ThreeWinds';
 import { ReckoningTablets } from './ReckoningTablets';
 import { useRoomOnly } from './roomOnly';
 import { roomStateOf } from './roomState';
@@ -302,6 +304,8 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       embers: ((next) => dispatch({ type: 'embers', next })) as Update<'embers'>,
       glass: ((next) => dispatch({ type: 'glass', next })) as Update<'glass'>,
       flames: ((next) => dispatch({ type: 'flames', next })) as Update<'flames'>,
+      roots: ((next) => dispatch({ type: 'roots', next })) as Update<'roots'>,
+      winds: ((next) => dispatch({ type: 'winds', next })) as Update<'winds'>,
     }),
     [dispatch],
   );
@@ -342,6 +346,8 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       if (point.widget === 'emberReview' && kit?.embers) return <EmberReview embers={kit.embers} s={visit.embers} update={up.embers} journal={journal} />;
       if (point.widget === 'foldingGlass' && kit?.glass) return <FoldingGlass glass={kit.glass} s={visit.glass} update={up.glass} journal={journal} />;
       if (point.widget === 'fourFlames' && kit?.flames) return <FourFlames flames={kit.flames} s={visit.flames} update={up.flames} journal={journal} />;
+      if (point.widget === 'rootsOfBlame' && kit?.roots) return <RootsOfBlame roots={kit.roots} s={visit.roots} update={up.roots} journal={journal} />;
+      if (point.widget === 'threeWinds' && kit?.winds) return <ThreeWinds winds={kit.winds} s={visit.winds} update={up.winds} journal={journal} />;
       return <Missing point={point} />;
   }
 }

@@ -1,6 +1,7 @@
 import type { Answer, Os, SetupPath } from '../../content/studyKits';
 import type { Mark } from '../../domain/ledger';
 import type { Bend } from '../../domain/activations';
+import type { Gate as BlameGate, Optimiser } from '../../domain/backprop';
 import type { Gate } from '../../domain/perceptron';
 
 /**
@@ -86,6 +87,18 @@ export interface Visit {
   readonly glass: { readonly station: string; readonly guess: 'h1' | 'h2' | 'none' | null; readonly bend: Bend; readonly m: number };
   /** The Four Flames: station, the z read, the weight scale and bias shift shown (by index in the data), and whether the ReLU leaks. */
   readonly flames: { readonly station: string; readonly z: number; readonly scale: number; readonly shift: number; readonly leaky: boolean };
+  /**
+   * The Roots of Blame: station, how many of the graph's nodes have had their
+   * gradient revealed, the gate shown, the guess at which row of W₁ gets no
+   * blame (null: not yet) and the h read in the check (by index in the data).
+   */
+  readonly roots: { readonly station: string; readonly shown: number; readonly gate: BlameGate; readonly guess: 'row1' | 'row2' | 'neither' | null; readonly h: number };
+  /**
+   * The Three Winds: station, the guess at which optimiser reaches the floor
+   * first (null: not yet), how many steps are drawn, and the rate and β shown
+   * (by index in the data).
+   */
+  readonly winds: { readonly station: string; readonly guess: Optimiser | null; readonly step: number; readonly rate: number; readonly beta: number };
 }
 
 export interface Choice {
@@ -127,6 +140,8 @@ export const newVisit = (): Visit => ({
   embers: { at: 0, turned: false, got: {} },
   glass: { station: 'trace', guess: null, bend: 'relu', m: 1 },
   flames: { station: 'curves', z: 0, scale: 0, shift: 0, leaky: false },
+  roots: { station: 'chain', shown: 1, gate: 'add', guess: null, h: 2 },
+  winds: { station: 'valley', guess: null, step: 0, rate: 1, beta: 2 },
 });
 
 export function visitReducer(s: Visit, a: VisitAction): Visit {
