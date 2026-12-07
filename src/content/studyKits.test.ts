@@ -4,6 +4,7 @@ import { ACTIVITY_XP } from './balance';
 import { INTERIORS } from './interiors';
 import { JOURNEY } from './journey';
 import { GATES, train } from '../domain/perceptron';
+import { SHRINE_DATA } from './shrineData.data';
 import { unknownSources } from '../domain/readiness';
 import { commandFor, OPERATING_SYSTEMS, PLACE_KITS, STUDY_KITS, StudyKitSchema, type PlaceKit } from './studyKits';
 
@@ -31,6 +32,8 @@ describe('study kits', () => {
         if (p.widget === 'firstLantern') expect(kit?.lantern, `${room.place}/${p.id}`).toBeDefined();
         if (p.widget === 'twinLanterns') expect(kit?.twins, `${room.place}/${p.id}`).toBeDefined();
         if (p.widget === 'emberReview') expect(kit?.embers, `${room.place}/${p.id}`).toBeDefined();
+        if (p.widget === 'foldingGlass') expect(kit?.glass, `${room.place}/${p.id}`).toBeDefined();
+        if (p.widget === 'fourFlames') expect(kit?.flames, `${room.place}/${p.id}`).toBeDefined();
       }
     }
     for (const id of Object.keys(STUDY_KITS)) expect(JOURNEY.nodes.some((n) => n.id === id)).toBe(true);
@@ -104,8 +107,8 @@ describe('the observatory kit and node (ADR 0017)', () => {
     for (const u of kit.units!) expect(obs.steps.some((s) => s.activity === u.step), u.id).toBe(true);
   });
 
-  it('a warm-up speaks for one skill, except the yard’s, whose questions cover both of its skills (ADR 0020), and the stones’, whose bronze warm-up skims only the unit on scale (ADR 0021); the Guardian’s skims only how it judges (ADR 0022); the Lantern Grove’s Gold warm-up skims only one line that decides (ADR 0027)', () => {
-    const SKILLS: Record<string, string[]> = { 'w1-library': ['linear-algebra'], 'w1-observatory': ['calculus'], 'w1-cottage': ['probability'], 'w1-yard': ['linear-algebra', 'calculus'], 'w1-stones': ['linear-algebra', 'probability'], 'w1-guardian': ['machine-learning'], 'w2-camp': ['linear-algebra'] };
+  it('a warm-up speaks for one skill, except the yard’s, whose questions cover both of its skills (ADR 0020), and the stones’, whose bronze warm-up skims only the unit on scale (ADR 0021); the Guardian’s skims only how it judges (ADR 0022); the Lantern Grove’s Gold warm-up skims only one line that decides (ADR 0027), and the shrine’s only the unit on batches (ADR 0028)', () => {
+    const SKILLS: Record<string, string[]> = { 'w1-library': ['linear-algebra'], 'w1-observatory': ['calculus'], 'w1-cottage': ['probability'], 'w1-yard': ['linear-algebra', 'calculus'], 'w1-stones': ['linear-algebra', 'probability'], 'w1-guardian': ['machine-learning'], 'w2-camp': ['linear-algebra'], 'w2-shrine': ['linear-algebra'] };
     for (const [id, kit] of Object.entries(STUDY_KITS)) {
       if (!kit.warmup) continue;
       const skills = [...new Set(kit.units!.flatMap((u) => (u.skimWith ? [u.skimWith.skill] : [])))];
@@ -297,6 +300,68 @@ describe('the Lantern Grove kit (ADR 0027)', () => {
     // The base-rate card: 18 of 67.
     expect([0.9 * 20, 0.05 * 980]).toEqual([18, 49]);
     expect(kit.units!.find((u) => u.id === 'no-line')!.text).toContain('w₁ + w₂ + b > −b ≥ 0');
+  });
+});
+
+describe('the Perceptron Shrine kit (ADR 0028)', () => {
+  const kit = STUDY_KITS['w2-shrine']!;
+  const node = JOURNEY.nodes.find((n) => n.id === 'w2-shrine')!;
+
+  it('stage 3: the Folding Glass follows the guided step’s network, the Four Flames show the generator’s samples, and both cite the place’s own resources', () => {
+    expect(kit.glass!.stations.map((x) => x.id)).toEqual(['trace', 'bend', 'stack', 'flat']);
+    expect(kit.flames!.stations.map((x) => x.id)).toEqual(['curves', 'saturation', 'dead']);
+    const guided = node.steps.find((s) => s.activity === 'guidedExercise')!.task;
+    expect(guided).toContain(`x = (${kit.glass!.x.join(', ')})`);
+    expect(kit.flames!.data).toBe(SHRINE_DATA);
+    const own = node.resources.map((r) => r.url);
+    expect(own).toContain(kit.glass!.reference.url);
+    expect(own).toContain(kit.flames!.reference.url);
+  });
+
+  it('is valid, points only at real sources, in World 01 and the grove, and each unit sits in a step of the place', () => {
+    expect(StudyKitSchema.safeParse(kit).success).toBe(true);
+    expect(unknownSources(JOURNEY, kit)).toEqual([]);
+    expect(kit.prerequisites!.map((p) => p.id)).toEqual(['matmul', 'transform', 'derivatives', 'sigmoid', 'xor', 'reading']);
+    for (const p of kit.prerequisites!) for (const s of p.sources) if (s.kind !== 'skill') expect(s.node, p.id).toMatch(/^w1-|^w2-camp$/);
+    expect(kit.prerequisites!.find((p) => p.id === 'xor')!.sources.filter((s) => s.kind === 'check').map((s) => s.kind === 'check' && `${s.node}/${s.check}`)).toEqual(['w2-camp/limit', 'w2-camp/xor']);
+    expect(kit.units!.map((u) => u.id)).toEqual(['follow-the-signal', 'a-batch', 'any-depth', 'bends-the-space', 'four-flames', 'flat-flame', 'dead-lanterns', 'without-the-bend']);
+    for (const u of kit.units!) expect(node.steps.some((s) => s.activity === u.step), u.id).toBe(true);
+    expect(kit.warmup!.level).toBe('gold');
+    expect(kit.warmup!.questions).toHaveLength(4);
+    expect(kit.units!.filter((u) => u.skimWith).map((u) => [u.id, u.skimWith!.level])).toEqual([['a-batch', 'gold']]);
+  });
+
+  it('works the numbers the units state', () => {
+    const relu = (z: number) => Math.max(0, z);
+    const mv = (W: number[][], x: number[]) => W.map((r) => r.reduce((s, w, i) => s + w * x[i]!, 0));
+    const add = (a: number[], b: number[]) => a.map((v, i) => v + b[i]!);
+    const [W1, b1, W2, b2, x] = [[[1, -1], [2, 1]], [0, -3], [[1, 1], [-1, 2]], [1, 0], [1, 2]];
+    const z1 = add(mv(W1, x), b1);
+    expect(z1).toEqual([-1, 1]);
+    expect(add(mv(W2, z1.map(relu)), b2)).toEqual([2, 2]);
+    // Without the bend: one affine map.
+    const W = W2.map((r) => [0, 1].map((j) => r[0]! * W1[0]![j]! + r[1]! * W1[1]![j]!));
+    expect(W).toEqual([[3, 0], [3, 3]]);
+    expect(add(mv(W2, b1), b2)).toEqual([-2, -6]);
+    expect(add(mv(W, x), [-2, -6])).toEqual([1, 3]);
+    expect(add(mv(W2, z1), b2)).toEqual([1, 3]);
+    // The batch form, XW + b with W = W₁ᵀ, gives the same pre-activations; W₁ is invertible.
+    expect(add([0, 1].map((j) => x[0]! * W1[j]![0]! + x[1]! * W1[j]![1]!), b1)).toEqual([-1, 1]);
+    expect(W1[0]![0]! * W1[1]![1]! - W1[0]![1]! * W1[1]![0]!).toBe(3);
+    // The four flames: σ′(0) = 1/4, σ′(3) ≈ 0.045, tanh′(3) ≈ 0.010.
+    const sig = (z: number) => 1 / (1 + Math.exp(-z));
+    const ds = (z: number) => sig(z) * (1 - sig(z));
+    expect(ds(0)).toBe(0.25);
+    expect(ds(3)).toBeCloseTo(0.045, 3);
+    expect(ds(5)).toBeCloseTo(0.007, 3);
+    expect(1 - Math.tanh(3) ** 2).toBeCloseTo(0.01, 3);
+    expect(1 - Math.tanh(5) ** 2).toBeCloseTo(0.0002, 4);
+    // The tent: g(0) = 0, g(½) = 1, g(1) = 0.
+    const g = (z: number) => 2 * relu(z) - 4 * relu(z - 0.5);
+    expect([g(0), g(0.5), g(1)]).toEqual([0, 1, 0]);
+    // 4^−5 ≈ 0.001.
+    expect(4 ** -5).toBeCloseTo(0.001, 3);
+    expect(kit.units!.find((u) => u.id === 'flat-flame')!.text).toContain('about 76%');
   });
 });
 

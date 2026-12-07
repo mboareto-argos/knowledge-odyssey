@@ -1,11 +1,12 @@
 import type { Answer, Os, SetupPath } from '../../content/studyKits';
 import type { Mark } from '../../domain/ledger';
+import type { Bend } from '../../domain/activations';
 import type { Gate } from '../../domain/perceptron';
 
 /**
  * What a learner does during one visit to an interior: points opened, kit
  * checkboxes, the loop's w and log, sorter answers, word-card drafts, the
- * warm-up, the Observatory's two widgets, the Cottage's two, the Yard's two, the Stones' two, the Guardian's two and the Grove's three.
+ * warm-up, the Observatory's two widgets, the Cottage's two, the Yard's two, the Stones' two, the Guardian's two, the Grove's three and the Shrine's two.
  * It lives in the room while it is open, so switching panels loses nothing,
  * and it is dropped on leaving. It is never saved and never reaches the
  * journal: XP still comes only from recorded evidence.
@@ -81,6 +82,10 @@ export interface Visit {
   readonly twins: { readonly station: string; readonly steep: number | null };
   /** The Embers: the card reached, whether it is turned over, and each card answered: got it (true) or missed (false). */
   readonly embers: { readonly at: number; readonly turned: boolean; readonly got: Readonly<Record<string, boolean>> };
+  /** The Folding Glass: station, the guess at which hidden unit stays dark (null: not yet), the bend shown and how many tents are stacked. */
+  readonly glass: { readonly station: string; readonly guess: 'h1' | 'h2' | 'none' | null; readonly bend: Bend; readonly m: number };
+  /** The Four Flames: station, the z read, the weight scale and bias shift shown (by index in the data), and whether the ReLU leaks. */
+  readonly flames: { readonly station: string; readonly z: number; readonly scale: number; readonly shift: number; readonly leaky: boolean };
 }
 
 export interface Choice {
@@ -120,6 +125,8 @@ export const newVisit = (): Visit => ({
   lantern: { station: 'rule', gate: 'and', at: 0, asked: 0, right: 0, last: null },
   twins: { station: 'input', steep: null },
   embers: { at: 0, turned: false, got: {} },
+  glass: { station: 'trace', guess: null, bend: 'relu', m: 1 },
+  flames: { station: 'curves', z: 0, scale: 0, shift: 0, leaky: false },
 });
 
 export function visitReducer(s: Visit, a: VisitAction): Visit {
