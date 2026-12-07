@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { FLAWS } from '../../domain/ledger';
+import type { ShrineData } from '../../domain/activations';
 import { GATES, type GroveData } from '../../domain/perceptron';
 import { PROBLEM_KINDS } from '../../domain/reckoning';
 import { ACTIVITY_XP, type ActivityKind } from '../balance';
@@ -441,6 +442,41 @@ const Twins = z.object({
   reference: Link,
 });
 
+const row = z.array(z.number()).min(1);
+const LayerDef = z.object({ W: z.array(row).min(1), b: row }).refine((l) => l.W.length === l.b.length && l.W.every((r) => r.length === l.W[0]!.length), 'a layer: one bias per row of W, every row the same width');
+
+/**
+ * The Folding Glass (ADR 0028): the shrine's network, given and never
+ * trained, and the input the room follows through it. The room evaluates it
+ * with each activation, and without one.
+ */
+const Glass = z
+  .object({
+    net: z.array(LayerDef).min(2),
+    x: row,
+    stations: z.array(Station).min(1),
+    text: z.object({ trace: z.string().min(1), bend: z.string().min(1), stack: z.string().min(1), flat: z.string().min(1) }),
+    reference: Link,
+  })
+  .refine((g) => g.net[0]!.W[0]!.length === g.x.length && g.net.every((l, i) => i === 0 || l.W[0]!.length === g.net[i - 1]!.W.length), 'glass: each layer takes what the one before gives');
+
+/**
+ * The Four Flames (ADR 0028): the four activations, and the samples
+ * scripts/shrine-data.ts makes for saturation and dead units.
+ */
+const Flames = z.object({
+  data: z.custom<ShrineData>(
+    (v) => {
+      const d = v as ShrineData;
+      return Array.isArray(d?.saturation?.scales) && d.saturation.scales.length > 1 && Array.isArray(d.dead?.shifts) && d.dead.shifts.length > 1;
+    },
+    { message: 'flames: two scales or more, and two shifts or more' },
+  ),
+  stations: z.array(Station).min(1),
+  text: z.object({ curves: z.string().min(1), saturation: z.string().min(1), dead: z.string().min(1), leaky: z.string().min(1) }),
+  reference: Link,
+});
+
 /**
  * The Embers (ADR 0027): the checkpoint's spaced review of the world before.
  * Each card asks for one thing from memory and names the check that taught
@@ -491,6 +527,8 @@ export const StudyKitSchema = z
     ledger: Ledger.optional(),
     lantern: Lantern.optional(),
     twins: Twins.optional(),
+    glass: Glass.optional(),
+    flames: Flames.optional(),
     embers: Embers.optional(),
     /** Extra rules for this place's lesson prompts (none: the prompts are the shared ones). */
     tutor: z.array(z.string().min(1)).min(1).optional(),

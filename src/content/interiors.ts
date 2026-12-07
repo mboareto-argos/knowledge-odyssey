@@ -17,12 +17,12 @@ import { z } from 'zod';
  *   explorable→ one interactive explanation, named by `widget`
  *
  * Coordinates are in the interior's art pixels; points stand where the
- * explorer's feet go to use them. Every World 01 place has one: the library, camp, observatory, cottage, yard, standing stones and the Guardian's gate. World 02 begins with the Lantern Grove (ADR 0027).
+ * explorer's feet go to use them. Every World 01 place has one: the library, camp, observatory, cottage, yard, standing stones and the Guardian's gate. World 02 begins with the Lantern Grove (ADR 0027) and the Perceptron Shrine (ADR 0028).
  */
 export const POINT_KINDS = ['mentor', 'resources', 'lesson', 'practice', 'archive', 'english', 'kit', 'explorable'] as const;
 export type PointKind = (typeof POINT_KINDS)[number];
 /** The interactive explanations that exist; one is added when a place needs it. */
-export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate', 'sortingRing', 'lensStone', 'reckoningTablets', 'flawedLedger', 'firstLantern', 'twinLanterns', 'emberReview'] as const;
+export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate', 'sortingRing', 'lensStone', 'reckoningTablets', 'flawedLedger', 'firstLantern', 'twinLanterns', 'emberReview', 'foldingGlass', 'fourFlames'] as const;
 export type Widget = (typeof WIDGETS)[number];
 
 const Pt = z.object({ x: z.number(), y: z.number() });
@@ -572,6 +572,63 @@ const GROVE: Interior = {
   route: ['embers', 'first-lantern', 'twin-lanterns', 'hollow-log', 'firefly-bench', 'stump-desk', 'echo-hollow', 'camp-banner'],
 };
 
-export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD, STONES, GUARDIAN, GROVE].map((d) => InteriorSchema.parse(d));
+/**
+ * The Perceptron Shrine (w2-shrine, ADR 0028): an open-roofed stone shrine
+ * deeper in the neural forest, at dusk. Three rows of columns stand in the
+ * middle, one row per layer, either side of an aisle that runs from the door
+ * to the Shrinekeeper's altar; the signal enters at the front row. The
+ * Folding Glass and the Four Flames face each other across the rows.
+ */
+const SHRINE: Interior = {
+  place: 'w2-shrine',
+  name: 'The Perceptron Shrine',
+  art: 'shrine',
+  width: 320,
+  height: 200,
+  spawn: { x: 160, y: 182 },
+  exit: { x: 146, y: 189, w: 28, h: 11 },
+  solid: [
+    // The back wall, the side walls, and the south wall either side of the door.
+    { x: 0, y: 0, w: 320, h: 56 },
+    { x: 0, y: 0, w: 10, h: 200 },
+    { x: 310, y: 0, w: 10, h: 200 },
+    { x: 0, y: 190, w: 146, h: 10 },
+    { x: 174, y: 190, w: 146, h: 10 },
+    // Three rows of columns, one per layer, four columns each, either side of the aisle: back, middle, front.
+    ...[104, 124, 144].flatMap((y) => [112, 134, 180, 202].map((x) => ({ x, y, w: 6, h: 6 }))),
+    // Furniture.
+    { x: 150, y: 62, w: 20, h: 10 }, // the altar, with the Shrinekeeper behind it
+    { x: 10, y: 110, w: 52, h: 12 }, // the Folding Glass's stone frame
+    { x: 256, y: 108, w: 54, h: 14 }, // the Four Flames' braziers
+    { x: 10, y: 164, w: 48, h: 10 }, // the Reading Plinth
+    { x: 246, y: 164, w: 64, h: 10 }, // the Rune Table
+  ],
+  npcs: [
+    {
+      id: 'shrinekeeper',
+      name: 'The Shrinekeeper',
+      look: 'shrinekeeper',
+      at: { x: 160, y: 72 },
+      greeting: [
+        'Welcome to the shrine, explorer. The signal enters at the front row. Watch what each row does to it.',
+        'Tell me the shapes first. The numbers come after.',
+        'Each layer bends the world a little. Without the bend, a hundred layers are one.',
+      ],
+    },
+  ],
+  points: [
+    { id: 'shrinekeeper', kind: 'mentor', label: 'The Shrinekeeper', hint: 'Your guide here: the steps, your route and a warm-up.', box: { x: 151, y: 44, w: 18, h: 28 }, stand: { x: 160, y: 92 }, npc: 'shrinekeeper' },
+    { id: 'folding-glass', kind: 'explorable', widget: 'foldingGlass', label: 'The Folding Glass', hint: 'Follow one input through the layers, and watch each layer bend the space.', box: { x: 14, y: 78, w: 48, h: 44 }, stand: { x: 38, y: 136 } },
+    { id: 'four-flames', kind: 'explorable', widget: 'fourFlames', label: 'The Four Flames', hint: 'Four activations side by side: where each goes flat, and the lanterns that go dark.', box: { x: 256, y: 80, w: 54, h: 42 }, stand: { x: 282, y: 136 } },
+    { id: 'scroll-niche', kind: 'resources', label: 'Scroll Niche', hint: 'Study materials for this place.', box: { x: 16, y: 8, w: 52, h: 46 }, stand: { x: 42, y: 70 } },
+    { id: 'reading-plinth', kind: 'lesson', label: 'Reading Plinth', hint: 'Start a lesson with an AI tutor.', box: { x: 12, y: 146, w: 44, h: 28 }, stand: { x: 34, y: 186 } },
+    { id: 'rune-table', kind: 'practice', label: 'Rune Table', hint: 'The exercises of this place, and your evidence.', box: { x: 250, y: 146, w: 56, h: 28 }, stand: { x: 276, y: 186 } },
+    { id: 'whispering-alcove', kind: 'english', label: 'Whispering Alcove', hint: 'This place’s English practice.', box: { x: 252, y: 8, w: 52, h: 46 }, stand: { x: 278, y: 70 } },
+    { id: 'layer-stele', kind: 'archive', label: 'Layer Stele', hint: 'What you have recorded here, and your skills.', box: { x: 86, y: 10, w: 24, h: 44 }, stand: { x: 98, y: 70 } },
+  ],
+  route: ['folding-glass', 'scroll-niche', 'reading-plinth', 'four-flames', 'rune-table', 'whispering-alcove', 'layer-stele'],
+};
+
+export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD, STONES, GUARDIAN, GROVE, SHRINE].map((d) => InteriorSchema.parse(d));
 
 export const interiorOf = (place: string): Interior | undefined => INTERIORS.find((d) => d.place === place);

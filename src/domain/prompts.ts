@@ -243,6 +243,34 @@ export function emberReviewPrompt(missed: readonly string[]): string {
   ].join('\n');
 }
 
+/** After the Folding Glass: the forward pass by hand, with and without the bend (ADR 0028). */
+export function foldingGlassPrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I have just followed one input through a small two-layer network with a ReLU, watched a grid of points pass through a layer with different activations, and seen the same network collapse into a single affine map without its activation.',
+    '',
+    'Give me small networks to work by hand, one at a time: two or three inputs, two or three hidden units, given weights and biases. Before any number, ask me the shape of every matrix and vector. Ask me to predict which hidden units stay dark before I compute; then ask me for the pre-activations, the activations and the output.',
+    'Then ask me to remove the activation and compute W₂W₁ and W₂b₁ + b₂ myself, and to check that the output matches the collapsed map. Ask me once what a ReLU does to a grid of points that a tanh does not. Never give me code to copy, and do not solve a step for me: correct mine. Do not teach backpropagation.',
+    '',
+    'Start with the first network.',
+  ].join('\n');
+}
+
+/** After the Four Flames: where each activation goes flat, and units that stop learning (ADR 0028). */
+export function fourFlamesPrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I have just compared ReLU, sigmoid, tanh and GELU and their derivatives, seen a sigmoid layer saturate when its weights are too large, and seen ReLU units die when their biases are pushed down.',
+    '',
+    'Quiz me, one question at a time. For each activation, ask me to predict where its derivative is near zero, then to compute it at a value you choose, by hand. Give me a layer (its number of inputs and the spread of its weights) and ask me to estimate how much of it saturates, and how I would change the weights to fix it. Give me a few ReLU units and their pre-activations on a handful of inputs, and ask me which are dark for one input and which are dead.',
+    'Accept no claim about an activation without a value of its derivative. Never give me the answer before I have tried. Do not teach backpropagation: if I ask how this affects training, say only that the gradient is multiplied by these slopes, and that comes next.',
+    '',
+    'Start with the first question.',
+  ].join('\n');
+}
+
 /** A block of a boss's oral, at its English point: three follow-up questions, as an examiner asks them (ADR 0022). */
 export function mockOralPrompt(node: QuestNode, block: { readonly title: string; readonly covers: readonly string[] }, minutes: number): string {
   return [

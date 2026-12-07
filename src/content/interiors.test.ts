@@ -67,6 +67,19 @@ describe('interiors', () => {
     // The grove opens World 02: its node is the world's checkpoint, and there is no kit point (ADR 0027).
     expect(JOURNEY.nodes.find((n) => n.id === 'w2-camp')!.kind).toBe('checkpoint');
     expect(grove.points.some((p) => p.kind === 'kit')).toBe(false);
+    const shrine = interiorOf('w2-shrine')!;
+    expect(shrine.name).toBe('The Perceptron Shrine');
+    expect([shrine.width, shrine.height]).toEqual([320, 200]);
+    expect(shrine.points).toHaveLength(8);
+    expect(shrine.npcs.map((n) => n.id)).toEqual(['shrinekeeper']);
+    expect(shrine.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'explorable', 'explorable', 'lesson', 'mentor', 'practice', 'resources']);
+    expect(shrine.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['foldingGlass', 'fourFlames']);
+    expect(shrine.route).toEqual(['folding-glass', 'scroll-niche', 'reading-plinth', 'four-flames', 'rune-table', 'whispering-alcove', 'layer-stele']);
+    // The shrine is World 02's first main place; NumPy from World 01 is enough, so no kit point (ADR 0028).
+    expect(JOURNEY.nodes.find((n) => n.id === 'w2-shrine')!.kind).toBe('main');
+    expect(shrine.points.some((p) => p.kind === 'kit')).toBe(false);
+    // Three rows of four columns, one row per layer, either side of a clear aisle from the door to the altar.
+    for (let y = 76; y <= 182; y += 2) expect(canStand(shrine, 160, y), `aisle at ${y}`).toBe(true);
   });
 
   it('every World 01 place has a room, the boss’s too, and the Guardian is its own mentor (ADR 0022)', () => {
@@ -135,7 +148,7 @@ describe('interiors', () => {
   });
 
   it('suggest a route through every point but the mentor, once each', () => {
-    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!, interiorOf('w1-stones')!, interiorOf('w1-guardian')!, interiorOf('w2-camp')!]) {
+    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!, interiorOf('w1-stones')!, interiorOf('w1-guardian')!, interiorOf('w2-camp')!, interiorOf('w2-shrine')!]) {
       const others = d.points.filter((p) => p.kind !== 'mentor').map((p) => p.id);
       expect([...d.route!].sort(), d.place).toEqual(others.sort());
     }
@@ -309,6 +322,30 @@ describe('interiors', () => {
     const frames = personFrames('lamplighter');
     for (const f of frames) expect([f.width, f.height]).toEqual([18, 28]);
     // Standing, breathing, blinking and raising the pole to a lantern: four different pictures, standing first and last.
+    expect(new Set(frames.map((f) => f.data.join())).size).toBe(4);
+    expect(frames[0]!.data.join()).toBe(frames[frames.length - 1]!.data.join());
+  });
+
+  it('the Perceptron Shrine moves: pulses climb the roots, the four flames burn and flicker, motes drift, and the Shrinekeeper has four poses (ADR 0028)', () => {
+    const d = interiorOf('w2-shrine')!;
+    const art = interiorArt(d);
+    const animated = art.props.filter((q) => q.frames);
+    expect(animated).toHaveLength(3);
+    for (const q of animated) {
+      const keys = new Set(q.frames!.map((f) => f.data.join()));
+      expect(keys.size, `prop at ${q.x},${q.y}`).toBe(q.frames!.length);
+    }
+    // The flames sit at the Four Flames; the pulses and the motes lie behind everything that stands, the motes over the back wall.
+    const flames = d.points.find((p) => p.id === 'four-flames')!.box;
+    expect(animated.some((q) => q.x === flames.x && q.y === flames.y)).toBe(true);
+    const others = animated.filter((q) => q.x !== flames.x);
+    expect(Math.max(...others.map((q) => q.baseY))).toBeLessThanOrEqual(d.npcs[0]!.at.y);
+    // Dusk: the flames flicker and the room is a step darker.
+    expect(art.flicker).toHaveLength(1);
+    expect(art.grade.ambient).toBe(-1);
+    const frames = personFrames('shrinekeeper');
+    for (const f of frames) expect([f.width, f.height]).toEqual([18, 28]);
+    // Standing, breathing, blinking and raising the staff to light the next row: four different pictures, standing first and last.
     expect(new Set(frames.map((f) => f.data.join())).size).toBe(4);
     expect(frames[0]!.data.join()).toBe(frames[frames.length - 1]!.data.join());
   });

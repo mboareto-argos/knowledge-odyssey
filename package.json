@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "art:export": "tsx scripts/export-art.ts",
-    "check:data": "tsx scripts/curve-bench.ts --check && tsx scripts/stones-data.ts --check && tsx scripts/grove-data.ts --check && tsx scripts/guardian-data.ts --check && tsx scripts/pwa-icons.ts --check",
+    "check:data": "tsx scripts/curve-bench.ts --check && tsx scripts/stones-data.ts --check && tsx scripts/grove-data.ts --check && tsx scripts/shrine-data.ts --check && tsx scripts/guardian-data.ts --check && tsx scripts/pwa-icons.ts --check",
     "check:links": "tsx --max-http-header-size=65536 scripts/check-links.ts"
   },
   "devDependencies": {
