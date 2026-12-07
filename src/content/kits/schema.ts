@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { FLAWS } from '../../domain/ledger';
+import { GATES, type GroveData } from '../../domain/perceptron';
 import { PROBLEM_KINDS } from '../../domain/reckoning';
 import { ACTIVITY_XP, type ActivityKind } from '../balance';
 import { ResourceSchema } from '../schema';
@@ -408,6 +409,65 @@ const Ledger = z.object({
 });
 export type Ledger = z.infer<typeof Ledger>;
 
+/**
+ * The First Lantern (ADR 0027): the perceptron rule's runs on AND, OR and
+ * XOR, and an epoch beside logistic regression, made by
+ * scripts/grove-data.ts. The room only steps through them.
+ */
+const Lantern = z.object({
+  data: z.custom<GroveData>(
+    (v) => {
+      const d = v as GroveData;
+      return Array.isArray(d?.runs) && Array.isArray(d.side) && GATES.every((g) => d.runs.some((r) => r.gate === g && r.steps.length === 4 * r.epochs.length));
+    },
+    { message: 'lantern: a run per gate, four steps an epoch' },
+  ),
+  stations: z.array(Station).min(1),
+  text: z.object({ predict: z.string().min(1), converged: z.string().min(1), loop: z.string().min(1), side: z.string().min(1) }),
+  reference: Link,
+});
+
+const pair = z.tuple([z.number(), z.number()]);
+
+/**
+ * The Twin Lanterns (ADR 0027): a fixed 2-2-1 network the room evaluates
+ * with a step, without a bend, or with a sigmoid of the given steepnesses.
+ */
+const Twins = z.object({
+  net: z.object({ W1: z.tuple([pair, pair]), b1: pair, W2: pair, b2: z.number() }),
+  steepness: z.array(z.number().positive()).min(2),
+  stations: z.array(Station).min(1),
+  text: z.object({ input: z.string().min(1), hidden: z.string().min(1), flat: z.string().min(1), soft: z.string().min(1) }),
+  reference: Link,
+});
+
+/**
+ * The Embers (ADR 0027): the checkpoint's spaced review of the world before.
+ * Each card asks for one thing from memory and names the check that taught
+ * it, so the review can start from the learner's weakest marks and send each
+ * miss back to its room. Nothing a learner does with the cards is saved.
+ */
+const Embers = z.object({
+  intro: z.string().min(1),
+  cards: z
+    .array(
+      z.object({
+        id: slug,
+        node: z.string(),
+        check: slug,
+        /** The point of that place's room that teaches it, to go back to after a miss. */
+        point: slug,
+        /** The question, answered on paper before the answer is shown. */
+        q: z.string().min(1),
+        a: z.string().min(1),
+      }),
+    )
+    .min(1),
+  /** What the review ends with: the evidence is the page written for Part 1. */
+  done: z.string().min(1),
+});
+export type Embers = z.infer<typeof Embers>;
+
 export const StudyKitSchema = z
   .object({
     setup: SetupKit.optional(),
@@ -429,6 +489,9 @@ export const StudyKitSchema = z
     oral: Oral.optional(),
     tablets: Tablets.optional(),
     ledger: Ledger.optional(),
+    lantern: Lantern.optional(),
+    twins: Twins.optional(),
+    embers: Embers.optional(),
     /** Extra rules for this place's lesson prompts (none: the prompts are the shared ones). */
     tutor: z.array(z.string().min(1)).min(1).optional(),
     /**
@@ -475,6 +538,8 @@ export const StudyKitSchema = z
       if (planted.size !== FLAWS.length) ctx.addIssue({ code: 'custom', message: 'ledger: not every kind of flaw is planted' });
     }
     if (k.loop && k.loop.data.x.length !== k.loop.data.y.length) ctx.addIssue({ code: 'custom', message: 'loop: x and y differ in length' });
+    const cards = k.embers?.cards.map((c) => c.id) ?? [];
+    if (new Set(cards).size !== cards.length) ctx.addIssue({ code: 'custom', message: 'embers: a card appears twice' });
     const terms = k.vocabulary?.terms.map((t) => t.term.toLowerCase()) ?? [];
     if (new Set(terms).size !== terms.length) ctx.addIssue({ code: 'custom', message: 'vocabulary: a term appears twice' });
   });

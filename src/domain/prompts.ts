@@ -197,6 +197,52 @@ export function readingPrompt(): string {
   ].join('\n');
 }
 
+/** After the First Lantern: the perceptron rule by hand, and predicting where it stops (ADR 0027). */
+export function firstLanternPrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I have just watched a single perceptron learn AND and OR from zero weights, one corner of the square at a time, and fail on XOR, where its weights came back to a state they had before. I also compared its update with logistic regression’s on the same example.',
+    '',
+    'Give me small problems to work by hand, one at a time: a gate or a few labelled points in 2D, starting weights, a learning rate and an order. Before each example, ask me whether the weights will change; then ask me for the new weights and bias. Ask me to predict whether the rule will converge before I run it to the end, and why.',
+    'Include one problem where the data cannot be separated, and ask me to prove it with inequalities rather than by running out of epochs. Ask me once how the perceptron’s update differs from logistic regression’s. Never give me code to copy, and do not solve a step for me: correct mine.',
+    '',
+    'Start with the first problem.',
+  ].join('\n');
+}
+
+/** After the Twin Lanterns: the hidden space, and why depth needs a bend (ADR 0027). */
+export function twinLanternsPrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I have just seen XOR solved by two hidden step units (OR and AND) feeding a third: the four corners moved into a hidden space where one line separates them. Without the steps, the two layers folded into a single linear map and XOR failed again.',
+    '',
+    'Quiz me, one question at a time, on: computing the hidden coordinates of given points by hand; finding the line that separates them there; why the hidden layer changes the space rather than the line; and why stacking layers without a non-linearity gives one linear map, with a product of two small matrices I multiply myself.',
+    'Then give me one new gate or pattern of four points and ask me to choose hidden weights by hand that make it separable. Do not teach backpropagation: if I ask how such weights are learned, say that comes next.',
+    '',
+    'Start with the first question.',
+  ].join('\n');
+}
+
+/** After the Embers: the World 1 questions the learner missed, asked again (ADR 0027). */
+export function emberReviewPrompt(missed: readonly string[]): string {
+  return [
+    'You are my tutor, reviewing World 1 of my Machine Learning journey with me: the learning loop, linear algebra, gradients and descent, probability, and honest evaluation.',
+    LEARNER.profile,
+    missed.length
+      ? `From memory, I just missed these questions:\n${missed.map((q) => `- ${q}`).join('\n')}`
+      : 'From memory, I just answered twelve questions on World 1 and had them all.',
+    '',
+    missed.length
+      ? 'Ask me each one again, in your own words, one at a time. Wait for my attempt before you explain anything, and then explain only what my answer was missing. When I get one right, ask me a follow-up that uses it in a new situation.'
+      : 'Ask me five harder questions that combine two of those topics, one at a time. Wait for my attempt before you explain anything.',
+    'Never give me the answer before I have tried.',
+    '',
+    'Ask me the first question.',
+  ].join('\n');
+}
+
 /** A block of a boss's oral, at its English point: three follow-up questions, as an examiner asks them (ADR 0022). */
 export function mockOralPrompt(node: QuestNode, block: { readonly title: string; readonly covers: readonly string[] }, minutes: number): string {
   return [

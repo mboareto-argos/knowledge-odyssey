@@ -56,6 +56,17 @@ describe('interiors', () => {
     expect(gate.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'explorable', 'explorable', 'lesson', 'mentor', 'practice', 'resources']);
     expect(gate.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['flawedLedger', 'reckoningTablets']);
     expect(gate.route).toEqual(['reckoning-tablets', 'flawed-ledger', 'axiom-shelf', 'examiners-table', 'unseen-chest', 'speakers-dais', 'hall-of-attempts']);
+    const grove = interiorOf('w2-camp')!;
+    expect(grove.name).toBe('The Lantern Grove');
+    expect([grove.width, grove.height]).toEqual([336, 208]);
+    expect(grove.points).toHaveLength(9);
+    expect(grove.npcs.map((n) => n.id)).toEqual(['lamplighter']);
+    expect(grove.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'explorable', 'explorable', 'explorable', 'lesson', 'mentor', 'practice', 'resources']);
+    expect(grove.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['emberReview', 'firstLantern', 'twinLanterns']);
+    expect(grove.route).toEqual(['embers', 'first-lantern', 'twin-lanterns', 'hollow-log', 'firefly-bench', 'stump-desk', 'echo-hollow', 'camp-banner']);
+    // The grove opens World 02: its node is the world's checkpoint, and there is no kit point (ADR 0027).
+    expect(JOURNEY.nodes.find((n) => n.id === 'w2-camp')!.kind).toBe('checkpoint');
+    expect(grove.points.some((p) => p.kind === 'kit')).toBe(false);
   });
 
   it('every World 01 place has a room, the boss’s too, and the Guardian is its own mentor (ADR 0022)', () => {
@@ -124,7 +135,7 @@ describe('interiors', () => {
   });
 
   it('suggest a route through every point but the mentor, once each', () => {
-    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!, interiorOf('w1-stones')!, interiorOf('w1-guardian')!]) {
+    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!, interiorOf('w1-stones')!, interiorOf('w1-guardian')!, interiorOf('w2-camp')!]) {
       const others = d.points.filter((p) => p.kind !== 'mentor').map((p) => p.id);
       expect([...d.route!].sort(), d.place).toEqual(others.sort());
     }
@@ -273,6 +284,31 @@ describe('interiors', () => {
     const frames = personFrames('stoneReader');
     for (const f of frames) expect([f.width, f.height]).toEqual([18, 28]);
     // Standing, breathing, blinking and kneeling at a rune: four different pictures, standing first and last.
+    expect(new Set(frames.map((f) => f.data.join())).size).toBe(4);
+    expect(frames[0]!.data.join()).toBe(frames[frames.length - 1]!.data.join());
+  });
+
+  it('the Lantern Grove moves: pulses run along the roots, fireflies drift, the fire burns and flickers, and the Lamplighter has four poses (ADR 0027)', () => {
+    const d = interiorOf('w2-camp')!;
+    const art = interiorArt(d);
+    const animated = art.props.filter((q) => q.frames);
+    expect(animated).toHaveLength(3);
+    for (const q of animated) {
+      const keys = new Set(q.frames!.map((f) => f.data.join()));
+      expect(keys.size, `prop at ${q.x},${q.y}`).toBe(q.frames!.length);
+    }
+    // The pulses lie on the floor, under everything that stands; the fireflies stay over the tree line, where no one walks; the fire sits at the Embers.
+    const fire = d.points.find((p) => p.id === 'embers')!.box;
+    expect(animated.some((q) => q.x === fire.x && q.y === fire.y)).toBe(true);
+    const others = animated.filter((q) => q.x !== fire.x);
+    expect(Math.min(...others.map((q) => q.baseY))).toBeLessThanOrEqual(d.npcs[0]!.at.y - 28);
+    expect(Math.max(...others.map((q) => q.baseY))).toBeLessThanOrEqual(54);
+    // Dusk: the fire flickers and the room is a step darker.
+    expect(art.flicker).toHaveLength(1);
+    expect(art.grade.ambient).toBe(-1);
+    const frames = personFrames('lamplighter');
+    for (const f of frames) expect([f.width, f.height]).toEqual([18, 28]);
+    // Standing, breathing, blinking and raising the pole to a lantern: four different pictures, standing first and last.
     expect(new Set(frames.map((f) => f.data.join())).size).toBe(4);
     expect(frames[0]!.data.join()).toBe(frames[frames.length - 1]!.data.join());
   });

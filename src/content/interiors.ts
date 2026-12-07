@@ -17,12 +17,12 @@ import { z } from 'zod';
  *   explorable→ one interactive explanation, named by `widget`
  *
  * Coordinates are in the interior's art pixels; points stand where the
- * explorer's feet go to use them. Every World 01 place has one: the library, camp, observatory, cottage, yard, standing stones and the Guardian's gate.
+ * explorer's feet go to use them. Every World 01 place has one: the library, camp, observatory, cottage, yard, standing stones and the Guardian's gate. World 02 begins with the Lantern Grove (ADR 0027).
  */
 export const POINT_KINDS = ['mentor', 'resources', 'lesson', 'practice', 'archive', 'english', 'kit', 'explorable'] as const;
 export type PointKind = (typeof POINT_KINDS)[number];
 /** The interactive explanations that exist; one is added when a place needs it. */
-export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate', 'sortingRing', 'lensStone', 'reckoningTablets', 'flawedLedger'] as const;
+export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate', 'sortingRing', 'lensStone', 'reckoningTablets', 'flawedLedger', 'firstLantern', 'twinLanterns', 'emberReview'] as const;
 export type Widget = (typeof WIDGETS)[number];
 
 const Pt = z.object({ x: z.number(), y: z.number() });
@@ -511,6 +511,67 @@ const GUARDIAN: Interior = {
   route: ['reckoning-tablets', 'flawed-ledger', 'axiom-shelf', 'examiners-table', 'unseen-chest', 'speakers-dais', 'hall-of-attempts'],
 };
 
-export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD, STONES, GUARDIAN].map((d) => InteriorSchema.parse(d));
+/**
+ * The Lantern Grove (w2-camp, ADR 0027): the clearing at the edge of the
+ * neural forest, at dusk. Synapse trees close the north with the First
+ * Lantern and the Twin Lanterns among them; forest closes the sides and the
+ * south, with the trail from the Guardian's gate opening in the middle. The
+ * campfire, the Embers, sits in the centre.
+ */
+const GROVE: Interior = {
+  place: 'w2-camp',
+  name: 'The Lantern Grove',
+  art: 'grove',
+  width: 336,
+  height: 208,
+  spawn: { x: 168, y: 188 },
+  exit: { x: 152, y: 197, w: 32, h: 11 },
+  solid: [
+    // The tree line to the north, the forest on each side, and the forest on each side of the trail.
+    { x: 0, y: 0, w: 336, h: 54 },
+    { x: 0, y: 0, w: 10, h: 208 },
+    { x: 326, y: 0, w: 10, h: 208 },
+    { x: 0, y: 196, w: 152, h: 12 },
+    { x: 184, y: 196, w: 152, h: 12 },
+    // Four thickets that round the clearing off.
+    { x: 10, y: 54, w: 14, h: 22 },
+    { x: 312, y: 54, w: 14, h: 22 },
+    { x: 10, y: 176, w: 14, h: 20 },
+    { x: 312, y: 176, w: 14, h: 20 },
+    // Furniture.
+    { x: 158, y: 78, w: 20, h: 8 }, // where the Lamplighter stands
+    { x: 146, y: 128, w: 44, h: 16 }, // the Embers, a ring of stones round the fire
+    { x: 24, y: 108, w: 48, h: 14 }, // the Firefly Bench
+    { x: 32, y: 164, w: 40, h: 12 }, // the Stump Desk
+    { x: 282, y: 170, w: 16, h: 10 }, // the foot of the Camp Banner
+  ],
+  npcs: [
+    {
+      id: 'lamplighter',
+      name: 'The Lamplighter',
+      look: 'lamplighter',
+      at: { x: 168, y: 84 },
+      greeting: [
+        'Welcome to the Neural Universe, explorer. Before we light anything new, warm your hands on what you know.',
+        'A lantern adds up what reaches it through its roots. Past the threshold, it lights.',
+        'One lantern draws one line. To bend the world, light two.',
+      ],
+    },
+  ],
+  points: [
+    { id: 'lamplighter', kind: 'mentor', label: 'The Lamplighter', hint: 'Your guide here: the steps, your route and a warm-up.', box: { x: 159, y: 56, w: 18, h: 28 }, stand: { x: 168, y: 104 }, npc: 'lamplighter' },
+    { id: 'first-lantern', kind: 'explorable', widget: 'firstLantern', label: 'The First Lantern', hint: 'Teach one lantern AND, OR and XOR, and see where it fails.', box: { x: 96, y: 4, w: 44, h: 48 }, stand: { x: 118, y: 68 } },
+    { id: 'twin-lanterns', kind: 'explorable', widget: 'twinLanterns', label: 'The Twin Lanterns', hint: 'Two hidden lanterns bend the space until one line is enough.', box: { x: 200, y: 4, w: 56, h: 48 }, stand: { x: 228, y: 68 } },
+    { id: 'embers', kind: 'explorable', widget: 'emberReview', label: 'The Embers', hint: 'Recall World 1 from memory, the weakest first.', box: { x: 144, y: 112, w: 48, h: 34 }, stand: { x: 168, y: 160 } },
+    { id: 'hollow-log', kind: 'resources', label: 'Hollow Log', hint: 'Study materials for this place.', box: { x: 22, y: 8, w: 48, h: 44 }, stand: { x: 46, y: 68 } },
+    { id: 'firefly-bench', kind: 'lesson', label: 'Firefly Bench', hint: 'Start a lesson with an AI tutor.', box: { x: 24, y: 96, w: 48, h: 26 }, stand: { x: 48, y: 136 } },
+    { id: 'stump-desk', kind: 'practice', label: 'Stump Desk', hint: 'The exercises of this place, and your evidence.', box: { x: 32, y: 148, w: 40, h: 28 }, stand: { x: 52, y: 188 } },
+    { id: 'echo-hollow', kind: 'english', label: 'Echo Hollow', hint: 'Record your review of World 1 in English.', box: { x: 270, y: 6, w: 44, h: 46 }, stand: { x: 292, y: 68 } },
+    { id: 'camp-banner', kind: 'archive', label: 'Camp Banner', hint: 'What you have recorded here, and your skills.', box: { x: 276, y: 132, w: 28, h: 48 }, stand: { x: 290, y: 190 } },
+  ],
+  route: ['embers', 'first-lantern', 'twin-lanterns', 'hollow-log', 'firefly-bench', 'stump-desk', 'echo-hollow', 'camp-banner'],
+};
+
+export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD, STONES, GUARDIAN, GROVE].map((d) => InteriorSchema.parse(d));
 
 export const interiorOf = (place: string): Interior | undefined => INTERIORS.find((d) => d.place === place);

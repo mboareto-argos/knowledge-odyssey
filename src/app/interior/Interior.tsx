@@ -21,12 +21,15 @@ import { ParcelMap } from './ParcelMap';
 import { ThresholdGate } from './ThresholdGate';
 import { SortingRing } from './SortingRing';
 import { LensStone } from './LensStone';
+import { EmberReview } from './EmberReview';
+import { FirstLantern } from './FirstLantern';
 import { FlawedLedger } from './FlawedLedger';
 import { ReckoningTablets } from './ReckoningTablets';
 import { useRoomOnly } from './roomOnly';
 import { roomStateOf } from './roomState';
 import { SlopeScope } from './SlopeScope';
 import { TallyBoard } from './TallyBoard';
+import { TwinLanterns } from './TwinLanterns';
 import { newVisit, visitReducer, type Update, type Visit, type VisitAction } from './visit';
 
 /**
@@ -292,6 +295,9 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       lens: ((next) => dispatch({ type: 'lens', next })) as Update<'lens'>,
       tablets: ((next) => dispatch({ type: 'tablets', next })) as Update<'tablets'>,
       ledger: ((next) => dispatch({ type: 'ledger', next })) as Update<'ledger'>,
+      lantern: ((next) => dispatch({ type: 'lantern', next })) as Update<'lantern'>,
+      twins: ((next) => dispatch({ type: 'twins', next })) as Update<'twins'>,
+      embers: ((next) => dispatch({ type: 'embers', next })) as Update<'embers'>,
     }),
     [dispatch],
   );
@@ -327,6 +333,9 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       if (point.widget === 'lensStone' && kit?.lens) return <LensStone lens={kit.lens} s={visit.lens} update={up.lens} journal={journal} />;
       if (point.widget === 'reckoningTablets' && kit?.tablets) return <ReckoningTablets tablets={kit.tablets} s={visit.tablets} update={up.tablets} journal={journal} />;
       if (point.widget === 'flawedLedger' && kit?.ledger) return <FlawedLedger ledger={kit.ledger} s={visit.ledger} update={up.ledger} journal={journal} />;
+      if (point.widget === 'firstLantern' && kit?.lantern) return <FirstLantern lantern={kit.lantern} s={visit.lantern} update={up.lantern} journal={journal} />;
+      if (point.widget === 'twinLanterns' && kit?.twins) return <TwinLanterns twins={kit.twins} s={visit.twins} update={up.twins} journal={journal} />;
+      if (point.widget === 'emberReview' && kit?.embers) return <EmberReview embers={kit.embers} s={visit.embers} update={up.embers} journal={journal} />;
       return <Missing point={point} />;
   }
 }
