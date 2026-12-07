@@ -78,6 +78,20 @@ describe('interiors', () => {
     // The shrine is World 02's first main place; NumPy from World 01 is enough, so no kit point (ADR 0028).
     expect(JOURNEY.nodes.find((n) => n.id === 'w2-shrine')!.kind).toBe('main');
     expect(shrine.points.some((p) => p.kind === 'kit')).toBe(false);
+    const tree = interiorOf('w2-tree')!;
+    expect(tree.name).toBe('The Great Neuron Tree');
+    expect([tree.width, tree.height]).toEqual([320, 200]);
+    expect(tree.points).toHaveLength(9);
+    expect(tree.npcs.map((n) => n.id)).toEqual(['rootwarden']);
+    expect(tree.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'explorable', 'explorable', 'kit', 'lesson', 'mentor', 'practice', 'resources']);
+    expect(tree.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['rootsOfBlame', 'threeWinds']);
+    expect(tree.route).toEqual(['potting-bench', 'roots-of-blame', 'hollow-archive', 'bark-desk', 'three-winds', 'ring-stump', 'knothole', 'seed-shelf']);
+    // The tree is the first place that needs PyTorch: its kit point comes first on the route (ADR 0029).
+    expect(JOURNEY.nodes.find((n) => n.id === 'w2-tree')!.kind).toBe('main');
+    expect(tree.route![0]).toBe('potting-bench');
+    // The trunk closes the north; the trail from the door to the Rootwarden stays open.
+    expect(canStand(tree, 160, 70)).toBe(false);
+    for (let y = 116; y <= 182; y += 2) expect(canStand(tree, 160, y), `trail at ${y}`).toBe(true);
     // Three rows of four columns, one row per layer, either side of a clear aisle from the door to the altar.
     for (let y = 76; y <= 182; y += 2) expect(canStand(shrine, 160, y), `aisle at ${y}`).toBe(true);
   });
@@ -148,7 +162,7 @@ describe('interiors', () => {
   });
 
   it('suggest a route through every point but the mentor, once each', () => {
-    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!, interiorOf('w1-stones')!, interiorOf('w1-guardian')!, interiorOf('w2-camp')!, interiorOf('w2-shrine')!]) {
+    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!, interiorOf('w1-stones')!, interiorOf('w1-guardian')!, interiorOf('w2-camp')!, interiorOf('w2-shrine')!, interiorOf('w2-tree')!]) {
       const others = d.points.filter((p) => p.kind !== 'mentor').map((p) => p.id);
       expect([...d.route!].sort(), d.place).toEqual(others.sort());
     }
@@ -346,6 +360,31 @@ describe('interiors', () => {
     const frames = personFrames('shrinekeeper');
     for (const f of frames) expect([f.width, f.height]).toEqual([18, 28]);
     // Standing, breathing, blinking and raising the staff to light the next row: four different pictures, standing first and last.
+    expect(new Set(frames.map((f) => f.data.join())).size).toBe(4);
+    expect(frames[0]!.data.join()).toBe(frames[frames.length - 1]!.data.join());
+  });
+
+  it('the Great Neuron Tree moves: pulses run along the roots, leaves fall, fireflies drift, the blame comes down the slab, three leaves race down the sand, and the Rootwarden has four poses (ADR 0029)', () => {
+    const d = interiorOf('w2-tree')!;
+    const art = interiorArt(d);
+    const animated = art.props.filter((q) => q.frames);
+    expect(animated).toHaveLength(5);
+    for (const q of animated) {
+      const keys = new Set(q.frames!.map((f) => f.data.join()));
+      expect(keys.size, `prop at ${q.x},${q.y}`).toBe(q.frames!.length);
+    }
+    // The slab and the tank sit at their points; the pulses, the leaves and the fireflies lie behind everything that stands.
+    const furniture = ['roots-of-blame', 'three-winds'].map((id) => d.points.find((p) => p.id === id)!.box);
+    for (const r of furniture) expect(animated.some((q) => q.x === r.x && q.y === r.y)).toBe(true);
+    const others = animated.filter((q) => !furniture.some((r) => r.x === q.x && r.y === q.y));
+    expect(others).toHaveLength(3);
+    expect(Math.max(...others.map((q) => q.baseY))).toBeLessThanOrEqual(d.npcs[0]!.at.y);
+    // Dusk: the slab's glow flickers and the room is a step darker.
+    expect(art.flicker).toHaveLength(1);
+    expect(art.grade.ambient).toBe(-1);
+    const frames = personFrames('rootwarden');
+    for (const f of frames) expect([f.width, f.height]).toEqual([18, 28]);
+    // Standing, breathing, blinking and planting the staff: four different pictures, standing first and last.
     expect(new Set(frames.map((f) => f.data.join())).size).toBe(4);
     expect(frames[0]!.data.join()).toBe(frames[frames.length - 1]!.data.join());
   });

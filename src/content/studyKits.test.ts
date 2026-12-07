@@ -4,6 +4,7 @@ import { ACTIVITY_XP } from './balance';
 import { INTERIORS } from './interiors';
 import { JOURNEY } from './journey';
 import { GATES, train } from '../domain/perceptron';
+import { TREE_DATA } from './treeData.data';
 import { SHRINE_DATA } from './shrineData.data';
 import { unknownSources } from '../domain/readiness';
 import { commandFor, OPERATING_SYSTEMS, PLACE_KITS, STUDY_KITS, StudyKitSchema, type PlaceKit } from './studyKits';
@@ -34,6 +35,8 @@ describe('study kits', () => {
         if (p.widget === 'emberReview') expect(kit?.embers, `${room.place}/${p.id}`).toBeDefined();
         if (p.widget === 'foldingGlass') expect(kit?.glass, `${room.place}/${p.id}`).toBeDefined();
         if (p.widget === 'fourFlames') expect(kit?.flames, `${room.place}/${p.id}`).toBeDefined();
+        if (p.widget === 'rootsOfBlame') expect(kit?.roots, `${room.place}/${p.id}`).toBeDefined();
+        if (p.widget === 'threeWinds') expect(kit?.winds, `${room.place}/${p.id}`).toBeDefined();
       }
     }
     for (const id of Object.keys(STUDY_KITS)) expect(JOURNEY.nodes.some((n) => n.id === id)).toBe(true);
@@ -107,8 +110,8 @@ describe('the observatory kit and node (ADR 0017)', () => {
     for (const u of kit.units!) expect(obs.steps.some((s) => s.activity === u.step), u.id).toBe(true);
   });
 
-  it('a warm-up speaks for one skill, except the yard’s, whose questions cover both of its skills (ADR 0020), and the stones’, whose bronze warm-up skims only the unit on scale (ADR 0021); the Guardian’s skims only how it judges (ADR 0022); the Lantern Grove’s Gold warm-up skims only one line that decides (ADR 0027), and the shrine’s only the unit on batches (ADR 0028)', () => {
-    const SKILLS: Record<string, string[]> = { 'w1-library': ['linear-algebra'], 'w1-observatory': ['calculus'], 'w1-cottage': ['probability'], 'w1-yard': ['linear-algebra', 'calculus'], 'w1-stones': ['linear-algebra', 'probability'], 'w1-guardian': ['machine-learning'], 'w2-camp': ['linear-algebra'], 'w2-shrine': ['linear-algebra'] };
+  it('a warm-up speaks for one skill, except the yard’s, whose questions cover both of its skills (ADR 0020), and the stones’, whose bronze warm-up skims only the unit on scale (ADR 0021); the Guardian’s skims only how it judges (ADR 0022); the Lantern Grove’s Gold warm-up skims only one line that decides (ADR 0027), the shrine’s only the unit on batches (ADR 0028), and the tree’s only the unit on gates (ADR 0029)', () => {
+    const SKILLS: Record<string, string[]> = { 'w1-library': ['linear-algebra'], 'w1-observatory': ['calculus'], 'w1-cottage': ['probability'], 'w1-yard': ['linear-algebra', 'calculus'], 'w1-stones': ['linear-algebra', 'probability'], 'w1-guardian': ['machine-learning'], 'w2-camp': ['linear-algebra'], 'w2-shrine': ['linear-algebra'], 'w2-tree': ['calculus'] };
     for (const [id, kit] of Object.entries(STUDY_KITS)) {
       if (!kit.warmup) continue;
       const skills = [...new Set(kit.units!.flatMap((u) => (u.skimWith ? [u.skimWith.skill] : [])))];
@@ -300,6 +303,19 @@ describe('the Lantern Grove kit (ADR 0027)', () => {
     // The base-rate card: 18 of 67.
     expect([0.9 * 20, 0.05 * 980]).toEqual([18, 49]);
     expect(kit.units!.find((u) => u.id === 'no-line')!.text).toContain('w₁ + w₂ + b > −b ≥ 0');
+  });
+});
+
+describe('the Great Neuron Tree kit (ADR 0029)', () => {
+  const kit = STUDY_KITS['w2-tree']!;
+
+  it('stage 3: the Roots of Blame send back the shrine’s network and check one gradient, and the Three Winds show the generator’s runs', () => {
+    expect(kit.roots!.stations.map((x) => x.id)).toEqual(['chain', 'gates', 'blame', 'check']);
+    expect(kit.winds!.stations.map((x) => x.id)).toEqual(['valley', 'fast', 'memory', 'correction']);
+    expect(kit.roots!.net).toEqual(STUDY_KITS['w2-shrine']!.glass!.net);
+    expect(kit.roots!.check).toBe(TREE_DATA.check);
+    expect(kit.winds!.data).toBe(TREE_DATA);
+    expect(StudyKitSchema.safeParse(kit).success).toBe(true);
   });
 });
 

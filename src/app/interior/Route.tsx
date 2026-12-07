@@ -139,10 +139,11 @@ export function StepAdvice({ place, activity }: { place: string; activity: Activ
 
 /** The setup-help prompt of another place's kit, reused for an existing setup. */
 function SetupHelp({ place }: { place: string }) {
-  const cell = studyKit(place)?.setup?.check.code;
+  const setup = studyKit(place)?.setup;
+  const cell = setup?.check.code;
   const [os, setOs] = useState<Os>(guessOs);
   const [ai, setAi] = useState<AssistantId>('chatgpt');
-  const prompt = useMemo(() => (cell ? setupHelpPrompt(os, 'existing', cell) : ''), [cell, os]);
+  const prompt = useMemo(() => (cell ? setupHelpPrompt(os, 'existing', cell, setup?.goal) : ''), [cell, os, setup?.goal]);
   if (!cell) return null;
   return (
     <details className="setup-help">

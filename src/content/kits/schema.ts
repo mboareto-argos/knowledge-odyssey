@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { FLAWS } from '../../domain/ledger';
 import type { ShrineData } from '../../domain/activations';
+import type { TreeData } from '../../domain/backprop';
 import { GATES, type GroveData } from '../../domain/perceptron';
 import { PROBLEM_KINDS } from '../../domain/reckoning';
 import { ACTIVITY_XP, type ActivityKind } from '../balance';
@@ -44,6 +45,8 @@ export const commandFor = (s: SetupStep, os: Os): string | undefined => s.comman
 
 const SetupKit = z.object({
   intro: z.string().min(1),
+  /** What the environment should hold, for the setup-help prompt (the camp's NumPy kit when left out). */
+  goal: z.string().min(1).optional(),
   fresh: z.array(SetupStep).min(1),
   existing: z.array(SetupStep).min(1),
   /** The cell that proves the kit works, and what it should print. */
@@ -461,6 +464,39 @@ const Glass = z
   .refine((g) => g.net[0]!.W[0]!.length === g.x.length && g.net.every((l, i) => i === 0 || l.W[0]!.length === g.net[i - 1]!.W.length), 'glass: each layer takes what the one before gives');
 
 /**
+ * The Roots of Blame (ADR 0029): a small graph sent back node by node, the
+ * three gates, backpropagation through the shrine's network (given, never
+ * trained), and the gradient check scripts/tree-data.ts makes.
+ */
+const Roots = z
+  .object({
+    chain: z.object({ a: z.number(), b: z.number(), c: z.number() }),
+    gate: z.object({ x: z.number(), y: z.number(), g: z.number() }),
+    net: z.array(LayerDef).length(2),
+    x: row,
+    target: z.number().int().min(0),
+    check: z.custom<TreeData['check']>((v) => Array.isArray((v as TreeData['check'])?.rows) && (v as TreeData['check']).rows.length > 2, { message: 'roots: three rows of the check or more' }),
+    stations: z.array(Station).min(1),
+    text: z.object({ chain: z.string().min(1), gates: z.string().min(1), blame: z.string().min(1), check: z.string().min(1), kink: z.string().min(1) }),
+    reference: Link,
+  })
+  .refine((r) => r.net[0]!.W[0]!.length === r.x.length && r.target < r.net[1]!.W.length, 'roots: the input fits the first layer, the target the last');
+
+/**
+ * The Three Winds (ADR 0029): three optimisers on one quadratic valley, the
+ * runs scripts/tree-data.ts makes.
+ */
+const Winds = z.object({
+  data: z.custom<TreeData>((v) => {
+    const d = v as TreeData;
+    return Array.isArray(d?.winds) && d.winds.length === 3 && Array.isArray(d.rates) && d.rates.length > 1 && Array.isArray(d.memory) && d.memory.length > 1 && Array.isArray(d.correction) && d.correction.length === 2;
+  }, { message: 'winds: three winds, two rates or more, two βs or more, and both corrections' }),
+  stations: z.array(Station).min(1),
+  text: z.object({ valley: z.string().min(1), fast: z.string().min(1), memory: z.string().min(1), correction: z.string().min(1) }),
+  reference: Link,
+});
+
+/**
  * The Four Flames (ADR 0028): the four activations, and the samples
  * scripts/shrine-data.ts makes for saturation and dead units.
  */
@@ -529,6 +565,8 @@ export const StudyKitSchema = z
     twins: Twins.optional(),
     glass: Glass.optional(),
     flames: Flames.optional(),
+    roots: Roots.optional(),
+    winds: Winds.optional(),
     embers: Embers.optional(),
     /** Extra rules for this place's lesson prompts (none: the prompts are the shared ones). */
     tutor: z.array(z.string().min(1)).min(1).optional(),

@@ -218,7 +218,7 @@ Todos os checks citados existem hoje. É a primeira sala que lê um check do pr�
 `R.d2l` e `R.nn3b1b` saem deste lugar e ficam para a árvore, onde já estão.
 
 Referências contextuais (nos widgets, não na lista):
-- **D2L 4.3**, *Forward Propagation, Backward Propagation, and Computational Graphs* (`d2l.ai/chapter_multilayer-perceptrons/backprop.html`), no Trace;
+- **D2L 4.3**, *Forward Propagation, Backward Propagation, and Computational Graphs* (`d2l.ai/chapter_multilayer-perceptrons/backprop.html`), no Trace (*nota de 2026-12-07, proposta da árvore:* o D2L renomeou a seção para *Backpropagation*; o jogo cita só a subseção *4.3.1 Computational Graphs*, que não mudou);
 - **Hendrycks e Gimpel, *Gaussian Error Linear Units*** (`arxiv.org/abs/1606.08415`) e a documentação do `torch.nn.GELU`, nas Four Flames;
 - **NumPy — Broadcasting** (`numpy.org/doc/stable/user/basics.broadcasting.html`), no reforço da unidade 2.
 

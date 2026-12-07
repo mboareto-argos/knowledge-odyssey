@@ -271,6 +271,34 @@ export function fourFlamesPrompt(): string {
   ].join('\n');
 }
 
+/** After the Roots of Blame: backpropagation by hand, gate by gate, through small graphs and networks (ADR 0029). */
+export function rootsOfBlamePrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I have just sent the gradient back through a small graph node by node, seen how add, multiply and max gates pass it on, followed the blame through a two-layer network with a ReLU, a softmax and cross-entropy, and checked a gradient with central differences.',
+    '',
+    'Give me small graphs and networks to backpropagate by hand, one at a time: first an expression of three or four operations with given inputs, then a network with two inputs, two hidden ReLU units and two outputs, with given weights. Before any number, ask me the shape of every gradient. Ask me to predict which weights get no blame before I compute; then ask me for the forward values, and the gradients from the loss back, one node at a time.',
+    'After each one, ask me to check one gradient with a central difference: which h I choose, and what relative error I expect. Once, give me a point near a ReLU kink and ask me why the check disagrees. Never give me code to copy, and do not solve a step for me: correct mine.',
+    '',
+    'Start with the first graph.',
+  ].join('\n');
+}
+
+/** After the Three Winds: SGD, momentum and Adam on one valley, predicted before compared (ADR 0029). */
+export function threeWindsPrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I have just watched SGD, momentum and Adam go down the same long, narrow valley, seen SGD diverge when its learning rate passes 2 divided by the steepest curvature, changed momentum’s β, and compared Adam’s first step with and without bias correction.',
+    '',
+    'Quiz me, one question at a time. Give me a quadratic valley, f(x, y) = ½(a·x² + b·y²), a start and a learning rate, and ask me to predict whether SGD converges, zigzags or diverges, and why; then ask me for its first two steps by hand. Ask me how momentum with β = 0.9 would change the path, and how many past gradients it remembers. Ask me what Adam’s step would be on each coordinate, and why it hardly depends on a or b.',
+    'Accept no claim about an optimiser without a step computed or a reason from its update rule. Never give me the answer before I have tried. Remind me once that a network’s loss is not a quadratic, and that a fair comparison needs the same seed, model and epochs and a learning rate searched for each.',
+    '',
+    'Start with the first question.',
+  ].join('\n');
+}
+
 /** A block of a boss's oral, at its English point: three follow-up questions, as an examiner asks them (ADR 0022). */
 export function mockOralPrompt(node: QuestNode, block: { readonly title: string; readonly covers: readonly string[] }, minutes: number): string {
   return [
@@ -427,10 +455,10 @@ const PATH: Record<SetupPath, string> = {
 };
 
 /** Help with the Outfitter's Table: diagnose a Python environment on one system, from scratch or an existing one. */
-export function setupHelpPrompt(os: Os, path: SetupPath, validationCell: string): string {
+export function setupHelpPrompt(os: Os, path: SetupPath, validationCell: string, goal = 'Python 3.11+, a virtual environment, NumPy, JupyterLab and Matplotlib, installed with `python -m pip` into that environment.'): string {
   return [
     `I am preparing a Python environment for Machine Learning study on ${SYSTEM[os]}. ${PATH[path]}`,
-    'The goal: Python 3.11+, a virtual environment, NumPy, JupyterLab and Matplotlib, installed with `python -m pip` into that environment.',
+    `The goal: ${goal}`,
     '',
     'Help me diagnose step by step. Before suggesting anything, ask me for the exact command I ran and its full output. Prefer official tooling (venv, pip) and explain why each fix works.',
     '',

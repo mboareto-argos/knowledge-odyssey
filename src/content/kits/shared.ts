@@ -20,6 +20,7 @@ export const cottageCheck = (check: string): Source => ({ kind: 'check', node: '
 export const yard = (activity: ActivityKind): Source => ({ kind: 'evidence', node: 'w1-yard', activity });
 export const yardCheck = (check: string): Source => ({ kind: 'check', node: 'w1-yard', check });
 export const groveCheck = (check: string): Source => ({ kind: 'check', node: 'w2-camp', check });
+export const shrineCheck = (check: string): Source => ({ kind: 'check', node: 'w2-shrine', check });
 /** The Guardian defeated: World 01 is behind the learner (ADR 0027). */
 export const guardianDefeated: Source = { kind: 'evidence', node: 'w1-guardian', activity: 'bossPassed' };
 /** A check the Guardian's list reads, by its room's short name. */
@@ -32,6 +33,7 @@ export const LA_SILVER = { skill: 'linear-algebra', level: 'silver' } as const;
 export const LA_GOLD = { skill: 'linear-algebra', level: 'gold' } as const;
 export const CALC_BRONZE = { skill: 'calculus', level: 'bronze' } as const;
 export const CALC_SILVER = { skill: 'calculus', level: 'silver' } as const;
+export const CALC_GOLD = { skill: 'calculus', level: 'gold' } as const;
 export const PROB_BRONZE = { skill: 'probability', level: 'bronze' } as const;
 export const PROB_SILVER = { skill: 'probability', level: 'silver' } as const;
 export const ML_BRONZE = { skill: 'machine-learning', level: 'bronze' } as const;

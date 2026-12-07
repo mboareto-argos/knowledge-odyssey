@@ -22,7 +22,7 @@ import { z } from 'zod';
 export const POINT_KINDS = ['mentor', 'resources', 'lesson', 'practice', 'archive', 'english', 'kit', 'explorable'] as const;
 export type PointKind = (typeof POINT_KINDS)[number];
 /** The interactive explanations that exist; one is added when a place needs it. */
-export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate', 'sortingRing', 'lensStone', 'reckoningTablets', 'flawedLedger', 'firstLantern', 'twinLanterns', 'emberReview', 'foldingGlass', 'fourFlames'] as const;
+export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate', 'sortingRing', 'lensStone', 'reckoningTablets', 'flawedLedger', 'firstLantern', 'twinLanterns', 'emberReview', 'foldingGlass', 'fourFlames', 'rootsOfBlame', 'threeWinds'] as const;
 export type Widget = (typeof WIDGETS)[number];
 
 const Pt = z.object({ x: z.number(), y: z.number() });
@@ -629,6 +629,71 @@ const SHRINE: Interior = {
   route: ['folding-glass', 'scroll-niche', 'reading-plinth', 'four-flames', 'rune-table', 'whispering-alcove', 'layer-stele'],
 };
 
-export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD, STONES, GUARDIAN, GROVE, SHRINE].map((d) => InteriorSchema.parse(d));
+/**
+ * The Great Neuron Tree (w2-tree, ADR 0029): a clearing round a great tree
+ * at dusk. The trunk closes the north; its roots spread in rings, the signal
+ * climbing them to the crown and the blame coming back down. The Rootwarden
+ * stands at the foot of the trunk. The Roots of Blame and the Three Winds face
+ * each other across the roots, and the Potting Bench, where the PyTorch kit is
+ * set up, is the first stop after the Rootwarden.
+ */
+const TREE: Interior = {
+  place: 'w2-tree',
+  name: 'The Great Neuron Tree',
+  art: 'tree',
+  width: 320,
+  height: 200,
+  spawn: { x: 160, y: 182 },
+  exit: { x: 146, y: 189, w: 28, h: 11 },
+  solid: [
+    // The forest to the north, the sides, and the south either side of the trail.
+    { x: 0, y: 0, w: 320, h: 56 },
+    { x: 0, y: 0, w: 10, h: 200 },
+    { x: 310, y: 0, w: 10, h: 200 },
+    { x: 0, y: 190, w: 146, h: 10 },
+    { x: 174, y: 190, w: 146, h: 10 },
+    // The great trunk, its first ring of roots, and the second ring, open in the middle.
+    { x: 136, y: 56, w: 48, h: 24 },
+    { x: 108, y: 72, w: 28, h: 8 },
+    { x: 184, y: 72, w: 28, h: 8 },
+    { x: 88, y: 100, w: 40, h: 6 },
+    { x: 192, y: 100, w: 40, h: 6 },
+    { x: 151, y: 92, w: 18, h: 8 }, // where the Rootwarden stands
+    // Furniture.
+    { x: 14, y: 106, w: 56, h: 14 }, // the Roots of Blame's slab
+    { x: 250, y: 104, w: 58, h: 16 }, // the Three Winds' sand tank
+    { x: 12, y: 164, w: 32, h: 10 }, // the Seed Shelf
+    { x: 58, y: 164, w: 48, h: 10 }, // the Potting Bench
+    { x: 212, y: 164, w: 44, h: 10 }, // the Bark Desk
+    { x: 268, y: 164, w: 38, h: 10 }, // the Ring Stump
+  ],
+  npcs: [
+    {
+      id: 'rootwarden',
+      name: 'The Rootwarden',
+      look: 'rootwarden',
+      at: { x: 160, y: 100 },
+      greeting: [
+        'Welcome to the great tree, explorer. The signal climbs. The blame comes down. Same roots, both ways.',
+        'Each knot only knows its own slope. That is enough.',
+        'Every weight takes its share of the blame, and no more. Check the gradient before you trust it.',
+      ],
+    },
+  ],
+  points: [
+    { id: 'rootwarden', kind: 'mentor', label: 'The Rootwarden', hint: 'Your guide here: the steps, your route and a warm-up.', box: { x: 151, y: 72, w: 18, h: 28 }, stand: { x: 160, y: 116 }, npc: 'rootwarden' },
+    { id: 'roots-of-blame', kind: 'explorable', widget: 'rootsOfBlame', label: 'The Roots of Blame', hint: 'Send the blame back down a graph, knot by knot, and check it.', box: { x: 14, y: 76, w: 56, h: 44 }, stand: { x: 42, y: 134 } },
+    { id: 'three-winds', kind: 'explorable', widget: 'threeWinds', label: 'The Three Winds', hint: 'Three optimisers race down the same valley.', box: { x: 250, y: 84, w: 58, h: 36 }, stand: { x: 279, y: 134 } },
+    { id: 'hollow-archive', kind: 'resources', label: 'Hollow Archive', hint: 'Study materials for this place.', box: { x: 16, y: 8, w: 52, h: 48 }, stand: { x: 42, y: 70 } },
+    { id: 'bark-desk', kind: 'lesson', label: 'Bark Desk', hint: 'Start a lesson with an AI tutor.', box: { x: 212, y: 148, w: 44, h: 26 }, stand: { x: 234, y: 186 } },
+    { id: 'ring-stump', kind: 'practice', label: 'Ring Stump', hint: 'The exercises of this place, and your evidence.', box: { x: 266, y: 144, w: 40, h: 30 }, stand: { x: 287, y: 186 } },
+    { id: 'knothole', kind: 'english', label: 'The Knothole', hint: 'This place’s English practice.', box: { x: 252, y: 8, w: 52, h: 48 }, stand: { x: 278, y: 70 } },
+    { id: 'seed-shelf', kind: 'archive', label: 'Seed Shelf', hint: 'What you have recorded here, and your skills.', box: { x: 12, y: 142, w: 32, h: 32 }, stand: { x: 28, y: 186 } },
+    { id: 'potting-bench', kind: 'kit', label: 'Potting Bench', hint: 'Set up PyTorch in your study environment, or check it.', box: { x: 58, y: 148, w: 48, h: 26 }, stand: { x: 82, y: 186 } },
+  ],
+  route: ['potting-bench', 'roots-of-blame', 'hollow-archive', 'bark-desk', 'three-winds', 'ring-stump', 'knothole', 'seed-shelf'],
+};
+
+export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD, STONES, GUARDIAN, GROVE, SHRINE, TREE].map((d) => InteriorSchema.parse(d));
 
 export const interiorOf = (place: string): Interior | undefined => INTERIORS.find((d) => d.place === place);

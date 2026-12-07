@@ -7,12 +7,13 @@ import { buildGuardian, guardianBowedFrames, guardianFrames } from './guardian';
 import { buildLibrary, NO_STATE, scholarFrames, type InteriorArt, type RoomState } from './library';
 import { astronomerFrames, buildObservatory } from './observatory';
 import { buildShrine, shrinekeeperFrames } from './shrine';
+import { buildTree, rootwardenFrames } from './tree';
 import { buildStones, stoneReaderFrames } from './stones';
 import { buildYard, yardMasterFrames } from './yard';
 
 /** Art for interiors and their people, by the keys interiors.ts uses. */
-const ROOMS: Readonly<Record<string, (d: Interior, s: RoomState) => InteriorArt>> = { library: buildLibrary, camp: buildCamp, observatory: buildObservatory, cottage: buildCottage, yard: buildYard, stones: buildStones, guardian: buildGuardian, grove: buildGrove, shrine: buildShrine };
-const PEOPLE: Readonly<Record<string, () => PixelBuffer[]>> = { scholar: scholarFrames, guide: guideFrames, astronomer: astronomerFrames, cartographer: cartographerFrames, yardMaster: yardMasterFrames, stoneReader: stoneReaderFrames, guardian: guardianFrames, guardianBowed: guardianBowedFrames, lamplighter: lamplighterFrames, shrinekeeper: shrinekeeperFrames };
+const ROOMS: Readonly<Record<string, (d: Interior, s: RoomState) => InteriorArt>> = { library: buildLibrary, camp: buildCamp, observatory: buildObservatory, cottage: buildCottage, yard: buildYard, stones: buildStones, guardian: buildGuardian, grove: buildGrove, shrine: buildShrine, tree: buildTree };
+const PEOPLE: Readonly<Record<string, () => PixelBuffer[]>> = { scholar: scholarFrames, guide: guideFrames, astronomer: astronomerFrames, cartographer: cartographerFrames, yardMaster: yardMasterFrames, stoneReader: stoneReaderFrames, guardian: guardianFrames, guardianBowed: guardianBowedFrames, lamplighter: lamplighterFrames, shrinekeeper: shrinekeeperFrames, rootwarden: rootwardenFrames };
 
 export const hasInteriorArt = (key: string) => key in ROOMS;
 export const hasPersonArt = (key: string) => key in PEOPLE;
