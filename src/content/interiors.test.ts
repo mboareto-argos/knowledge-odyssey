@@ -288,6 +288,31 @@ describe('interiors', () => {
     expect(frames[0]!.data.join()).toBe(frames[frames.length - 1]!.data.join());
   });
 
+  it('the Lantern Grove moves: pulses run along the roots, fireflies drift, the fire burns and flickers, and the Lamplighter has four poses (ADR 0027)', () => {
+    const d = interiorOf('w2-camp')!;
+    const art = interiorArt(d);
+    const animated = art.props.filter((q) => q.frames);
+    expect(animated).toHaveLength(3);
+    for (const q of animated) {
+      const keys = new Set(q.frames!.map((f) => f.data.join()));
+      expect(keys.size, `prop at ${q.x},${q.y}`).toBe(q.frames!.length);
+    }
+    // The pulses lie on the floor, under everything that stands; the fireflies stay over the tree line, where no one walks; the fire sits at the Embers.
+    const fire = d.points.find((p) => p.id === 'embers')!.box;
+    expect(animated.some((q) => q.x === fire.x && q.y === fire.y)).toBe(true);
+    const others = animated.filter((q) => q.x !== fire.x);
+    expect(Math.min(...others.map((q) => q.baseY))).toBeLessThanOrEqual(d.npcs[0]!.at.y - 28);
+    expect(Math.max(...others.map((q) => q.baseY))).toBeLessThanOrEqual(54);
+    // Dusk: the fire flickers and the room is a step darker.
+    expect(art.flicker).toHaveLength(1);
+    expect(art.grade.ambient).toBe(-1);
+    const frames = personFrames('lamplighter');
+    for (const f of frames) expect([f.width, f.height]).toEqual([18, 28]);
+    // Standing, breathing, blinking and raising the pole to a lantern: four different pictures, standing first and last.
+    expect(new Set(frames.map((f) => f.data.join())).size).toBe(4);
+    expect(frames[0]!.data.join()).toBe(frames[frames.length - 1]!.data.join());
+  });
+
   it('the Practice Pavilion moves: clouds between the posts, ribbons in the breeze, and the Yard Master’s four poses (ADR 0020)', () => {
     const d = interiorOf('w1-yard')!;
     const art = interiorArt(d);

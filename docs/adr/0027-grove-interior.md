@@ -1,6 +1,6 @@
 # ADR 0027 — The Lantern Grove interior (w2-camp)
 
-Status: accepted · in progress (stages 1–3 of 4) · 2026-12-07
+Status: accepted · implemented (stages 1–4) · 2026-12-07
 
 ## Context
 
@@ -294,4 +294,65 @@ parts unchanged.
   *Strong* marks, and the misses list their rooms. At desktop, 375 × 812,
   812 × 375 and 667 × 375 no widget scrolls sideways (the side-by-side table
   scrolls inside itself on a phone). The real progress was restored and the
+  viewport set back to desktop.
+
+## Stage 4: the final art
+
+The blockout gives way to the final art, with the layout, boxes and
+collisions of stage 1 untouched. The previews were approved before closing:
+[room](../proposals/w2-camp-art.png), [Lamplighter](../proposals/w2-camp-lamplighter.png),
+[blockout](../proposals/w2-camp-blockout.png).
+
+- **Sky:** violet overhead, going rose and then ember at the horizon, the
+  bands dithered into each other, with stars and one bright one.
+- **Forest:** two layers behind the points' trees — far crowns in dark
+  violet, near pines darker still, trunks between them — and ferns at the
+  foot of the tree line. Dense clumps of undergrowth close the sides, the
+  south and the four thickets.
+- **Floor:** moss in soft patches, lighter towards the middle of the
+  clearing and darker under the forest, with leaf litter, a few fallen
+  leaves and rings of faintly glowing mushrooms. The trail from the opening
+  is trodden earth with ragged edges and flat stones.
+- **Roots:** seven curved roots glowing cyan (the axons of the World 02
+  map), from the two lantern trees, along the tree line from the Hollow Log
+  and Echo Hollow, and from the bench, the desk and the banner to the fire,
+  each with a synapse at both ends.
+- **Furniture:**
+  - the First Lantern, the Twin Lanterns and Echo Hollow as synapse trees:
+    bark lit on the right, roots with a cyan thread, dendrite branches and a
+    crown of violet clumps; one lantern on a branch, two lanterns feeding a
+    third by glowing threads, and a hollow with the rings of a voice;
+  - the Hollow Log seen end-on, its cut rings and a shelf of books inside,
+    moss and a mushroom on top;
+  - the Embers: an ash bed, crossed logs, the flames and sparks, in a ring
+    of stones — the far half drawn behind the flames, the near half in front
+    (an early version drew the whole ring last, so stones sat on the fire);
+  - the Firefly Bench, a split log on two stumps with a jar of fireflies and
+    a book; the Stump Desk, its rings on top, an open journal, the quill in
+    the inkwell and a candle; the Camp Banner, a violet banner with a cyan
+    neuron on a pole with a crossbar, stones at its foot.
+- **Three things move:**
+  - pulses run along the roots to the fire in 8 frames (160 ms), on the
+    floor, under everything that stands;
+  - fireflies drift along the tree line in 6 frames (240 ms), kept clear of
+    the lanterns and never where anyone walks;
+  - the fire burns in 4 frames (180 ms), and its light flickers (`flicker`).
+- **The Lamplighter:** a hooded violet cloak with folds, its hem lit by the
+  fire, the face in the hood's shadow, a cyan clasp, wicks hanging at the
+  belt, the lighting pole with a cyan tip. Four poses: standing, breathing,
+  blinking, and raising the pole to light a lantern, its tip bright with
+  sparks.
+
+### Checked
+
+- **Automatic:** a grove art test checks three animated props whose frames
+  all differ (the fire at the Embers, the pulses under the Lamplighter, the
+  fireflies over the tree line), one flicker and ambient −1, and four
+  distinct 18 × 28 poses, standing first and last. The shared tests (props
+  on solid rows, reach, clearance) hold unchanged. 500 tests, `tsc -b`,
+  `npm run build`, `check:data` and the 13 smoke tests.
+- **In the browser,** with the mid-journey demo: on desktop, the room as
+  previewed, its canvas changing between two captures; at 375 × 812,
+  812 × 375 and 667 × 375 the room, the HUD and the dock fit with no
+  sideways scroll. The real progress was restored afterwards and the
   viewport set back to desktop.
