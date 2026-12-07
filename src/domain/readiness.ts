@@ -167,6 +167,14 @@ export const GUARDIAN_STATES = ['strong', 'meets', 'notYet', 'unmarked', 'none']
 export type GuardianState = (typeof GUARDIAN_STATES)[number];
 export const GUARDIAN_LABEL: Record<GuardianState, string> = { strong: 'Strong', meets: 'Meets', notYet: 'Not yet', unmarked: 'Recorded, not marked', none: 'No evidence yet' };
 
+/** Where one check stands in the ledger: its latest mark, evidence for its activity without a mark, or nothing. */
+export function checkState(j: Journey, l: Ledger, node: string, check: string): GuardianState {
+  const def = j.nodes.find((x) => x.id === node)?.checks?.find((k) => k.id === check);
+  const r = l.records[node];
+  const mark = r?.checks[check];
+  return mark ? mark.level : def && r?.activities[def.activity] ? 'unmarked' : 'none';
+}
+
 export interface GuardianLine {
   readonly node: string;
   readonly place: string;
@@ -194,10 +202,7 @@ export function guardianReadiness(j: Journey, l: Ledger, map: GuardianMap): Guar
     const lines = c.checks.map(({ node, check }): GuardianLine => {
       const n = j.nodes.find((x) => x.id === node);
       const def = n?.checks?.find((k) => k.id === check);
-      const r = l.records[node];
-      const mark = r?.checks[check];
-      const state: GuardianState = mark ? mark.level : def && r?.activities[def.activity] ? 'unmarked' : 'none';
-      return { node, place: n?.title ?? node, check, label: def?.label ?? check, state };
+      return { node, place: n?.title ?? node, check, label: def?.label ?? check, state: checkState(j, l, node, check) };
     });
     const summary = GUARDIAN_STATES.flatMap((s) => {
       const k = lines.filter((x) => x.state === s).length;
@@ -208,7 +213,7 @@ export function guardianReadiness(j: Journey, l: Ledger, map: GuardianMap): Guar
 }
 
 /** How far a check has got, for comparing criteria: nothing yet is the weakest, strong the strongest. */
-const STATE_RANK: Record<GuardianState, number> = { none: 0, notYet: 1, unmarked: 2, meets: 3, strong: 4 };
+export const STATE_RANK: Record<GuardianState, number> = { none: 0, notYet: 1, unmarked: 2, meets: 3, strong: 4 };
 
 /**
  * The criterion to prepare first (ADR 0022): the one whose checks stand

@@ -1,3 +1,4 @@
+import { GROVE_DATA } from '../groveData.data';
 import type { PlaceKit, StudyKit } from './schema';
 import { CALC_SILVER, cottageCheck, guardianDefeated, LA_GOLD, LA_SILVER, ML_SILVER, observatoryCheck, libraryCheck, SPEAKING_BRONZE, yard, yardCheck } from './shared';
 
@@ -89,21 +90,60 @@ const GROVE: StudyKit = {
     ],
     level: 'gold',
   },
+  lantern: {
+    data: GROVE_DATA,
+    stations: [
+      { id: 'rule', label: 'The rule', text: 'One lantern on the four corners of the square. It lights when w·x + b > 0. After each corner it is told the answer, and it moves only if it was wrong: w ← w + (y − ŷ)x, b ← b + (y − ŷ). Choose a gate and step through it from zero weights.' },
+      { id: 'side', label: 'Side by side', text: 'One epoch of AND from zero weights, the perceptron beside logistic regression. Same score, same shape of update: (y − ŷ)x for the lantern, (y − σ(z))x for the regression.' },
+    ],
+    text: {
+      predict: 'Before the next corner: will the weights change?',
+      converged: 'A whole epoch without a mistake: the line separates the gate, and the rule will never move it again.',
+      loop: 'These weights were here before. It will loop forever: no line puts the two mixed corners on one side and the other two on the other.',
+      side: 'The lantern moved once, on the only corner it got wrong. The regression moved on all four, a little each time, by how wrong its probability was. The perceptron is the same score with a step for a sigmoid, learning only from its mistakes.',
+    },
+    reference: { title: 'Cornell CS4780 — Lecture 3: The Perceptron (Weinberger)', url: 'https://www.cs.cornell.edu/courses/cs4780/2018fa/lectures/lecturenote03.html', kind: 'course', note: 'The perceptron as a hyperplane, its update rule seen geometrically, and the proof that it converges when the data can be separated.' },
+  },
+  twins: {
+    net: {
+      W1: [
+        [1, 1],
+        [1, 1],
+      ],
+      b1: [-0.5, -1.5],
+      W2: [1, -1],
+      b2: -0.5,
+    },
+    steepness: [1, 4, 10],
+    stations: [
+      { id: 'input', label: 'Input space', text: 'Two lanterns look at the corners. The first is OR, h₁ = step(x₁ + x₂ − 0.5); the second is AND, h₂ = step(x₁ + x₂ − 1.5). Each draws its own line.' },
+      { id: 'hidden', label: 'Hidden space', text: 'Plot each corner where the two lanterns send it, (h₁, h₂). A third lantern looks only at that: out = step(h₁ − h₂ − 0.5).' },
+      { id: 'flat', label: 'Remove the bend', text: 'Take the steps away and keep only the weights: h = W₁x + b₁, out = W₂h + b₂.' },
+      { id: 'soft', label: 'Soften', text: 'Put a sigmoid where the step was, steeper or gentler: every score is multiplied by the steepness before σ. The output lights above one half.' },
+    ],
+    text: {
+      input: 'Neither line alone draws XOR: OR also lights (1, 1), and AND lights only (1, 1). The two mixed corners lie between the lines.',
+      hidden: 'The two mixed corners land on the same point, (1, 0), and one line now separates it from the rest. The hidden layer did not find a cleverer line in the old space: it moved the points.',
+      flat: 'Depth without a bend is one line — here not even that: W₂W₁ = [0, 0], so the output is the same at every corner, and XOR is lost.',
+      soft: 'Steep enough, the sigmoid still draws XOR; too gentle, and the corners blur together. The smooth bend is what the Great Neuron Tree will need to train the hidden lanterns.',
+    },
+    reference: { title: 'Dive into Deep Learning — Multilayer Perceptrons', url: 'https://d2l.ai/chapter_multilayer-perceptrons/mlp.html', kind: 'book', note: "Read 'Limits of Linear Models: The XOR Problem' and 'Hidden Layers', down to 'Solving XOR with Two ReLU Units'." },
+  },
   embers: {
-    intro: 'Twelve questions from World 1, starting from the checks you marked weakest. Answer each on paper first, then turn it over and say honestly whether you had it. What you miss shows where it was taught.',
+    intro: 'Questions from World 1, one at a time, starting from the checks you marked weakest. Answer each on paper first, then turn it over and say honestly whether you had it. What you miss shows where it was taught.',
     cards: [
-      { id: 'loop', node: 'w1-camp', check: 'loop', q: 'Name the four parts of the learning loop, and what each one does.', a: 'Data (the examples), a model (a function with parameters), a loss (how wrong its predictions are) and an optimiser (which changes the parameters to lower the loss); then round again.' },
-      { id: 'dot', node: 'w1-library', check: 'similarity', q: 'What does the dot product of two vectors tell you, and how is it linked to the angle between them?', a: 'a·b = ‖a‖‖b‖ cos θ: how aligned they are, scaled by their lengths. It is zero when they are perpendicular and negative when they point apart.' },
-      { id: 'matrix', node: 'w1-library', check: 'transform', q: 'How do you read what a 2 × 2 matrix does to the plane?', a: 'By its columns: they are where the basis vectors (1, 0) and (0, 1) land. A product of two matrices applies one transformation after the other.' },
-      { id: 'loss-gradients', node: 'w1-observatory', check: 'loss-gradients', q: 'Write the gradient with respect to w of the mean squared error, and of binary cross-entropy after a sigmoid.', a: 'MSE: (2/n) Xᵀ(ŷ − y). Cross-entropy: (1/n) Xᵀ(ŷ − y), with ŷ = σ(Xw + b). Both are (prediction − target) × input.' },
-      { id: 'direction', node: 'w1-observatory', check: 'gradient', q: 'Why does gradient descent step against the gradient?', a: 'The gradient points where the loss rises fastest, so its opposite lowers it fastest — for a small enough step.' },
-      { id: 'rate', node: 'w1-observatory', check: 'descent', q: 'What does a learning rate that is too small do, and one that is too large?', a: 'Too small: the loss falls slowly and may look stuck. Too large: each step overshoots, so the loss oscillates or diverges.' },
-      { id: 'base-rate', node: 'w1-cottage', check: 'bayes', q: 'A test flags 90% of the ill and 5% of the healthy, and 2% are ill. Of 1,000 people, how many flagged are ill?', a: '20 are ill and 18 of them are flagged; 980 are healthy and 49 are flagged. So 18 of the 67 flagged are ill: about 27%.' },
-      { id: 'likelihood', node: 'w1-cottage', check: 'likelihood', q: 'Which loss do you get by maximising the likelihood of a Bernoulli model?', a: 'Binary cross-entropy: maximising the likelihood is minimising its negative log.' },
-      { id: 'logistic', node: 'w1-yard', check: 'logistic', q: 'What does logistic regression output, and how do you turn it into a class?', a: 'σ(w·x + b), the probability of the positive class. You compare it with a threshold, chosen on validation from what each error costs; 0.5 is only the default.' },
-      { id: 'honest', node: 'w1-yard', check: 'evaluation', q: 'Name three things an honest evaluation does.', a: 'It splits before anything else, with the seed recorded; it takes the means and spreads for scaling from the training set only; and it opens the test set once, at the end.' },
-      { id: 'overfitting', node: 'w1-yard', check: 'complexity', q: 'How do you see overfitting on a plot, and what is one brake?', a: 'The training error keeps falling while the validation error turns up. A brake: L2 regularisation (or a simpler model, or more data).' },
-      { id: 'k-means', node: 'w1-stones', check: 'lloyd', q: 'What are the two steps of k-means, and why can its inertia never rise?', a: 'Assign each point to its nearest centre, then move each centre to the mean of its points. Each step can only lower the summed squared distance.' },
+      { id: 'loop', node: 'w1-camp', check: 'loop', point: 'journey-map', q: 'Name the four parts of the learning loop, and what each one does.', a: 'Data (the examples), a model (a function with parameters), a loss (how wrong its predictions are) and an optimiser (which changes the parameters to lower the loss); then round again.' },
+      { id: 'dot', node: 'w1-library', check: 'similarity', point: 'desk', q: 'What does the dot product of two vectors tell you, and how is it linked to the angle between them?', a: 'a·b = ‖a‖‖b‖ cos θ: how aligned they are, scaled by their lengths. It is zero when they are perpendicular and negative when they point apart.' },
+      { id: 'matrix', node: 'w1-library', check: 'transform', point: 'desk', q: 'How do you read what a 2 × 2 matrix does to the plane?', a: 'By its columns: they are where the basis vectors (1, 0) and (0, 1) land. A product of two matrices applies one transformation after the other.' },
+      { id: 'loss-gradients', node: 'w1-observatory', check: 'loss-gradients', point: 'contour-table', q: 'Write the gradient with respect to w of the mean squared error, and of binary cross-entropy after a sigmoid.', a: 'MSE: (2/n) Xᵀ(ŷ − y). Cross-entropy: (1/n) Xᵀ(ŷ − y), with ŷ = σ(Xw + b). Both are (prediction − target) × input.' },
+      { id: 'direction', node: 'w1-observatory', check: 'gradient', point: 'telescope', q: 'Why does gradient descent step against the gradient?', a: 'The gradient points where the loss rises fastest, so its opposite lowers it fastest — for a small enough step.' },
+      { id: 'rate', node: 'w1-observatory', check: 'descent', point: 'telescope', q: 'What does a learning rate that is too small do, and one that is too large?', a: 'Too small: the loss falls slowly and may look stuck. Too large: each step overshoots, so the loss oscillates or diverges.' },
+      { id: 'base-rate', node: 'w1-cottage', check: 'bayes', point: 'parcel-map', q: 'A test flags 90% of the ill and 5% of the healthy, and 2% are ill. Of 1,000 people, how many flagged are ill?', a: '20 are ill and 18 of them are flagged; 980 are healthy and 49 are flagged. So 18 of the 67 flagged are ill: about 27%.' },
+      { id: 'likelihood', node: 'w1-cottage', check: 'likelihood', point: 'tally-board', q: 'Which loss do you get by maximising the likelihood of a Bernoulli model?', a: 'Binary cross-entropy: maximising the likelihood is minimising its negative log.' },
+      { id: 'logistic', node: 'w1-yard', check: 'logistic', point: 'threshold-gate', q: 'What does logistic regression output, and how do you turn it into a class?', a: 'σ(w·x + b), the probability of the positive class. You compare it with a threshold, chosen on validation from what each error costs; 0.5 is only the default.' },
+      { id: 'honest', node: 'w1-yard', check: 'evaluation', point: 'build-bench', q: 'Name three things an honest evaluation does.', a: 'It splits before anything else, with the seed recorded; it takes the means and spreads for scaling from the training set only; and it opens the test set once, at the end.' },
+      { id: 'overfitting', node: 'w1-yard', check: 'complexity', point: 'curve-bench', q: 'How do you see overfitting on a plot, and what is one brake?', a: 'The training error keeps falling while the validation error turns up. A brake: L2 regularisation (or a simpler model, or more data).' },
+      { id: 'k-means', node: 'w1-stones', check: 'lloyd', point: 'sorting-ring', q: 'What are the two steps of k-means, and why can its inertia never rise?', a: 'Assign each point to its nearest centre, then move each centre to the mean of its points. Each step can only lower the summed squared distance.' },
     ],
     done: 'That is the round. Now write the page for Part 1 without the cards, then check it against your notes.',
   },

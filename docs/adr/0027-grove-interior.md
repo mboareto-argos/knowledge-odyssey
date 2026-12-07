@@ -1,6 +1,6 @@
 # ADR 0027 — The Lantern Grove interior (w2-camp)
 
-Status: accepted · in progress (stages 1–2 of 4) · 2026-12-07
+Status: accepted · in progress (stages 1–3 of 4) · 2026-12-07
 
 ## Context
 
@@ -218,3 +218,80 @@ parts unchanged.
   Hollow Log lists the three resources. At 375 × 812, 812 × 375 and
   667 × 375 the panels fit with no sideways scroll. The real progress was
   restored and the viewport set back to desktop.
+
+## Stage 3: the generator and the three widgets
+
+### The neurons and the generator
+
+- **`domain/perceptron.ts`,** pure: the score and the step (a lantern lights
+  when w·x + b > 0), one step of the rule and one of logistic regression,
+  `train` (zero weights, η = 1, the corners in the order the units state, until
+  an epoch makes no mistake or would start with weights an earlier epoch
+  started with), `sideBySide` (one epoch of both rules), and the 2-2-1 network
+  with a step, without a bend (`folded`: W₂W₁ and W₂b₁ + b₂) or with a sigmoid
+  of a given steepness.
+- **`scripts/grove-data.ts`** writes `src/content/groveData.data.ts` (the
+  three runs and the side-by-side epoch on AND, the regression's numbers to
+  four decimals so the file is the same on every platform); `--check` joins
+  `npm run check:data`. As ADR 0020 asks, nothing is trained in the game: the
+  First Lantern only steps through the runs. The Twin Lanterns evaluate one
+  fixed network, as the stones assign pebbles.
+- **The facts the units state, tested:** AND makes no mistake in epoch 6 at
+  w = (2, 1), b = −2; OR in epoch 4 at w = (1, 1), b = 0; XOR would start
+  epoch 4 where epoch 3 began, at w = (−1, 0), b = 1. The hidden layer sends
+  the corners to (0, 0), (1, 0), (1, 0), (1, 1); W₂W₁ = [0, 0]; a sigmoid of
+  steepness 4 or 10 still draws XOR, and of steepness 1 does not.
+
+### The widgets
+
+- **The First Lantern** (`firstLantern`): *The rule* — a gate (AND, OR, XOR),
+  the four corners (shape: what the gate wants; fill: what the lantern says)
+  and the line w·x + b = 0; before each corner, *Will the weights change?*
+  (Yes / No, the step then shown with its score, ŷ and y − ŷ), *Run to the
+  end*, the mistakes per epoch and the predictions right. AND and OR end on
+  the epoch without a mistake; XOR ends on *"These weights were here before.
+  It will loop forever."* *Side by side* — one epoch of AND, the lantern's
+  line and the regression's, and a table of both updates: the lantern moves
+  once, the regression four times.
+- **The Twin Lanterns** (`twinLanterns`): *Input space* (the OR and AND
+  lanterns' lines), *Hidden space* (the corners at (h₁, h₂), "×2" where the
+  mixed ones land together, the line h₁ − h₂ = 0.5 and a table), *Remove the
+  bend* (W₂W₁ = [0, 0], the same output at every corner: *"Depth without a
+  bend is one line"*) and *Soften* (steepness ×1, ×4, ×10).
+- **The Embers** (`emberReview`): the cards in `domain/review.ts`'s order —
+  from the weakest check to the strongest by the learner's own marks (no
+  evidence, Not yet, Recorded not marked, Meets, Strong, with `STATE_RANK`
+  now exported from `readiness.ts` and the check's state read by a shared
+  `checkState`), the world's order breaking a tie. A card from a discovery
+  (the stones) comes only when that place has evidence. Each card is answered
+  on paper, turned over, and marked *Got it* or *Missed it*; a miss lists the
+  point of the World 01 room that taught it — each card now names it
+  (`point`), and a test checks it exists. The tutor prompt asks the missed
+  questions again, or harder ones when none was missed.
+- Each widget ends with a reference from the place's own resources (CS4780
+  for the First Lantern, D2L for the Twin Lanterns; the Embers' references
+  are the World 01 rooms), a prompt, the way to the Stump Desk and "Nothing
+  here is recorded". The visit gains three slices (`lantern`, `twins`,
+  `embers`); nothing is saved.
+- **A change to the proposal:** the Embers' intro no longer says "twelve",
+  since without the stones there are eleven.
+
+### Checked
+
+- **Automatic:** `perceptron.test.ts` (10 tests: the rule, the logistic step,
+  the three runs, the chain of steps, the side-by-side epoch, the hidden
+  coordinates, W₂W₁ and the steepnesses); `grove.test.ts` adds four on the
+  Embers' order (world order when nothing is marked and no stones; weakest
+  first and strongest last; the stones once they have evidence; every card's
+  point real); the kit test checks the runs are the generator's, both
+  references are the node's resources, and the stations; the material test
+  now covers the three widgets. 499 tests, `tsc -b`, `npm run build`,
+  `check:data` and the 13 smoke tests.
+- **In the browser,** with the mid-journey demo: the three points open their
+  widgets; the First Lantern counts predictions and stops XOR on the repeated
+  weights; the Twin Lanterns' four stations and three steepnesses show the
+  numbers above; the Embers start from the demo's *Not yet* and end with its
+  *Strong* marks, and the misses list their rooms. At desktop, 375 × 812,
+  812 × 375 and 667 × 375 no widget scrolls sideways (the side-by-side table
+  scrolls inside itself on a phone). The real progress was restored and the
+  viewport set back to desktop.

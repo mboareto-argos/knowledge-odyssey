@@ -1,10 +1,11 @@
 import type { Answer, Os, SetupPath } from '../../content/studyKits';
 import type { Mark } from '../../domain/ledger';
+import type { Gate } from '../../domain/perceptron';
 
 /**
  * What a learner does during one visit to an interior: points opened, kit
  * checkboxes, the loop's w and log, sorter answers, word-card drafts, the
- * warm-up, the Observatory's two widgets, the Cottage's two, the Yard's two, the Stones' two and the Guardian's two.
+ * warm-up, the Observatory's two widgets, the Cottage's two, the Yard's two, the Stones' two, the Guardian's two and the Grove's three.
  * It lives in the room while it is open, so switching panels loses nothing,
  * and it is dropped on leaving. It is never saved and never reaches the
  * journal: XP still comes only from recorded evidence.
@@ -71,6 +72,15 @@ export interface Visit {
   readonly tablets: { readonly list: string | null; readonly started: number | null; readonly answers: Readonly<Record<string, string>>; readonly checkedAfter: number | null };
   /** The Flawed Ledger: the report shown (null: the first), each report's marks by line, and which reports are revealed. */
   readonly ledger: { readonly report: string | null; readonly marks: Readonly<Record<string, Readonly<Record<number, Mark>>>>; readonly revealed: Readonly<Record<string, boolean>> };
+  /**
+   * The First Lantern: station, gate, how many steps of its run are shown,
+   * the predictions made and how many were right, and whether the last one was.
+   */
+  readonly lantern: { readonly station: string; readonly gate: Gate; readonly at: number; readonly asked: number; readonly right: number; readonly last: boolean | null };
+  /** The Twin Lanterns: station and the sigmoid's steepness (null: the kit's first). */
+  readonly twins: { readonly station: string; readonly steep: number | null };
+  /** The Embers: the card reached, whether it is turned over, and each card answered: got it (true) or missed (false). */
+  readonly embers: { readonly at: number; readonly turned: boolean; readonly got: Readonly<Record<string, boolean>> };
 }
 
 export interface Choice {
@@ -107,6 +117,9 @@ export const newVisit = (): Visit => ({
   lens: { station: 'scale', standard: false, k: null, revealed: false },
   tablets: { list: null, started: null, answers: {}, checkedAfter: null },
   ledger: { report: null, marks: {}, revealed: {} },
+  lantern: { station: 'rule', gate: 'and', at: 0, asked: 0, right: 0, last: null },
+  twins: { station: 'input', steep: null },
+  embers: { at: 0, turned: false, got: {} },
 });
 
 export function visitReducer(s: Visit, a: VisitAction): Visit {

@@ -1,6 +1,6 @@
 # Proposta — The Lantern Grove: `w2-camp` · From Lines to Neurons
 
-Status: **aprovada** (padrão completo; 3 widgets com as Embers; ordem pelas marcas do aluno; sem ponto de kit; Lamplighter e The Embers) · 🚧 implementada: Etapas 1–2 · prévia: [blockout](w2-camp-blockout.png) · 2026-12-07 · [ADR 0027](../adr/0027-grove-interior.md)
+Status: **aprovada** (padrão completo; 3 widgets com as Embers; ordem pelas marcas do aluno; sem ponto de kit; Lamplighter e The Embers) · 🚧 implementada: Etapas 1–3 · prévia: [blockout](w2-camp-blockout.png) · 2026-12-07 · [ADR 0027](../adr/0027-grove-interior.md)
 Referências: ADR 0004 (journal, XP e bosses), ADR 0007 (skills e mastery), ADR 0013 (conteúdo real), ADR 0014 (interiores), ADR 0015 (camp do W1), ADR 0016 (checks e adaptação), ADR 0020 (yard: dados pré-calculados e evidência em partes), ADR 0022 (Guardian), [proposta do camp do W1](w1-camp-interior.md), [proposta das pedras](w1-stones-adaptive.md).
 
 Os textos que aparecem no jogo estão em inglês, como a interface. O resto está em português.

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ACTIVITY_XP } from './balance';
 import { INTERIORS } from './interiors';
 import { JOURNEY } from './journey';
+import { GATES, train } from '../domain/perceptron';
 import { unknownSources } from '../domain/readiness';
 import { commandFor, OPERATING_SYSTEMS, PLACE_KITS, STUDY_KITS, StudyKitSchema, type PlaceKit } from './studyKits';
 
@@ -27,6 +28,9 @@ describe('study kits', () => {
         if (p.widget === 'lensStone') expect(kit?.lens, `${room.place}/${p.id}`).toBeDefined();
         if (p.widget === 'reckoningTablets') expect(kit?.tablets, `${room.place}/${p.id}`).toBeDefined();
         if (p.widget === 'flawedLedger') expect(kit?.ledger, `${room.place}/${p.id}`).toBeDefined();
+        if (p.widget === 'firstLantern') expect(kit?.lantern, `${room.place}/${p.id}`).toBeDefined();
+        if (p.widget === 'twinLanterns') expect(kit?.twins, `${room.place}/${p.id}`).toBeDefined();
+        if (p.widget === 'emberReview') expect(kit?.embers, `${room.place}/${p.id}`).toBeDefined();
       }
     }
     for (const id of Object.keys(STUDY_KITS)) expect(JOURNEY.nodes.some((n) => n.id === id)).toBe(true);
@@ -231,6 +235,15 @@ describe('the Cottage’s widget material (ADR 0018)', () => {
 describe('the Lantern Grove kit (ADR 0027)', () => {
   const kit = STUDY_KITS['w2-camp']!;
   const node = JOURNEY.nodes.find((n) => n.id === 'w2-camp')!;
+
+  it('stage 3: the First Lantern steps through the runs the generator makes, and both lantern widgets cite the place’s own resources', () => {
+    expect(kit.lantern!.data.runs).toEqual(GATES.map((g) => train(g)));
+    const own = node.resources.map((r) => r.url);
+    expect(own).toContain(kit.lantern!.reference.url);
+    expect(own).toContain(kit.twins!.reference.url);
+    expect(kit.lantern!.stations.map((x) => x.id)).toEqual(['rule', 'side']);
+    expect(kit.twins!.stations.map((x) => x.id)).toEqual(['input', 'hidden', 'flat', 'soft']);
+  });
 
   it('is valid, points only at real sources, all in World 01, and each unit sits in a step of the place', () => {
     expect(StudyKitSchema.safeParse(kit).success).toBe(true);

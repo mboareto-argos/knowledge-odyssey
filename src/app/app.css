@@ -932,3 +932,19 @@ canvas.pixel { image-rendering: pixelated; image-rendering: crisp-edges; display
 .room-failed { width: min(420px, 100%); background: var(--night); border: 2px solid var(--edge); padding: 16px 18px; }
 .room-failed h2 { margin: 0 0 8px; font-family: var(--title); font-size: 1.05rem; color: var(--gold); }
 @media (prefers-reduced-motion: reduce) { .room-loading[role="status"] > span { animation: none; opacity: 1; } }
+
+/* The Lantern Grove (ADR 0027): corners by shape (what they want) and fill (what the lantern says), boundaries as lines. */
+.lantern-plot { max-width: 380px; margin: 0 auto; }
+.lantern-plot .corner { fill: var(--ink); stroke: var(--neon); stroke-width: 1.8; }
+.lantern-plot .corner.lit { fill: var(--gold); stroke: var(--gold); }
+.lantern-plot .next { fill: none; stroke: #fff; stroke-width: 1.2; stroke-dasharray: 3 2; }
+.lantern-plot .bound { stroke: var(--gold); stroke-width: 2; }
+.lantern-plot .bound.alt { stroke: var(--neon); stroke-dasharray: 5 3; }
+.lantern-plot .bound.or { stroke: var(--neon); }
+.lantern-plot .bound.and { stroke: var(--rose); stroke-dasharray: 5 3; }
+.lantern-plot .bound-label { fill: var(--gold); }
+.lantern-plot .bound-label.alt, .lantern-plot .bound-label.or { fill: var(--neon); }
+.lantern-plot .bound-label.and { fill: var(--rose); }
+.ember-card { border: 1px solid var(--edge); background: var(--night); padding: 10px 12px; margin: 8px 0; }
+.ember-card .q { font-weight: 600; }
+.lantern-table th, .lantern-table td { white-space: nowrap; }

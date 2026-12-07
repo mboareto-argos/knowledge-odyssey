@@ -9,6 +9,8 @@ import { joinParts } from './evidence';
 import { apply, EMPTY_JOURNAL, fold, type Command, type Journal } from './journal';
 import { currentStep, emberReviewPrompt, firstLanternPrompt, lessonPrompt, partReviewPrompt, twinLanternsPrompt } from './prompts';
 import { route } from './readiness';
+import { reviewOrder } from './review';
+import { interiorOf } from '../content/interiors';
 
 /** The Lantern Grove's content (ADR 0027, stage 2): the first neuron in three parts, its checks and its kit. */
 const J = JOURNEY;
@@ -144,5 +146,41 @@ describe('the grove’s prompts', () => {
     expect(t).toContain('Never give me the answer before I have tried.');
     expect(t.endsWith('Ask me the first question.')).toBe(true);
     expect(emberReviewPrompt([])).toContain('had them all');
+  });
+});
+
+describe('the Embers’ order (stage 3)', () => {
+  const ids = (j: Journal) => reviewOrder(J, fold(J, j), kit.embers!).map((c) => c.card.id);
+  const world = kit.embers!.cards.map((c) => c.id);
+
+  it('with nothing marked, every card stands the same and keeps the world’s order; the optional stones stay out without their evidence', () => {
+    expect(ids(opened())).toEqual(world.filter((id) => id !== 'k-means'));
+    expect(reviewOrder(J, fold(J, opened()), kit.embers!).every((c) => c.state === 'unmarked')).toBe(true);
+  });
+
+  it('starts from the weakest mark and ends with the strongest; a tie keeps the world’s order', () => {
+    const j = run(
+      opened(),
+      { type: 'markCheck', node: 'w1-yard', check: 'logistic', level: 'notYet' },
+      { type: 'markCheck', node: 'w1-camp', check: 'loop', level: 'strong' },
+      { type: 'markCheck', node: 'w1-observatory', check: 'gradient', level: 'meets' },
+    );
+    const order = ids(j);
+    expect(order[0]).toBe('logistic');
+    expect(order.at(-1)).toBe('loop');
+    expect(order.at(-2)).toBe('direction');
+    expect(order.slice(1, -2)).toEqual(world.filter((id) => !['logistic', 'loop', 'direction', 'k-means'].includes(id)));
+  });
+
+  it('brings in the stones’ card once the stones have evidence', () => {
+    // The stones need the Vector Lens to enter; here only their record matters.
+    const l = fold(J, opened());
+    const yard = l.records['w1-yard']!;
+    const withStones = { ...l, records: { ...l.records, 'w1-stones': { ...yard, checks: {} } } };
+    expect(reviewOrder(J, withStones, kit.embers!).map((c) => c.card.id)).toContain('k-means');
+  });
+
+  it('sends every card back to a real point of the room that taught it', () => {
+    for (const c of kit.embers!.cards) expect(interiorOf(c.node)?.points.some((p) => p.id === c.point), c.id).toBe(true);
   });
 });
