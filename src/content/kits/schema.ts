@@ -408,6 +408,31 @@ const Ledger = z.object({
 });
 export type Ledger = z.infer<typeof Ledger>;
 
+/**
+ * The Embers (ADR 0027): the checkpoint's spaced review of the world before.
+ * Each card asks for one thing from memory and names the check that taught
+ * it, so the review can start from the learner's weakest marks and send each
+ * miss back to its room. Nothing a learner does with the cards is saved.
+ */
+const Embers = z.object({
+  intro: z.string().min(1),
+  cards: z
+    .array(
+      z.object({
+        id: slug,
+        node: z.string(),
+        check: slug,
+        /** The question, answered on paper before the answer is shown. */
+        q: z.string().min(1),
+        a: z.string().min(1),
+      }),
+    )
+    .min(1),
+  /** What the review ends with: the evidence is the page written for Part 1. */
+  done: z.string().min(1),
+});
+export type Embers = z.infer<typeof Embers>;
+
 export const StudyKitSchema = z
   .object({
     setup: SetupKit.optional(),
@@ -429,6 +454,7 @@ export const StudyKitSchema = z
     oral: Oral.optional(),
     tablets: Tablets.optional(),
     ledger: Ledger.optional(),
+    embers: Embers.optional(),
     /** Extra rules for this place's lesson prompts (none: the prompts are the shared ones). */
     tutor: z.array(z.string().min(1)).min(1).optional(),
     /**
@@ -475,6 +501,8 @@ export const StudyKitSchema = z
       if (planted.size !== FLAWS.length) ctx.addIssue({ code: 'custom', message: 'ledger: not every kind of flaw is planted' });
     }
     if (k.loop && k.loop.data.x.length !== k.loop.data.y.length) ctx.addIssue({ code: 'custom', message: 'loop: x and y differ in length' });
+    const cards = k.embers?.cards.map((c) => c.id) ?? [];
+    if (new Set(cards).size !== cards.length) ctx.addIssue({ code: 'custom', message: 'embers: a card appears twice' });
     const terms = k.vocabulary?.terms.map((t) => t.term.toLowerCase()) ?? [];
     if (new Set(terms).size !== terms.length) ctx.addIssue({ code: 'custom', message: 'vocabulary: a term appears twice' });
   });

@@ -147,6 +147,7 @@ export function unknownSources(j: Journey, kit: StudyKit): string[] {
     else if (s.kind === 'evidence' && !n.steps.some((x) => x.activity === s.activity)) out.push(`activity ${s.node}/${s.activity}`);
   }
   for (const u of kit.units ?? []) if (u.setupHelp && !j.nodes.some((n) => n.id === u.setupHelp)) out.push(`setup help ${u.setupHelp}`);
+  for (const c of kit.embers?.cards ?? []) if (!j.nodes.find((n) => n.id === c.node)?.checks?.some((k) => k.id === c.check)) out.push(`embers ${c.id}: check ${c.node}/${c.check}`);
   const g = kit.guardian;
   if (g) {
     const boss = j.nodes.find((n) => n.id === g.boss);

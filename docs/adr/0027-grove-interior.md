@@ -1,6 +1,6 @@
 # ADR 0027 — The Lantern Grove interior (w2-camp)
 
-Status: accepted · in progress (stage 1 of 4) · 2026-12-07
+Status: accepted · in progress (stages 1–2 of 4) · 2026-12-07
 
 ## Context
 
@@ -117,3 +117,104 @@ it (`scripts/interior-preview.ts w2-camp`).
   812 × 375, 667 × 375): the room, the HUD and the dock fit with no sideways
   scroll, and the camera follows the explorer. The real progress was
   restored afterwards and the viewport set back to desktop.
+
+## Stage 2: the first neuron in parts, the checks, the kit and the prompts
+
+### The node (`journey.ts`)
+
+- **The `activeReview` step becomes *Light the first neuron*,** recorded in
+  three labelled parts with the yard's mechanism (ADR 0020): *Part 1 — World
+  1 from memory*, *Part 2 — The perceptron rule*, *Part 3 — XOR, and why*.
+  NumPy only. The XOR part asks for the geometric reason, the four
+  inequalities a line would need, not just a run that does not converge.
+- **The other two steps** keep their activities and English task; *Explain
+  the limit* now names what to explain (the same score, a step instead of a
+  sigmoid, an update only on mistakes; stacking with and without a
+  non-linearity).
+- **Five checks:** `recall-w1`, `perceptron` and `xor` read one part each;
+  `limit` (explainWithoutNotes) and `review-talk` (englishPractice) read the
+  whole evidence.
+- **A third objective,** recalling World 1 from memory, and a completion
+  criterion that names the three parts.
+- **Three resources,** each a new entry with a note (the global `nn3b1b` and
+  `d2l` stay for the places that use them):
+  - Cornell CS4780, *Lecture 3: The Perceptron* (Weinberger): the hyperplane,
+    the update seen geometrically, and the convergence proof;
+  - D2L, *Multilayer Perceptrons*: *Limits of Linear Models: The XOR
+    Problem* and *Hidden Layers*;
+  - 3Blue1Brown, *But what is a neural network?*, the series' first lesson.
+
+  **A change to the proposal:** it named chapter 1 of Nielsen's *Neural
+  Networks and Deep Learning*. On 2026-12-07 the book's site redirects every
+  chapter to a note that it has been taken down, so the Cornell notes take
+  its place. A test keeps the address out of the journey.
+- Kind, prerequisite (the Guardian), XP (10 + 20 + 20) and weeks (0.5) are
+  unchanged.
+
+### The kit (`content/kits/w2-camp.ts`)
+
+- **Six prerequisites, every source in World 01:** the Guardian defeated
+  (`world1`, its `bossPassed` evidence); the dot product and matrices as
+  transformations (the library's `similarity` and `transform` checks, then
+  Linear Algebra Silver); logistic regression (the yard's `logistic` check,
+  Machine Learning Silver, then the yard's evidence); the gradients of the
+  losses (the observatory's `loss-gradients`, then Calculus Silver); speaking
+  without a script (the observatory's `speaking`, the cottage's
+  `listen-explain`, then Speaking Bronze). It is the first room whose every
+  sign comes from another world; the mechanism needed no change.
+- **Seven units,** as the proposal lists them: *Back at the fire*, *One line
+  that decides*, *Learning from mistakes*, *AND, OR — and XOR*, *Why no line
+  exists* (in the active review), *Two lanterns bend the space* and *Without
+  the bend* (in the explanation). Each names its needs; reinforcements are
+  exercises by hand (a logistic step, the four inequalities of AND, the
+  hidden coordinates, W₂W₁), and the stretches are the convergence bound
+  (R/γ)² and three linear layers folded into one.
+- **A Gold warm-up of four questions** (a dot product, σ(0), the sign of a
+  score, the gradient of cross-entropy). All right skims *One line that
+  decides* for the visit, the one unit that rests on Linear Algebra Gold.
+- **The Embers' twelve cards** (a new `embers` slice in the kit schema): each
+  asks one thing from memory and names the World 01 check that taught it —
+  the camp's loop, the library's similarity and transform, the
+  observatory's loss gradients, gradient and descent, the cottage's Bayes
+  (the Parcel Map's 18 of 67) and likelihood, the yard's logistic,
+  evaluation and complexity, and the stones' Lloyd. `unknownSources` now
+  also refuses a card whose check does not exist. The widget that orders
+  and turns them comes in stage 3.
+- **Tutor rules:** lead without finished code; ask for a prediction before
+  every step of the rule; accept no conclusion about XOR without a
+  geometric argument; in a review, ask before explaining; no
+  backpropagation yet.
+
+### The prompts (`domain/prompts.ts`)
+
+`firstLanternPrompt` (the rule by hand, predicting convergence, one
+inseparable case proved with inequalities), `twinLanternsPrompt` (hidden
+coordinates, the line in the hidden space, W₂W₁, choosing hidden weights by
+hand, no backpropagation) and `emberReviewPrompt(missed)` (the questions
+missed, asked again one at a time, never answered before an attempt; with
+none missed, five harder questions that combine two topics). The lesson
+prompts carry the tutor rules, and `partReviewPrompt` serves the three
+parts unchanged.
+
+### Checked
+
+- **Automatic:** `grove.test.ts` (12 tests): the node's kind, prerequisite
+  and 50 XP; the five checks and their parts; the task's three parts; a
+  check refused when its part is missing; marks that earn nothing; the Gold
+  warm-up skimming only *One line that decides*; a weak `loss-gradients`
+  reinforcing *Learning from mistakes* with the logistic step by hand;
+  strong logistic regression and gradients giving the convergence stretch;
+  the tutor rules in the lesson; the part reviews; the three prompts. The
+  kit tests check its sources (all in World 01), units, warm-up, the three
+  resources, the twelve Embers on real checks (and a broken one caught), and
+  the numbers the units state. 484 tests, `tsc -b`, `vite build`,
+  `check:data`, the 13 smoke tests and the link checker (89 links: 88 ok,
+  claude.ai unverified as before).
+- **In the browser,** with the mid-journey demo: the Lamplighter's panel
+  shows the new completion criterion, the warm-up, "What earlier places tell
+  me" read from World 01's checks and evidence, and the route through the
+  seven units; the Stump Desk shows the five checks (the demo's evidence
+  predates the parts, so it is marked as a whole, as the stones' is); the
+  Hollow Log lists the three resources. At 375 × 812, 812 × 375 and
+  667 × 375 the panels fit with no sideways scroll. The real progress was
+  restored and the viewport set back to desktop.

@@ -1,6 +1,6 @@
 # Proposta — The Lantern Grove: `w2-camp` · From Lines to Neurons
 
-Status: **aprovada** (padrão completo; 3 widgets com as Embers; ordem pelas marcas do aluno; sem ponto de kit; Lamplighter e The Embers) · 🚧 implementada: Etapa 1 · prévia: [blockout](w2-camp-blockout.png) · 2026-12-07 · [ADR 0027](../adr/0027-grove-interior.md)
+Status: **aprovada** (padrão completo; 3 widgets com as Embers; ordem pelas marcas do aluno; sem ponto de kit; Lamplighter e The Embers) · 🚧 implementada: Etapas 1–2 · prévia: [blockout](w2-camp-blockout.png) · 2026-12-07 · [ADR 0027](../adr/0027-grove-interior.md)
 Referências: ADR 0004 (journal, XP e bosses), ADR 0007 (skills e mastery), ADR 0013 (conteúdo real), ADR 0014 (interiores), ADR 0015 (camp do W1), ADR 0016 (checks e adaptação), ADR 0020 (yard: dados pré-calculados e evidência em partes), ADR 0022 (Guardian), [proposta do camp do W1](w1-camp-interior.md), [proposta das pedras](w1-stones-adaptive.md).
 
 Os textos que aparecem no jogo estão em inglês, como a interface. O resto está em português.
@@ -201,7 +201,7 @@ Usa os mecanismos da ADR 0016: as fontes em ordem (check → skill → evidênci
 ## 12. Recursos e prompts
 
 **Recursos principais (3 de no máximo 3)**, todos conferidos em 2026-12-07 (HTTP 200):
-- **Nielsen — *Neural Networks and Deep Learning*, cap. 1** (`neuralnetworksanddeeplearning.com/chap1.html`; novo). Perceptrons, depois neurônios sigmoides. É o texto mais direto para a ponte.
+- **Cornell CS4780 — Lecture 3: The Perceptron** (Weinberger; `cs.cornell.edu/courses/cs4780/2018fa/lectures/lecturenote03.html`; nova entrada `cs4780Perceptron`). O hiperplano, a regra vista geometricamente e a prova de convergência. *Troca feita na etapa 2:* a proposta indicava o cap. 1 do livro de Nielsen, mas em 2026-12-07 o site do livro redireciona todos os capítulos para um aviso de que foi tirado do ar.
 - **D2L — Multilayer Perceptrons, 5.1** (`d2l.ai/chapter_multilayer-perceptrons/mlp.html`; nova entrada `d2lMlp`). A seção *Limits of Linear Models* com o problema de XOR. O `d2l` global fica intocado.
 - **3Blue1Brown — Neural Networks, lição 1** (`3blue1brown.com/lessons/neural-networks`; nova entrada `nn3b1bIntro`). O `nn3b1b` global fica para a árvore.
 
@@ -229,7 +229,7 @@ A sala **não muda** o boss nem a lista "Ready for the Titan?", que nasce com `w
 
 | Área | Mudança |
 | --- | --- |
-| `journey.ts` | passos (task em 3 partes), 5 checks, recursos (`nielsen1`, `d2lMlp`, `nn3b1bIntro`), conclusão; sem mudar tipo nem XP |
+| `journey.ts` | passos (task em 3 partes), 5 checks, recursos (`cs4780Perceptron`, `d2lMlp`, `nn3b1bIntro`), conclusão; sem mudar tipo nem XP |
 | `content/kits/w2-camp.ts` (novo) | kit GROVE: pré-requisitos, unidades, aquecimento, tutor e as fatias `lantern`, `twins` e `embers` |
 | `kits/schema.ts` | schemas `Lantern`, `Twins` e `Embers`, com validação de que todo card das Embers aponta para um check que existe |
 | `interiors.ts` | sala GROVE; `WIDGETS` ganha `firstLantern`, `twinLanterns` e `emberReview` |

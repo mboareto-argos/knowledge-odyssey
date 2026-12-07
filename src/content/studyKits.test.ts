@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { ACTIVITY_XP } from './balance';
 import { INTERIORS } from './interiors';
 import { JOURNEY } from './journey';
 import { unknownSources } from '../domain/readiness';
@@ -99,8 +100,8 @@ describe('the observatory kit and node (ADR 0017)', () => {
     for (const u of kit.units!) expect(obs.steps.some((s) => s.activity === u.step), u.id).toBe(true);
   });
 
-  it('a warm-up speaks for one skill, except the yard’s, whose questions cover both of its skills (ADR 0020), and the stones’, whose bronze warm-up skims only the unit on scale (ADR 0021); the Guardian’s skims only how it judges (ADR 0022)', () => {
-    const SKILLS: Record<string, string[]> = { 'w1-library': ['linear-algebra'], 'w1-observatory': ['calculus'], 'w1-cottage': ['probability'], 'w1-yard': ['linear-algebra', 'calculus'], 'w1-stones': ['linear-algebra', 'probability'], 'w1-guardian': ['machine-learning'] };
+  it('a warm-up speaks for one skill, except the yard’s, whose questions cover both of its skills (ADR 0020), and the stones’, whose bronze warm-up skims only the unit on scale (ADR 0021); the Guardian’s skims only how it judges (ADR 0022); the Lantern Grove’s Gold warm-up skims only one line that decides (ADR 0027)', () => {
+    const SKILLS: Record<string, string[]> = { 'w1-library': ['linear-algebra'], 'w1-observatory': ['calculus'], 'w1-cottage': ['probability'], 'w1-yard': ['linear-algebra', 'calculus'], 'w1-stones': ['linear-algebra', 'probability'], 'w1-guardian': ['machine-learning'], 'w2-camp': ['linear-algebra'] };
     for (const [id, kit] of Object.entries(STUDY_KITS)) {
       if (!kit.warmup) continue;
       const skills = [...new Set(kit.units!.flatMap((u) => (u.skimWith ? [u.skimWith.skill] : [])))];
@@ -224,6 +225,65 @@ describe('the Cottage’s widget material (ADR 0018)', () => {
     expect(p.guesses).toEqual([0.1, 0.25, 0.5, 0.75, 0.9]);
     expect(p.stations.map((x) => x.id)).toEqual(['count', 'update']);
     expect(p.text.assumption).toContain('not independent');
+  });
+});
+
+describe('the Lantern Grove kit (ADR 0027)', () => {
+  const kit = STUDY_KITS['w2-camp']!;
+  const node = JOURNEY.nodes.find((n) => n.id === 'w2-camp')!;
+
+  it('is valid, points only at real sources, all in World 01, and each unit sits in a step of the place', () => {
+    expect(StudyKitSchema.safeParse(kit).success).toBe(true);
+    expect(unknownSources(JOURNEY, kit)).toEqual([]);
+    for (const p of kit.prerequisites!) for (const s of p.sources) if (s.kind !== 'skill') expect(s.node, p.id).toMatch(/^w1-/);
+    expect(kit.units!.map((u) => u.id)).toEqual(['back-at-the-fire', 'one-line', 'from-mistakes', 'and-or-xor', 'no-line', 'two-lanterns', 'without-the-bend']);
+    for (const u of kit.units!) expect(node.steps.some((s) => s.activity === u.step), u.id).toBe(true);
+    expect(kit.warmup!.level).toBe('gold');
+    expect(kit.units!.filter((u) => u.skimWith).map((u) => [u.id, u.skimWith!.level])).toEqual([['one-line', 'gold']]);
+  });
+
+  it('keeps the checkpoint as it was: kind, prerequisites, activities, XP and weeks', () => {
+    expect(node.kind).toBe('checkpoint');
+    expect(node.requires).toEqual(['w1-guardian']);
+    expect(node.steps.map((s) => [s.activity, ACTIVITY_XP[s.activity]])).toEqual([['activeReview', 10], ['explainWithoutNotes', 20], ['englishPractice', 20]]);
+    expect(node.weeks).toBe(0.5);
+    expect(node.steps[0]!.title).toBe('Light the first neuron');
+  });
+
+  it('has the three approved resources, the Cornell notes standing in for the book taken down', () => {
+    expect(node.resources.map((r) => r.url)).toEqual([
+      'https://www.cs.cornell.edu/courses/cs4780/2018fa/lectures/lecturenote03.html',
+      'https://d2l.ai/chapter_multilayer-perceptrons/mlp.html',
+      'https://www.3blue1brown.com/lessons/neural-networks',
+    ]);
+    expect(JSON.stringify(JOURNEY)).not.toContain('neuralnetworksanddeeplearning.com');
+  });
+
+  it('lights twelve Embers, each on a World 01 check that exists, once each', () => {
+    const cards = kit.embers!.cards;
+    expect(cards).toHaveLength(12);
+    expect(new Set(cards.map((c) => `${c.node}/${c.check}`)).size).toBe(12);
+    for (const c of cards) expect(JOURNEY.nodes.find((n) => n.id === c.node)?.checks?.some((k) => k.id === c.check), c.id).toBe(true);
+    expect(new Set(cards.map((c) => c.node))).toEqual(new Set(['w1-camp', 'w1-library', 'w1-observatory', 'w1-cottage', 'w1-yard', 'w1-stones']));
+    // A card on a check that does not exist is caught.
+    const broken = { ...kit, embers: { ...kit.embers!, cards: [...cards, { ...cards[0]!, id: 'ghost', check: 'nowhere' }] } };
+    expect(unknownSources(JOURNEY, broken)).toEqual(['embers ghost: check w1-camp/nowhere']);
+  });
+
+  it('works the numbers the units state', () => {
+    const step = (z: number) => (z > 0 ? 1 : 0);
+    const corners = [[0, 0], [0, 1], [1, 0], [1, 1]] as const;
+    // One line that decides: AND with w = (1, 1), b = −1.5.
+    expect(corners.map(([a, b]) => step(a + b - 1.5))).toEqual([0, 0, 0, 1]);
+    // The two lanterns: OR and AND, then one line in the hidden space gives XOR.
+    const hidden = corners.map(([a, b]) => [step(a + b - 0.5), step(a + b - 1.5)] as const);
+    expect(hidden).toEqual([[0, 0], [1, 0], [1, 0], [1, 1]]);
+    expect(hidden.map(([h1, h2]) => step(h1 - h2 - 0.5))).toEqual([0, 1, 1, 0]);
+    // Without the bend, W₂W₁ = [0, 0].
+    expect([1 * 1 + -1 * 1, 1 * 1 + -1 * 1]).toEqual([0, 0]);
+    // The base-rate card: 18 of 67.
+    expect([0.9 * 20, 0.05 * 980]).toEqual([18, 49]);
+    expect(kit.units!.find((u) => u.id === 'no-line')!.text).toContain('w₁ + w₂ + b > −b ≥ 0');
   });
 });
 

@@ -19,6 +19,8 @@ export const cottage = (activity: ActivityKind): Source => ({ kind: 'evidence', 
 export const cottageCheck = (check: string): Source => ({ kind: 'check', node: 'w1-cottage', check });
 export const yard = (activity: ActivityKind): Source => ({ kind: 'evidence', node: 'w1-yard', activity });
 export const yardCheck = (check: string): Source => ({ kind: 'check', node: 'w1-yard', check });
+/** The Guardian defeated: World 01 is behind the learner (ADR 0027). */
+export const guardianDefeated: Source = { kind: 'evidence', node: 'w1-guardian', activity: 'bossPassed' };
 /** A check the Guardian's list reads, by its room's short name. */
 export const at = (room: 'library' | 'observatory' | 'cottage' | 'yard', check: string) => ({ node: `w1-${room}`, check });
 
@@ -33,6 +35,7 @@ export const PROB_BRONZE = { skill: 'probability', level: 'bronze' } as const;
 export const PROB_SILVER = { skill: 'probability', level: 'silver' } as const;
 export const ML_BRONZE = { skill: 'machine-learning', level: 'bronze' } as const;
 export const ML_SILVER = { skill: 'machine-learning', level: 'silver' } as const;
+export const SPEAKING_BRONZE = { skill: 'speaking', level: 'bronze' } as const;
 
 // ─── Shared data ───────────────────────────────────────────────────────────
 
