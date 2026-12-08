@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { prologueScene, SCENE_FRAME_MS, SCENE_FRAMES, SCENE_H, SCENE_W } from '../../art/v2/opening/prologue';
 import { narrator } from '../../audio/narrator';
+import { voiceOn } from '../../audio/sound';
 import { NAME_QUESTION_ID } from '../../content/narration';
 import { NARRATION_SECONDS } from '../../content/narration.data';
 import { PROLOGUE, CHRONICLER } from '../../content/opening';
@@ -93,16 +94,16 @@ export function ProloguePlayer({ lines, last, onDone }: { lines: readonly Prolog
   const scale = useSceneScale();
   const line = lines[r.at]!;
   const done = typedOut(r, lines);
-  const voiceOn = useApp((s) => s.sound !== 'off');
+  const speaking = useApp((s) => voiceOn(s.sound));
 
   // The narrator speaks the line, when the sound allows it and the line has a voice (ADR 0031).
-  const speaks = (l: PrologueLine) => voiceOn && !!l.voice && NARRATION_SECONDS[l.voice] !== undefined && narrator.ready;
+  const speaks = (l: PrologueLine) => speaking && !!l.voice && NARRATION_SECONDS[l.voice] !== undefined && narrator.ready;
   const [paceState, setPace] = useState<Pace>({ at: -1, mode: 'free' });
-  const pace: Pace = !voiceOn ? { at: r.at, mode: 'free' } : paceState.at === r.at ? paceState : { at: r.at, mode: speaks(line) ? 'wait' : 'free' };
+  const pace: Pace = !speaking ? { at: r.at, mode: 'free' } : paceState.at === r.at ? paceState : { at: r.at, mode: speaks(line) ? 'wait' : 'free' };
 
   useEffect(() => {
-    if (voiceOn) narrator.preload([...lines.flatMap((l) => (l.voice ? [l.voice] : [])), NAME_QUESTION_ID]);
-  }, [lines, voiceOn]);
+    if (speaking) narrator.preload([...lines.flatMap((l) => (l.voice ? [l.voice] : [])), NAME_QUESTION_ID]);
+  }, [lines, speaking]);
 
   // Each new line: its voice starts and the typing follows it; without one, the typing goes on alone.
   useEffect(() => {
@@ -131,12 +132,12 @@ export function ProloguePlayer({ lines, last, onDone }: { lines: readonly Prolog
 
   // Muted mid-line: the voice stops, and the line types on alone, even if the sound comes back.
   useEffect(() => {
-    if (voiceOn) return;
+    if (speaking) return;
     narrator.stop();
     setPace({ at: r.at, mode: 'free' });
     // Only when the setting changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [voiceOn]);
+  }, [speaking]);
 
   // Letters follow the clock, not the count of ticks, so a slow or throttled timer only types in bigger steps.
   const paceKey = pace.mode === 'voice' ? pace.start : pace.mode;

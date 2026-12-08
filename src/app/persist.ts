@@ -1,4 +1,4 @@
-import { isSound } from '../audio/sound';
+import { readSound } from '../audio/sound';
 import { KEYS, loadSave, mergeJournals, parseSave, writeSave, type KeyValue, type SaveData } from '../persistence/save';
 import { useApp } from './store';
 
@@ -26,7 +26,8 @@ export function connectPersistence(store: KeyValue | null, opts: { now?: () => D
       if (p.mapOnly === true) app().setMapOnly(true);
       if (p.prologueSeen === true) app().setPrologueSeen(true);
       app().setToursSeen({ map: p.tourMap === true, room: p.tourRoom === true });
-      if (isSound(p.sound)) app().setSound(p.sound);
+      // The opening's three-state setting is migrated (on → everything, voice → the voice alone, off → muted).
+      if (p.sound !== undefined) app().setSound(readSound(p.sound));
     }
   } catch {
     // Damaged preferences are ignored.

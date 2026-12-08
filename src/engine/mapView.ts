@@ -28,6 +28,8 @@ export interface MapCallbacks {
   onWalk(id: string): void;
   /** The explorer reached the stop it set off for. */
   onArrive(id: string): void;
+  /** A footstep of the explorer's (its sound). */
+  onStep?(): void;
 }
 
 export interface MapController {
@@ -90,7 +92,12 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
   let live: LiveView | null = null;
   let stops: MapStops | null = null;
   let targets: Target[] = [];
-  let hero = new HeroController({ x: 0, y: 0 });
+  const newHero = (at: Pt) => {
+    const h = new HeroController(at);
+    h.onStep = () => cb.onStep?.();
+    return h;
+  };
+  let hero = newHero({ x: 0, y: 0 });
   let heroStop = '';
   let selected: string | null = null;
   let view: Size = { width: 1, height: 1 };
@@ -162,7 +169,7 @@ export function createMapView(host: HTMLElement, cb: MapCallbacks): MapControlle
       : next.nodes.map((n) => ({ id: n.id, ...(n.foot ?? { x: n.x, y: n.y }) }));
     heroStop = heroAt;
     const at = stopPoint(stops, heroAt) ?? targets[0] ?? { x: 0, y: 0 };
-    if (!sameMap || !hero.busy) hero = new HeroController(at);
+    if (!sameMap || !hero.busy) hero = newHero(at);
     if (next !== prevScene || !live) {
       live = createLiveView(next, { hero: () => hero.pose(), selected: () => selected, still: reducedMotion, heroSheet: () => heroSheet });
       // On the same map, start from the states already shown so the next change flashes.

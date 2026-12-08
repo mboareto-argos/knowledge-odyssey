@@ -1,0 +1,115 @@
+import { useEffect } from 'react';
+
+import { effectFor, effects, type Surface } from '../audio/effects';
+import { music } from '../audio/music';
+import { narrator } from '../audio/narrator';
+import type { EffectId } from '../audio/sfx';
+import { effectsOn } from '../audio/sound';
+import { useApp } from './store';
+
+/**
+ * The game's sound, wired once by the app (ADR 0032): the first gesture
+ * unlocks it, a hidden page silences it, M mutes and unmutes it anywhere, the
+ * preference sets the volume and switches the effects, and the store's
+ * changes play their effects. The map and the rooms add footsteps, arrivals,
+ * points and reveals themselves.
+ */
+
+type State = ReturnType<typeof useApp.getState>;
+
+/** What each room's floor sounds like underfoot; the map is earth. */
+const ROOM_FLOOR: Readonly<Record<string, Surface>> = {
+  'w1-camp': 'dirt',
+  'w1-library': 'wood',
+  'w1-observatory': 'stone',
+  'w1-cottage': 'wood',
+  'w1-yard': 'wood',
+  'w1-stones': 'dirt',
+  'w1-guardian': 'stone',
+  'w2-camp': 'dirt',
+  'w2-shrine': 'stone',
+  'w2-tree': 'wood',
+};
+export const floorOf = (room: string | null): Surface => (room ? (ROOM_FLOOR[room] ?? 'stone') : 'dirt');
+
+/**
+ * The effects a change of the store plays, in order: the command's result
+ * (refused, or the one effect of its outcome), then the boss fight opening, a
+ * room entered or left, a map changed, a dialog opened or closed, the view
+ * toggled. A whole other progress loaded (demo, import, reset) plays only its
+ * command's result.
+ */
+export function cuesFor(s: State, prev: State): EffectId[] {
+  const out: EffectId[] = [];
+  if (s.cue && s.cue !== prev.cue) {
+    const e = s.cue.outcome ? effectFor(s.cue.outcome, s.cue.command) : 'denied';
+    if (e) out.push(e);
+  }
+  if (s.epoch !== prev.epoch) return out;
+  if (s.bossFight && !prev.bossFight) out.push('bossEnter');
+  if (s.interior !== prev.interior) out.push('door');
+  else if (s.view !== prev.view) out.push('travel');
+  if (s.overlays.length > prev.overlays.length) out.push('open');
+  else if (s.overlays.length < prev.overlays.length) out.push('close');
+  if (s.mapOnly !== prev.mapOnly) out.push('toggle');
+  return out;
+}
+
+/** Typing in a field: the M key belongs to the field then. */
+export const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+
+/** Keys that count as the player's gesture for the browser: not Escape, not a modifier on its own. */
+export const gestureKey = (e: KeyboardEvent) => !/^(Escape|Shift|Control|Alt|Meta|CapsLock|Tab|Fn)$/.test(e.key);
+
+/** What a click lands on that ticks: a control. One marked disabled is refused instead. */
+const CONTROL = 'button, [role="tab"], [role="switch"], summary, a[href], select, input[type="checkbox"], input[type="radio"]';
+
+export function useGameSound(): void {
+  const sound = useApp((s) => s.sound);
+
+  useEffect(() => {
+    music.setVolume(sound.muted ? 0 : sound.volume);
+    effects.enable(effectsOn(sound));
+  }, [sound]);
+
+  useEffect(() => {
+    // Browsers count a tap or click as a gesture when it is released (pointerup, click), not when it lands.
+    const unlock = () => music.unlock();
+    const unlockKey = (e: KeyboardEvent) => gestureKey(e) && music.unlock();
+    const onVisible = () => {
+      const shown = document.visibilityState !== 'hidden';
+      // Hidden, the voice stops rather than wait: the text would run on without it.
+      if (!shown) narrator.stop();
+      music.visible(shown);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'm' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || typing(e.target)) return;
+      useApp.getState().toggleMute();
+    };
+    const onClick = (e: MouseEvent) => {
+      const c = e.target instanceof Element ? e.target.closest(CONTROL) : null;
+      if (!c) return;
+      if (c.getAttribute('aria-disabled') === 'true') effects.play('denied');
+      else if (!(c as HTMLButtonElement).disabled) effects.tick();
+    };
+    addEventListener('pointerup', unlock, true);
+    addEventListener('click', unlock, true);
+    addEventListener('keydown', unlockKey, true);
+    addEventListener('keydown', onKey);
+    addEventListener('click', onClick, true);
+    document.addEventListener('visibilitychange', onVisible);
+    const unsubscribe = useApp.subscribe((s, prev) => {
+      for (const id of cuesFor(s, prev)) effects.play(id);
+    });
+    if (import.meta.env.DEV) (window as unknown as { __sfx?: typeof effects }).__sfx = effects;
+    return () => {
+      removeEventListener('pointerup', unlock, true);
+      removeEventListener('click', unlock, true);
+      removeEventListener('keydown', unlockKey, true);
+      removeEventListener('keydown', onKey);
+      removeEventListener('click', onClick, true);
+      document.removeEventListener('visibilitychange', onVisible);
+      unsubscribe();
+    };
+  }, []);
+}

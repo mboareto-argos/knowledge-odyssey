@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 
 import { narrator } from '../../audio/narrator';
+import { voiceOn } from '../../audio/sound';
 import { JOURNEY } from '../../content/journey';
 import { NAME_QUESTION_ID, prologueId } from '../../content/narration';
 import { NAME_AFTER, NAME_QUESTION, PROLOGUE, TAGLINE, written } from '../../content/opening';
@@ -13,7 +14,8 @@ import { ago, hasProgress, type Opening as Step } from './flow';
 import { GuidePages } from './GuidePages';
 import { ChroniclerSprite, TitleVista } from './OpeningArt';
 import { ProloguePlayer } from './ProloguePlayer';
-import { SoundButton, useOpeningMusic } from './Sound';
+import { MuteButton } from '../SoundControls';
+import { useOpeningMusic } from './Sound';
 
 /**
  * The opening (ADR 0030): the title on every launch, then — for a new
@@ -53,7 +55,7 @@ function OpeningScreen({ step }: { step: Step }) {
         {step.step === 'written' && <Written />}
         {step.step === 'guide' && <Guide />}
       </div>
-      <SoundButton className="opening-sound" />
+      <MuteButton className="sound-button opening-sound" label />
     </div>
   );
 }
@@ -169,13 +171,13 @@ function NameStep() {
   const rename = useApp((s) => s.rename);
   const go = useApp((s) => s.openingDo);
   const [name, setName] = useState('');
-  const voiceOn = useApp((s) => s.sound !== 'off');
+  const speaking = useApp((s) => voiceOn(s.sound));
   // The Chronicler asks the question aloud (ADR 0031); muted, it stops.
   useEffect(() => {
-    if (!voiceOn) return;
+    if (!speaking) return;
     void narrator.say(NAME_QUESTION_ID);
     return () => narrator.stop();
-  }, [voiceOn]);
+  }, [speaking]);
   return (
     <Card kicker="The Chronicler" title={NAME_QUESTION}>
       <ChroniclerSprite scale={3} className="chronicler-portrait" />

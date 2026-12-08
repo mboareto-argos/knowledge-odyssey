@@ -11,6 +11,7 @@ import { MASTERY, SKILL_LEVELS } from '../content/skills';
 import { Glyph, ItemIcon, PixelCanvas, SlotOutline } from './PixelArt';
 import { GuidePages } from './opening/GuidePages';
 import { Medal, SkillsTab } from './SkillTree';
+import { SoundSettings } from './SoundControls';
 import { useApp } from './store';
 import { hud, inventory, itemUsable, skillTree, STATE_LABEL, type InventoryView, type ItemView, type SlotView } from './viewModel';
 
@@ -545,6 +546,7 @@ function GuideTab({ onClose }: { onClose(): void }) {
           The room tour will play in the next place you enter.
         </p>
       )}
+      <SoundSettings />
     </div>
   );
 }

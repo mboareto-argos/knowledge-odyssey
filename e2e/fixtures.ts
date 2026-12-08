@@ -1,5 +1,8 @@
 import { expect, test as base, type Page } from '@playwright/test';
 
+import { EFFECTS_RATE } from '../src/audio/effects';
+import { EFFECT_IDS, effectSeconds, SFX } from '../src/audio/sfx';
+
 /**
  * Every smoke test fails on an uncaught error or a console error, wherever it
  * happens: a page can look right and still be broken underneath.
@@ -10,7 +13,10 @@ export const test = base.extend<{ errors: string[]; tours: boolean; sound: 'on' 
    * are not about them start with both marked seen; `test.use({ tours: true })` keeps them.
    */
   tours: [false, { option: true }],
-  /** The opening's music (ADR 0031) is muted in tests; `test.use({ sound: 'on' })` lets it play. */
+  /**
+   * The game's sound is muted in tests (stored as the opening's old setting,
+   * which also covers its migration, ADR 0032); `test.use({ sound: 'on' })` lets it play.
+   */
   sound: ['off', { option: true }],
   page: async ({ page, tours, sound }, use) => {
     const prefs = { ...(tours ? {} : { tourMap: true, tourRoom: true }), sound };
@@ -91,4 +97,74 @@ export async function openFirstRoom(page: Page) {
   await expect(room).toBeVisible();
   await expect(room.locator('#interior-title')).not.toBeEmpty();
   return room;
+}
+
+/** What the stand-in AudioContext was asked to do: music loops, narrated lines and effects, started and stopped. */
+export interface AudioLog {
+  made: number;
+  starts: number;
+  stops: number;
+  voices: number;
+  cuts: number;
+  ducks: number;
+  /** The effects played, by name ("a|b" when two last exactly as long). */
+  effects: string[];
+}
+
+/** Each effect's rendered length, to tell them apart in the stand-in context. */
+const EFFECT_BY_LENGTH: Record<number, string> = {};
+for (const id of EFFECT_IDS) {
+  const n = Math.ceil(effectSeconds(SFX[id]) * EFFECTS_RATE);
+  EFFECT_BY_LENGTH[n] = EFFECT_BY_LENGTH[n] ? `${EFFECT_BY_LENGTH[n]}|${id}` : id;
+}
+
+/** A stand-in AudioContext that counts what it is asked to do: the tests need no speakers. */
+export async function fakeAudio(page: Page): Promise<() => Promise<AudioLog>> {
+  await page.addInitScript(({ rate, names }) => {
+    const log = { made: 0, starts: 0, stops: 0, voices: 0, cuts: 0, ducks: 0, effects: [] as string[] };
+    (window as unknown as { __audio: typeof log }).__audio = log;
+    const param = () => ({ value: 1, setValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {}, setTargetAtTime: (v: number) => v < 0.05 && v > 0 && log.ducks++ });
+    class FakeContext {
+      state = 'running';
+      currentTime = 0;
+      destination = {};
+      constructor() {
+        log.made++;
+      }
+      async resume() {
+        this.state = 'running';
+      }
+      async suspend() {
+        this.state = 'suspended';
+      }
+      async decodeAudioData(data: ArrayBuffer) {
+        if (data.byteLength < 1000) throw new Error('not audio');
+        return { duration: 2, length: 96000, decoded: true };
+      }
+      createGain() {
+        return { gain: param(), connect() {}, context: this };
+      }
+      createDynamicsCompressor() {
+        return { threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), connect() {} };
+      }
+      createBuffer(_c: number, length: number, sampleRate: number) {
+        return { length, sampleRate, copyToChannel() {} };
+      }
+      createBufferSource() {
+        // Music loops; a narrated line was decoded from a file; an effect was rendered at the effects' rate.
+        const s = {
+          buffer: null as null | { length: number; sampleRate?: number; decoded?: boolean },
+          loop: false,
+          onended: null,
+          playbackRate: param(),
+          connect() {},
+          start: () => (s.loop ? log.starts++ : s.buffer?.decoded ? log.voices++ : s.buffer?.sampleRate === rate && log.effects.push(names[s.buffer.length] ?? `? ${s.buffer.length}`)),
+          stop: () => (s.loop ? log.stops++ : log.cuts++),
+        };
+        return s;
+      }
+    }
+    Object.defineProperty(window, 'AudioContext', { value: FakeContext, configurable: true });
+  }, { rate: EFFECTS_RATE, names: EFFECT_BY_LENGTH });
+  return () => page.evaluate(() => (window as unknown as { __audio: AudioLog }).__audio);
 }

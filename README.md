@@ -20,7 +20,8 @@ foundations, deep learning, LLMs, agents, production and research.
 | Post-MVP: Free roam and focus | ✅ The explorer walks to any open place you pick; the camera zooms in on the selected place and the panel opens on the side away from it — `docs/adr/0011-free-roam-and-place-focus.md` |
 | Post-MVP: Map HUD | ✅ The panel of an open place waits for the explorer to arrive; map-only view (H) hides the top bar and shows a HUD on the map with a status plate and an item hotbar (1–9) — `docs/adr/0012-map-only-view-and-hud.md` |
 | Opening | ✅ A title on every launch, over an animated vista of the six worlds (Continue with the name, level and place, focused; New journey, which asks before erasing progress; Import a save; How the journey works; the prologue), the Chronicler's prologue in six animated scenes typed a letter at a time with Skip, the name asked before the last panel; the Chronicler's tour of the map (6 steps) and of the first room (3), and a nine-page guide with icons on the title and in the player menu's Guide tab — `docs/adr/0030-opening.md`, `docs/proposals/opening.md` |
-| Opening audio | ✅ Music generated in code for the title and the prologue, the Chronicler's recorded narration in step with the text, a sound button (Sound on / Voice only / Muted) and M — `docs/adr/0031-opening-audio.md`, `docs/proposals/opening-audio.md` |
+| Opening audio | ✅ Music generated in code for the title and the prologue, the Chronicler's recorded narration in step with the text — `docs/adr/0031-opening-audio.md`, `docs/proposals/opening-audio.md` |
+| Game audio: effects | ✅ 22 sound effects generated in code (interface, footsteps on three floors, arriving, travel, doors, points, one per outcome by priority, the boss, saving), a mix of music, effects (with a limiter) and voice, Music/Effects/Voice switches and a volume in the menu's Guide tab, a mute button and M everywhere, a sound board in the demo bar — `docs/adr/0032-game-audio.md`, `docs/proposals/game-audio.md` |
 | Room only | ✅ Interiors get a HUD too: the room fills the screen under a plate, a back button and a row of point icons, and panels open as a sheet over it. Always on for a phone on its side (the cottage shows 188 of 208 px of height instead of 82); elsewhere the same H / eye switch as Map only — `docs/adr/0019-interior-hud.md`, `docs/proposals/interior-hud.md` |
 | Real learning content | ✅ A 12-month AI curriculum in the 42 places, each with an objective, steps with concrete tasks, completion and mastery criteria and resources; 31 skills in 7 groups with Bronze/Silver/Gold levels; an English track; six integrator projects; five-criterion bosses; save format 3 — `docs/CONTENT_PLAN.md`, `docs/adr/0013-real-learning-content.md` |
 | Location interiors (prototype) | ✅ Walk into the World 01 library: a pixel-art room with the Scholar, Bookshelf, Study Desk (AI lesson prompts for ChatGPT, Gemini and Claude), Practice Table, Knowledge Archive and English Corner, all built from the place's data and recording evidence in the same journal — `docs/adr/0014-location-interiors.md` |
@@ -114,10 +115,17 @@ title. See ADR 0030.
 The opening has music, generated in code (`src/audio/`): *Six worlds at dusk* under the title and *The journal* under
 the prologue, looped, cross-faded between steps and faded out into the map. It starts after the first click or key and
 waits while the tab is hidden. The Chronicler narrates the six panels and the name question in a recorded voice, the
-music dipped under it and the text typed in step with it (Next completes the line and cuts the voice). The sound button
-in the corner (or **M**) goes *Sound on* → *Voice only* → *Muted*; the choice is a preference (`sound`).
+music dipped under it and the text typed in step with it (Next completes the line and cuts the voice).
 `npx tsx scripts/audio-preview.ts <dir>` writes the themes as WAV; `npx tsx scripts/narration.ts` treats the raw takes
 in `assets/narration/raw/` (outside git) into `public/audio/narration/`. See ADR 0031.
+
+The game has sound effects, generated in code too: clicks, footsteps on the map and on each room's floor, arriving,
+travelling, doors and points, one effect for what each action earned (the boss, a world, a level, mastery, an item, a
+place completed or unlocked, evidence; a check is stamped), the boss fight and saving. Music, effects and voice play
+through one mix, the effects under a limiter and the music dipped under fanfares. The mute button (on the opening, the
+top bar, the map HUD and the rooms) and **M** silence everything; the menu's Guide tab has *Music*, *Effects* and *Voice*
+switches and a volume. The choice is a preference (`sound`), apart from the save. In development the demo bar has a
+sound board; `npx tsx scripts/sfx-preview.ts <out.wav>` writes every effect in a row. See ADR 0032.
 
 The journey is a 12-month AI curriculum (about 51 weeks at 1h30–2h a day). Each place shows its objective, its steps
 (one concrete task per activity), its completion and mastery criteria and up to three resources. Every world ends in a
