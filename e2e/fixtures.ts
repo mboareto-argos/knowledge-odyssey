@@ -1,8 +1,10 @@
 import { expect, test as base, type Page } from '@playwright/test';
 
-import { demoJournal, type DemoScenario } from '../src/app/demo';
+import { demoCompleteCurrent, demoJournal, type DemoScenario } from '../src/app/demo';
 import { EFFECTS_RATE } from '../src/audio/effects';
 import { JOURNEY } from '../src/content/journey';
+import { EMPTY_JOURNAL, fold, type Journal } from '../src/domain/journal';
+import { worldUnlocked } from '../src/domain/progress';
 import { KEYS, writeSave } from '../src/persistence/save';
 import { MUSIC_RATE } from '../src/audio/music';
 import { loopSeconds, THEMES } from '../src/audio/score';
@@ -75,11 +77,23 @@ export async function passTitle(page: Page) {
   await expect(o).toBeHidden();
 }
 
-/** Start with a saved journey: a demo's progress, saved as the player's own (the demo bar is in development only). */
-export async function seedSave(page: Page, scenario: DemoScenario) {
+/** A journey that has just opened a world: the demo's "complete the current place", over and over. */
+function journeyTo(world: string): Journal {
+  let j = EMPTY_JOURNAL;
+  for (let i = 0; i < 60 && !worldUnlocked(JOURNEY, fold(JOURNEY, j).progress, world); i++) j = demoCompleteCurrent(JOURNEY, j);
+  if (!worldUnlocked(JOURNEY, fold(JOURNEY, j).progress, world)) throw new Error(`Could not reach ${world}`);
+  return j;
+}
+
+/**
+ * Start with a saved journey, saved as the player's own (the demo bar is in
+ * development only): a demo's progress, or one that has just opened a world.
+ */
+export async function seedSave(page: Page, from: DemoScenario | { opened: string }) {
   const items = new Map<string, string>();
   const store = { getItem: (k: string) => items.get(k) ?? null, setItem: (k: string, v: string) => void items.set(k, v), removeItem: (k: string) => void items.delete(k) };
-  writeSave(store, { name: 'Tester', journal: demoJournal(JOURNEY, scenario) }, new Date('2026-12-01T12:00:00Z'));
+  const journal = typeof from === 'string' ? demoJournal(JOURNEY, from) : journeyTo(from.opened);
+  writeSave(store, { name: 'Tester', journal }, new Date('2026-12-01T12:00:00Z'));
   const save = items.get(KEYS.save)!;
   await page.addInitScript(([k, v]) => localStorage.getItem(k) ?? localStorage.setItem(k, v), [KEYS.save, save] as const);
 }

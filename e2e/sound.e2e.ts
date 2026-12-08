@@ -141,5 +141,16 @@ test.describe('the game’s sound', () => {
     await room.getByRole('button', { name: 'Back to the map' }).first().click();
     await expect.poll(last, { timeout: 15_000 }).toBe('world2');
   });
+
+  test('plays World 3’s theme on its map, the world after the first two', async ({ page }) => {
+    const audio = await fakeAudio(page);
+    await seedSave(page, { opened: 'w3' });
+    await enterGame(page);
+    const last = async () => (await audio()).music.at(-1);
+    await page.getByRole('navigation', { name: 'Worlds' }).getByRole('button', { name: /^World 3:/ }).click();
+    await expect.poll(last, { timeout: 15_000 }).toBe('world3');
+    await page.getByRole('navigation', { name: 'Worlds' }).getByRole('button', { name: /^World 2:/ }).click();
+    await expect.poll(last, { timeout: 15_000 }).toBe('world2');
+  });
 });
 
