@@ -1,6 +1,6 @@
 # Proposta — Efeitos sonoros e música no jogo
 
-Status: **aprovada** · 2026-12-07 · com as recomendações do §7 (efeitos gerados, chaves e volume no menu com mudo e M no jogo todo, passos, um PR por etapa) e o Mundo 1 em duas aprovações (mapa e acampamento; depois as outras salas) · **etapas 1 a 4 implementadas, e da etapa 5 o Mundo 3** (efeitos, mistura e controles; música do mapa aberto; tema do Mundo 1, as 7 salas e o combate do guardião; tema do Mundo 2, as 3 salas e o combate da hidra; tema do Mundo 3 e o combate do Devorador; ADR 0032)
+Status: **aprovada** · 2026-12-07 · com as recomendações do §7 (efeitos gerados, chaves e volume no menu com mudo e M no jogo todo, passos, um PR por etapa) e o Mundo 1 em duas aprovações (mapa e acampamento; depois as outras salas) · **etapas 1 a 4 implementadas, e da etapa 5 os Mundos 3 e 4** (efeitos, mistura e controles; música do mapa aberto; tema do Mundo 1, as 7 salas e o combate do guardião; tema do Mundo 2, as 3 salas e o combate da hidra; tema do Mundo 3 e o combate do Devorador; tema do Mundo 4 e o combate do Senhor Autônomo; ADR 0032)
 Referências: ADR 0031 (áudio da abertura), ADR 0012 (preferências fora do save), ADR 0016 (checks sem XP), ADR 0023 (smoke tests), ADR 0026 (Pages e PWA).
 
 Os textos que aparecem no jogo estão em inglês, como a interface. O resto está em português.

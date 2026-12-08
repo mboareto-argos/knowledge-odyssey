@@ -1,6 +1,6 @@
 # ADR 0032 — Sound effects, the mix and the sound controls
 
-Status: accepted · stages 1–4 and World 3 of stage 5 implemented (effects, mix, controls; the overworld's music; World 1's theme, its seven rooms and the guardian's fight; World 2's theme, its three rooms and the Titan's fight; World 3's theme and the Devourer's fight) · 2026-12-08
+Status: accepted · stages 1–4 and Worlds 3–4 of stage 5 implemented (effects, mix, controls; the overworld's music; World 1's theme, its seven rooms and the guardian's fight; World 2's theme, its three rooms and the Titan's fight; World 3's theme and the Devourer's fight; World 4's theme and the Overlord's fight) · 2026-12-08
 
 ## Context
 
@@ -219,6 +219,27 @@ plays in "The six worlds"), approved by ear from
 - World 3's places have no rooms yet: all play its map's theme. Each room
   will bring its variation with its art stage.
 
+### World 4 (stage 5, second world)
+
+In A minor, each a variation of World 4's motif (the one its flute plays in
+"The six worlds"), approved by ear from
+`docs/proposals/game-audio-world4.m4a` (`npx tsx scripts/world4-preview.ts <out.wav>`):
+
+- **"Agentic Realms"** on World 4's map, 80 bpm, 54 s: an archipelago of
+  outposts. The organ holds the chords like a sea, the bass rows on one and
+  three, oars knock and a shaker hisses, a harp picks between the islands; the
+  flute plays the motif and its answer, then the motif two steps up, the organ
+  takes it down low and the flute brings it home.
+- **"The Autonomous Overlord"**, its boss's fight (`w4-kraken`), 116 bpm,
+  54 s, drums throughout. Its arms come in one by one — a plucked string, a
+  harpsichord and an arpeggio — each looping on its own count of three, five
+  and seven eighths, so they never line up the same way twice: arms acting on
+  their own, as the boss's description has it. The organ plays the motif low,
+  the flute takes it and its answer over the arms, and the two end together
+  two steps up. It sits about 0.3 dB under the maps so it peaks no higher
+  than 0.9.
+- World 4's places have no rooms yet: all play its map's theme.
+
 ### Testing
 
 - Unit: every effect renders to its length, at its peak, below full scale,
@@ -255,7 +276,8 @@ plays in "The six worlds"), approved by ear from
   in World 2 (`seedSave('midJourney')`), its map plays its theme and a room
   its own. A journey that has just opened World 3 (`seedSave({ opened: 'w3' })`,
   the demo's "complete the current place" over and over) hears its theme on
-  its map and World 2's on going back. Other smoke tests stay muted (the
+  its map and World 2's on going back; one that has just opened World 4
+  hears its theme, and World 3's on going back. Other smoke tests stay muted (the
   fixture stores the old *off*, which also covers the migration).
 
 ## Consequences
