@@ -58,7 +58,7 @@ describe('persistence', () => {
     const s = new MemoryStore();
     disconnect = connectPersistence(s);
     useApp.getState().setMapOnly(true);
-    expect(JSON.parse(s.getItem(KEYS.prefs)!)).toEqual({ mapOnly: true, prologueSeen: false, tourMap: false, tourRoom: false });
+    expect(JSON.parse(s.getItem(KEYS.prefs)!)).toEqual({ mapOnly: true, prologueSeen: false, tourMap: false, tourRoom: false, sound: 'on' });
     expect(s.getItem(KEYS.save)).toBeNull();
     disconnect();
     useApp.setState(initial, true);
@@ -76,7 +76,7 @@ describe('persistence', () => {
     disconnect = connectPersistence(s);
     useApp.getState().openingDo('replay');
     useApp.getState().openingDo('prologueDone');
-    expect(JSON.parse(s.getItem(KEYS.prefs)!)).toEqual({ mapOnly: false, prologueSeen: true, tourMap: false, tourRoom: false });
+    expect(JSON.parse(s.getItem(KEYS.prefs)!)).toEqual({ mapOnly: false, prologueSeen: true, tourMap: false, tourRoom: false, sound: 'on' });
     expect(s.getItem(KEYS.save)).toBeNull();
     disconnect();
     useApp.setState(initial, true);
@@ -88,6 +88,19 @@ describe('persistence', () => {
     useApp.setState(initial, true);
     disconnect = connectPersistence(s);
     expect(useApp.getState().toursSeen).toEqual({ map: true, room: false });
+    // The sound setting is a preference too; a value it does not know is left at the default.
+    useApp.getState().setSound('voice');
+    expect(JSON.parse(s.getItem(KEYS.prefs)!)).toMatchObject({ sound: 'voice' });
+    expect(s.getItem(KEYS.save)).toBeNull();
+    disconnect();
+    useApp.setState(initial, true);
+    disconnect = connectPersistence(s);
+    expect(useApp.getState().sound).toBe('voice');
+    disconnect();
+    useApp.setState(initial, true);
+    s.setItem(KEYS.prefs, JSON.stringify({ sound: 'loud' }));
+    disconnect = connectPersistence(s);
+    expect(useApp.getState().sound).toBe('on');
     // Every launch opens on the title, whatever was seen before.
     expect(useApp.getState().opening).toEqual({ step: 'title' });
   });

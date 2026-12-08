@@ -11,6 +11,7 @@ import { interiorOf } from '../content/interiors';
 import { nodeState, worldUnlocked, type Progress } from '../domain/progress';
 import type { PanelSide } from '../engine/focus';
 import type { SaveData } from '../persistence/save';
+import type { Sound } from '../audio/sound';
 import { hasProgress, openingNext, TITLE, type Opening, type OpeningAction, type Tour, type ToursSeen } from './opening/flow';
 import { demoCompleteCurrent, demoJournal, type DemoScenario, type DemoState } from './demo';
 
@@ -89,6 +90,9 @@ interface AppState {
   /** Map-only view: the top bar and world strip are hidden, a HUD sits on the map. Saved as a preference. */
   readonly mapOnly: boolean;
   setMapOnly(on: boolean): void;
+  /** Music and voice, the voice alone, or muted (ADR 0031). Saved as a preference. */
+  readonly sound: Sound;
+  setSound(s: Sound): void;
   /** The opening over the map (title, prologue, name, guide), or null once the map has taken over. Shown on every launch. */
   readonly opening: Opening | null;
   /** The prologue has been seen on this device: a preference, kept apart from the save. */
@@ -205,6 +209,8 @@ export const useApp = create<AppState>((set, get) => {
     setArriving: (id) => set({ arriving: id }),
     mapOnly: false,
     setMapOnly: (on) => set({ mapOnly: on }),
+    sound: 'on',
+    setSound: (s) => set({ sound: s }),
     opening: TITLE,
     prologueSeen: false,
     setPrologueSeen: (seen) => set({ prologueSeen: seen }),

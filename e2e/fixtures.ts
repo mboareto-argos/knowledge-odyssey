@@ -4,14 +4,17 @@ import { expect, test as base, type Page } from '@playwright/test';
  * Every smoke test fails on an uncaught error or a console error, wherever it
  * happens: a page can look right and still be broken underneath.
  */
-export const test = base.extend<{ errors: string[]; tours: boolean }>({
+export const test = base.extend<{ errors: string[]; tours: boolean; sound: 'on' | 'off' }>({
   /**
    * The Chronicler's tours (ADR 0030) dim the screen until skipped. Tests that
    * are not about them start with both marked seen; `test.use({ tours: true })` keeps them.
    */
   tours: [false, { option: true }],
-  page: async ({ page, tours }, use) => {
-    if (!tours) await page.addInitScript(() => localStorage.getItem('knowledge-odyssey:prefs') ?? localStorage.setItem('knowledge-odyssey:prefs', JSON.stringify({ tourMap: true, tourRoom: true })));
+  /** The opening's music (ADR 0031) is muted in tests; `test.use({ sound: 'on' })` lets it play. */
+  sound: ['off', { option: true }],
+  page: async ({ page, tours, sound }, use) => {
+    const prefs = { ...(tours ? {} : { tourMap: true, tourRoom: true }), sound };
+    await page.addInitScript((p) => localStorage.getItem('knowledge-odyssey:prefs') ?? localStorage.setItem('knowledge-odyssey:prefs', p), JSON.stringify(prefs));
     await use(page);
   },
   errors: [

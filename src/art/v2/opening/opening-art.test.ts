@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { GUIDE } from '../../../content/opening';
 import { PALETTE, RAMPS } from '../../palette';
 import { CHRONICLER_H, CHRONICLER_LOOP, CHRONICLER_POSES, CHRONICLER_W, chronicler, chroniclerAt } from './chronicler';
-import { GUIDE_ICON, GUIDE_ICONS, guideIcon } from './icons';
+import { GUIDE_ICON, GUIDE_ICONS, guideIcon, SOUND_ICONS, soundIcon } from './icons';
+import { SOUNDS } from '../../../audio/sound';
 import { SCENE_H, SCENE_W } from './scenery';
 import { TITLE_FRAMES, titleVista, worldLight } from './title';
 import { coverScale } from '../../../app/opening/OpeningArt';
@@ -73,5 +74,18 @@ describe('the guide’s icons', () => {
       expect(inPalette(i.data)).toBe(true);
     }
     expect(new Set(icons.map((i) => i.data.join())).size).toBe(GUIDE_ICONS.length);
+  });
+});
+
+describe('the sound button’s icons', () => {
+  it('has one per sound setting, 16 × 16, in the palette, each different', () => {
+    expect(SOUND_ICONS).toEqual([...SOUNDS]);
+    const icons = SOUND_ICONS.map(soundIcon);
+    for (const i of icons) {
+      expect([i.width, i.height]).toEqual([GUIDE_ICON, GUIDE_ICON]);
+      expect(i.countSolid()).toBeGreaterThan(40);
+      expect(inPalette(i.data)).toBe(true);
+    }
+    expect(new Set(icons.map((i) => i.data.join())).size).toBe(SOUND_ICONS.length);
   });
 });

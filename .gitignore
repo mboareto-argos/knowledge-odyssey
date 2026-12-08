@@ -7,3 +7,4 @@ art-export
 *.tsbuildinfo
 playwright-report
 blob-report
+assets/narration/raw
