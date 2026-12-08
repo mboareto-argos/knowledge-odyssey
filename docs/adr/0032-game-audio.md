@@ -1,6 +1,6 @@
 # ADR 0032 — Sound effects, the mix and the sound controls
 
-Status: accepted · stages 1–4 implemented (effects, mix, controls; the overworld's music; World 1's theme, its seven rooms and the guardian's fight; World 2's theme, its three rooms and the Titan's fight) · 2026-12-08
+Status: accepted · stages 1–4 and World 3 of stage 5 implemented (effects, mix, controls; the overworld's music; World 1's theme, its seven rooms and the guardian's fight; World 2's theme, its three rooms and the Titan's fight; World 3's theme and the Devourer's fight) · 2026-12-08
 
 ## Context
 
@@ -202,6 +202,23 @@ In E dorian, each a variation of World 2's motif (the one its bells play in
 - Gains put the map and the tree near −15 dB RMS; the camp, the shrine and the
   Titan sit a little under, so their bells and drums peak no higher than 0.9.
 
+### World 3 (stage 5, first world)
+
+In G mixolydian, each a variation of World 3's motif (the one its harpsichord
+plays in "The six worlds"), approved by ear from
+`docs/proposals/game-audio-world3.m4a` (`npx tsx scripts/world3-preview.ts <out.wav>`):
+
+- **"The LLM Frontier"** on World 3's map, 88 bpm, 55 s: a city of scribes.
+  The harpsichord runs in eighths like pens on paper over strings and plays
+  the motif; the choir sings it slowly; the harpsichord takes it two steps up.
+- **"The Knowledge Devourer"**, its boss's fight (`w3-spire`), 108 bpm, 53 s:
+  the same seven notes heard from E (phrygian, darker), drums throughout. The
+  motif is swallowed (two steps down on the organ), then spat out backwards on
+  the harpsichord, loud and sure of itself — the confident nonsense of the
+  boss's description — and dragged out by the choir.
+- World 3's places have no rooms yet: all play its map's theme. Each room
+  will bring its variation with its art stage.
+
 ### Testing
 
 - Unit: every effect renders to its length, at its peak, below full scale,
@@ -236,7 +253,9 @@ In E dorian, each a variation of World 2's motif (the one its bells play in
   saved journey before the guardian (`seedSave`), its gate plays its room's
   theme and its fight, from the map, the version with drums. With a journey
   in World 2 (`seedSave('midJourney')`), its map plays its theme and a room
-  its own. Other smoke tests stay muted (the
+  its own. A journey that has just opened World 3 (`seedSave({ opened: 'w3' })`,
+  the demo's "complete the current place" over and over) hears its theme on
+  its map and World 2's on going back. Other smoke tests stay muted (the
   fixture stores the old *off*, which also covers the migration).
 
 ## Consequences
@@ -246,8 +265,8 @@ In E dorian, each a variation of World 2's motif (the one its bells play in
 - Effects cost no download; rendering one takes a few milliseconds the first
   time it is wanted.
 - The music no longer stops at the map: the opening hands over to "The six
-  worlds", and opening a world is heard in it. Worlds 1 and 2 have their own
-  themes, each built room a variation and each boss a fight; Worlds 3–6
-  (stage 5) will take over from "The six worlds" on their maps.
+  worlds", and opening a world is heard in it. Worlds 1–3 have their own
+  themes and each boss a fight, and each built room a variation; Worlds 4–6
+  (the rest of stage 5) will take over from "The six worlds" on their maps.
 - The preference's old three-state form is still read, so a device that last
   ran the opening's first version keeps its choice.

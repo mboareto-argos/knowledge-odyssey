@@ -107,8 +107,15 @@ describe('the music', () => {
     useApp.setState({ bossFight: null, interior: 'w2-hut' });
     expect(musicTrack(s())).toBe('world2');
     useApp.setState({ interior: null });
+    // World 3: its map and its places (none has a room yet), and the Devourer's fight.
+    useApp.setState({ view: 'w3' });
+    expect(musicTrack(s())).toBe('world3');
+    useApp.setState({ interior: 'w3-spire' });
+    expect(musicTrack(s())).toBe('world3');
+    useApp.setState({ interior: null, bossFight: 'w3-spire' });
+    expect(musicTrack(s())).toBe('devourer3');
     // A world without its theme yet, and the overworld: "The six worlds".
-    useApp.setState({ bossFight: null, view: 'w3' });
+    useApp.setState({ bossFight: null, view: 'w4' });
     expect(musicTrack(s())).toBe('overworld:1');
     s().backToOverworld();
     expect(musicTrack(s())).toBe('overworld:1');

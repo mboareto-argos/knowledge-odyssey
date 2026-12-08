@@ -50,7 +50,9 @@ export type ThemeName =
   | 'camp2'
   | 'shrine2'
   | 'tree2'
-  | 'hydra2';
+  | 'hydra2'
+  | 'world3'
+  | 'devourer3';
 
 export interface Theme {
   readonly id: ThemeName;
@@ -697,6 +699,87 @@ function hydra2(): Theme {
   return { id: 'hydra2', name: 'The Titan', bpm: 112, beats: 96, scale: W2_SCALE, notes, gain: 1.37 };
 }
 
+// World 3's gains put both themes near the maps' loudness (about −15 dB RMS).
+/** G mixolydian: World 3's scale. */
+const W3_SCALE = [7, 9, 11, 0, 2, 4, 5];
+
+/** World 3's motif, as "The six worlds" plays it on its harpsichord. */
+const W3_MOTIF: readonly (readonly [number, string, number])[] = [
+  [0, 'G4', 0.5], [0.5, 'B4', 0.5], [1, 'D5', 1], [2, 'C5', 0.5], [2.5, 'B4', 0.5], [3, 'A4', 1],
+  [4, 'F5', 1.5], [5.5, 'E5', 0.5], [6, 'D5', 0.5], [6.5, 'C5', 0.5], [7, 'A4', 1],
+  [8, 'G4', 0.5], [8.5, 'C5', 0.5], [9, 'E5', 1], [10, 'D5', 0.5], [10.5, 'E5', 0.5], [11, 'G5', 1],
+];
+/** The motif backwards, note for note and rhythm mirrored: the Devourer's confident nonsense. */
+const W3_BACKWARDS = W3_MOTIF.map(([at, n, len]) => [12 - at - len, n, len] as const).sort((a, b) => a[0] - b[0]);
+
+const W3 = {
+  G: chord('G1', 'G2', 'B2', 'D3'),
+  F: chord('F2', 'F3', 'A3', 'C4'),
+  C: chord('C2', 'C3', 'E3', 'G3'),
+  Am: chord('A1', 'A2', 'C3', 'E3'),
+  Dm: chord('D2', 'D3', 'F3', 'A3'),
+  Em: chord('E2', 'E3', 'G3', 'B3'),
+} as const;
+
+/**
+ * The LLM Frontier — World 3's map. G mixolydian at 88 bpm, twenty bars
+ * (55 s): a city of scribes. The harpsichord copies out a running figure in
+ * eighths, like pens on paper, over strings; it plays the motif, then the
+ * choir sings it slowly across the reading rooms, and the harpsichord takes it
+ * up two steps higher before the strings bring it home.
+ */
+function world3(): Theme {
+  const { G, F, C, Am, Dm, Em } = W3;
+  const bars: Chord[] = [G, F, C, G, Am, F, Dm, G, C, F, G, Em, Am, Dm, F, G, C, Am, F, G];
+  const notes: Note[] = [];
+  held(notes, bars, 'strings', 0.4);
+  bars.forEach((c, bar) => {
+    const at = bar * 4;
+    notes.push({ at, len: 2, midi: midi(c.bass), inst: 'bass', vel: 0.75 }, { at: at + 2, len: 2, midi: midi(c.bass) + 12, inst: 'bass', vel: 0.45 });
+    const up = [...c.tones.map(midi), midi(c.tones[0]!) + 12];
+    [0, 2, 1, 3, 2, 1, 3, 2].forEach((i, e) => notes.push({ at: at + e * 0.5, len: 0.45, midi: up[i]! + 12, inst: 'harpsichord', vel: e % 2 ? 0.28 : 0.38 }));
+  });
+  tune(notes, 'harpsichord', 0.75, W3_MOTIF);
+  tune(notes, 'harpsichord', 0.7, [[0, 'A5', 0.5], [0.5, 'G5', 0.5], [1, 'F5', 0.5], [1.5, 'E5', 0.5], [2, 'D5', 1], [3, 'B4', 1]], 12);
+  for (const [at, n, len] of W3_MOTIF) notes.push({ at: 32 + at * 2, len: len * 2, midi: midi(n), inst: 'choir', vel: 0.75 });
+  tune(notes, 'harpsichord', 0.75, W3_MOTIF, 56, 2, 0, W3_SCALE);
+  tune(notes, 'strings', 0.7, [[0, 'E5', 2], [2, 'D5', 2], [4, 'C5', 2], [6, 'A4', 2], [8, 'B4', 4]], 68);
+  return { id: 'world3', name: 'The LLM Frontier', bpm: 88, beats: 80, scale: W3_SCALE, notes, gain: 2.2 };
+}
+
+/**
+ * The Knowledge Devourer — World 3's boss. The same seven notes heard from E
+ * (phrygian, darker), 108 bpm, twenty-four bars (53 s), drums throughout: a
+ * bass that sinks, a low choir, string stabs; the motif swallowed — two steps
+ * down on the organ — then spat out backwards on the harpsichord, loud and
+ * sure of itself; the choir drags it out, and the organ and harpsichord end
+ * together.
+ */
+function devourer3(): Theme {
+  const { G, F, C, Am, Dm, Em } = W3;
+  const bars: Chord[] = [Em, Em, F, Em, Em, Em, Dm, F, Am, F, G, Em, Am, F, Dm, Em, C, G, F, Em, F, Em, F, Em];
+  const notes: Note[] = [];
+  bars.forEach((c, bar) => {
+    const at = bar * 4;
+    [0, 0, 1, 0, -1, 0, -2, -1].forEach((k, i) => notes.push({ at: at + i * 0.5, len: 0.4, midi: step(c.bass, k, W3_SCALE), inst: 'bass', vel: i % 2 ? 0.55 : 0.85 }));
+    for (const t of c.tones) {
+      notes.push({ at, len: 1.5, midi: midi(t) + 12, inst: 'strings', vel: 0.5 }, { at: at + 2.5, len: 1, midi: midi(t) + 12, inst: 'strings', vel: 0.4 });
+      notes.push({ at, len: 4, midi: midi(t), inst: 'choir', vel: 0.45 });
+    }
+    for (const [b, v] of [[0, 0.7], [1.5, 0.45], [2, 0.6], [3.5, 0.4]] as const) notes.push({ at: at + b, len: 0.3, midi: midi('E2'), inst: 'kick', vel: v });
+    for (const b of [1, 3]) notes.push({ at: at + b, len: 0.1, midi: midi('B5'), inst: 'knock', vel: 0.65 });
+    const hats = bar % 4 === 3 ? 16 : 8;
+    for (let i = 0; i < hats; i++) notes.push({ at: at + (i * 4) / hats, len: 0.05, midi: midi('B6'), inst: 'hat', vel: i % 2 ? 0.35 : 0.6 });
+  });
+  tune(notes, 'organ', 0.75, W3_MOTIF, 16, -2, 0, W3_SCALE);
+  tune(notes, 'harpsichord', 0.9, W3_BACKWARDS, 32);
+  tune(notes, 'harpsichord', 0.9, W3_BACKWARDS, 44, -2, 0, W3_SCALE);
+  for (const [at, n, len] of W3_MOTIF) notes.push({ at: 56 + at * 2, len: len * 2, midi: step(n, -2, W3_SCALE), inst: 'choir', vel: 0.8 });
+  tune(notes, 'organ', 0.7, W3_MOTIF, 84, -2, 0, W3_SCALE);
+  tune(notes, 'harpsichord', 0.6, W3_MOTIF, 84, -2, 1, W3_SCALE);
+  return { id: 'devourer3', name: 'The Knowledge Devourer', bpm: 108, beats: 96, scale: W3_SCALE, notes, gain: 1.52 };
+}
+
 export const THEMES = {
   title: title(),
   prologue: prologue(),
@@ -715,4 +798,6 @@ export const THEMES = {
   shrine2: shrine2(),
   tree2: tree2(),
   hydra2: hydra2(),
+  world3: world3(),
+  devourer3: devourer3(),
 } as const;
