@@ -4,7 +4,16 @@ import { expect, test as base, type Page } from '@playwright/test';
  * Every smoke test fails on an uncaught error or a console error, wherever it
  * happens: a page can look right and still be broken underneath.
  */
-export const test = base.extend<{ errors: string[] }>({
+export const test = base.extend<{ errors: string[]; tours: boolean }>({
+  /**
+   * The Chronicler's tours (ADR 0030) dim the screen until skipped. Tests that
+   * are not about them start with both marked seen; `test.use({ tours: true })` keeps them.
+   */
+  tours: [false, { option: true }],
+  page: async ({ page, tours }, use) => {
+    if (!tours) await page.addInitScript(() => localStorage.getItem('knowledge-odyssey:prefs') ?? localStorage.setItem('knowledge-odyssey:prefs', JSON.stringify({ tourMap: true, tourRoom: true })));
+    await use(page);
+  },
   errors: [
     async ({ page }, use) => {
       const errors: string[] = [];
@@ -32,6 +41,30 @@ export function canvasColours(page: Page, selector: string): Promise<number> {
     for (let i = 0; i < c.width * c.height; i += step) seen.add((data[i * 4]! << 16) | (data[i * 4 + 1]! << 8) | data[i * 4 + 2]!);
     return seen.size;
   });
+}
+
+/** The opening over the map (ADR 0030): the title, then the prologue and the name for a new journey. */
+export const opening = (page: Page) => page.locator('.opening');
+
+/** Pass the title: Continue when there is progress, otherwise a new journey under the default name, the prologue skipped. */
+export async function passTitle(page: Page) {
+  const o = opening(page);
+  await expect(o.getByRole('heading', { name: 'The Knowledge Odyssey' })).toBeVisible();
+  const resume = o.getByRole('button', { name: /^Continue/ });
+  if (await resume.count()) await resume.click();
+  else {
+    await o.getByRole('button', { name: 'New journey' }).click();
+    await o.getByRole('button', { name: 'Skip' }).click();
+    await o.getByRole('textbox').press('Enter');
+    await o.getByRole('button', { name: 'Skip' }).click();
+  }
+  await expect(o).toBeHidden();
+}
+
+/** Load the app and pass its title. */
+export async function enterGame(page: Page, path = '/') {
+  await page.goto(path);
+  await passTitle(page);
 }
 
 /** Open World 01 from the world strip and pick, with the arrow keys, a place whose room can be entered. Returns its Enter button. */

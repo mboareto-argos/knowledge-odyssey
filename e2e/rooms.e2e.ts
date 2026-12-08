@@ -1,4 +1,4 @@
-import { expect, mapCanvas, pickFirstRoom, test } from './fixtures';
+import { enterGame, expect, mapCanvas, pickFirstRoom, test } from './fixtures';
 
 // The room's code is a chunk of its own (ADR 0024), named after its entry module.
 const ROOM_CHUNK = /\/assets\/Interior-[\w-]+\.js$/;
@@ -6,7 +6,7 @@ const ROOM_CHUNK = /\/assets\/Interior-[\w-]+\.js$/;
 test('the overworld does not fetch the room; a place with a room fetches it before the door is opened', async ({ page }) => {
   const fetched: string[] = [];
   page.on('request', (r) => ROOM_CHUNK.test(new URL(r.url()).pathname) && fetched.push(r.url()));
-  await page.goto('/');
+  await enterGame(page);
   await page.waitForLoadState('networkidle');
   await expect(mapCanvas(page)).toBeVisible();
   expect(fetched, 'room chunk fetched on load').toEqual([]);
@@ -25,7 +25,7 @@ function expectedOnly(errors: string[]) {
 test('a room that fails to load says so; Try again fetches it again and opens it', async ({ page, errors }) => {
   let tries = 0;
   await page.route(ROOM_CHUNK, (r) => (tries++, r.abort()));
-  await page.goto('/');
+  await enterGame(page);
   await (await pickFirstRoom(page)).click();
   const failed = page.getByRole('alertdialog', { name: 'The room could not be opened' });
   await expect(failed).toBeVisible();
@@ -47,7 +47,7 @@ test('a room that fails to load says so; Try again fetches it again and opens it
 
 test('from a failed room, Back to the map returns, and entering again opens it', async ({ page, errors }) => {
   await page.route(ROOM_CHUNK, (r) => r.abort());
-  await page.goto('/');
+  await enterGame(page);
   await (await pickFirstRoom(page)).click();
   const failed = page.getByRole('alertdialog', { name: 'The room could not be opened' });
   await failed.getByRole('button', { name: 'Back to the map' }).click();

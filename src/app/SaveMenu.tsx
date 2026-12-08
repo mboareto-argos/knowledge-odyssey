@@ -14,7 +14,7 @@ const STATUS_TEXT: Record<SaveStatus['status'], string> = {
 };
 
 const WHEN = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const RESET_WORD = 'start over';
+export const RESET_WORD = 'start over';
 
 /** What importing a file would bring in. */
 export interface ImportSummary {
@@ -40,6 +40,17 @@ export function summarizeImport(save: ParsedSave): ImportSummary {
     ignored: l.ignored,
     demo: l.hasDemo,
   };
+}
+
+/** Download a save as a JSON file; returns the file's name. */
+export function downloadSave(data: Parameters<typeof serialize>[0], now = new Date()): string {
+  const url = URL.createObjectURL(new Blob([serialize(data, now)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = exportFileName(now);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return a.download;
 }
 
 /** The save button in the HUD, its menu, and the notice banner. */
@@ -72,7 +83,7 @@ export function SaveNotice() {
   );
 }
 
-function SaveDialog({ onClose }: { onClose(): void }) {
+export function SaveDialog({ onClose }: { onClose(): void }) {
   const s = useApp();
   const real = s.demo ? s.real : { name: s.name, journal: s.journal };
   const [pending, setPending] = useState<{ save: ParsedSave; summary: ImportSummary } | null>(null);
@@ -96,14 +107,7 @@ function SaveDialog({ onClose }: { onClose(): void }) {
 
   const exportNow = () => {
     if (!real) return;
-    const now = new Date();
-    const url = URL.createObjectURL(new Blob([serialize(real, now)], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = exportFileName(now);
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setDone(`Exported ${a.download}.`);
+    setDone(`Exported ${downloadSave(real)}.`);
   };
 
   const pick = async (f: File | undefined) => {

@@ -34,6 +34,9 @@ function prepareNext(view: string, progress: Progress) {
   for (const p of next.slice(0, 2)) if (!scenes.has(target, p)) idle(() => prepareLiveView(scenes.sceneFor(target, p).scene));
 }
 
+/** Where a place of the map on screen stands now, in page coordinates; for the tour (ADR 0030). Null while no map is mounted. */
+export const mapPoint: { current: ((id: string) => { x: number; y: number } | null) | null; focus: ((id: string) => void) | null } = { current: null, focus: null };
+
 /** Hosts the canvas map and keeps it in step with the store. */
 export function MapHost() {
   const host = useRef<HTMLDivElement>(null);
@@ -58,7 +61,7 @@ export function MapHost() {
   const selected = useApp((s) => s.selected);
   /** The selected place once its panel may open (not while the explorer is still walking to it). */
   const ready = useApp((s) => (s.selected && s.selected !== s.arriving ? s.selected : null));
-  const covered = useApp((s) => s.bossFight !== null || s.interior !== null || s.overlays.length > 0);
+  const covered = useApp((s) => s.opening !== null || s.bossFight !== null || s.interior !== null || s.overlays.length > 0);
   /** The gear the explorer wears, as art keys ("+"-joined so the selector stays stable). */
   const looks = useApp((s) =>
     Object.values(wornGear(JOURNEY, s.progress, s.equipped))
@@ -90,10 +93,18 @@ export function MapHost() {
       },
       onBack: backToOverworld,
     });
+    mapPoint.current = (id) => {
+      const p = map.current?.screenPoint(id);
+      const box = host.current?.getBoundingClientRect();
+      return p && box ? { x: box.left + p.x, y: box.top + p.y } : null;
+    };
+    mapPoint.focus = (id) => map.current?.focus(id);
     return () => {
       map.current?.destroy();
       map.current = null;
       shown.current = null;
+      mapPoint.current = null;
+      mapPoint.focus = null;
     };
   }, []);
 

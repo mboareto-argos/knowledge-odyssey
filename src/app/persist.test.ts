@@ -58,7 +58,7 @@ describe('persistence', () => {
     const s = new MemoryStore();
     disconnect = connectPersistence(s);
     useApp.getState().setMapOnly(true);
-    expect(JSON.parse(s.getItem(KEYS.prefs)!)).toEqual({ mapOnly: true });
+    expect(JSON.parse(s.getItem(KEYS.prefs)!)).toEqual({ mapOnly: true, prologueSeen: false, tourMap: false, tourRoom: false });
     expect(s.getItem(KEYS.save)).toBeNull();
     disconnect();
     useApp.setState(initial, true);
@@ -69,6 +69,27 @@ describe('persistence', () => {
     s.setItem(KEYS.prefs, '{not json');
     disconnect = connectPersistence(s);
     expect(useApp.getState().mapOnly).toBe(false);
+  });
+
+  it('keeps the prologue seen as a preference: not progress, so the save stays as it was', () => {
+    const s = new MemoryStore();
+    disconnect = connectPersistence(s);
+    useApp.getState().openingDo('replay');
+    useApp.getState().openingDo('prologueDone');
+    expect(JSON.parse(s.getItem(KEYS.prefs)!)).toEqual({ mapOnly: false, prologueSeen: true, tourMap: false, tourRoom: false });
+    expect(s.getItem(KEYS.save)).toBeNull();
+    disconnect();
+    useApp.setState(initial, true);
+    disconnect = connectPersistence(s);
+    expect(useApp.getState().prologueSeen).toBe(true);
+    useApp.getState().setToursSeen({ map: true, room: false });
+    expect(JSON.parse(s.getItem(KEYS.prefs)!)).toMatchObject({ tourMap: true, tourRoom: false });
+    disconnect();
+    useApp.setState(initial, true);
+    disconnect = connectPersistence(s);
+    expect(useApp.getState().toursSeen).toEqual({ map: true, room: false });
+    // Every launch opens on the title, whatever was seen before.
+    expect(useApp.getState().opening).toEqual({ step: 'title' });
   });
 
   it('restores the saved journey on the next visit', () => {

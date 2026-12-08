@@ -98,7 +98,7 @@ function busy(e: KeyboardEvent): boolean {
   const t = e.target as HTMLElement | null;
   if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return true;
   const s = useApp.getState();
-  return s.overlays.length > 0 || s.bossFight !== null || s.interior !== null;
+  return s.opening !== null || s.tour !== null || s.overlays.length > 0 || s.bossFight !== null || s.interior !== null;
 }
 
 /** H toggles the map-only view (wired once, by the app). */

@@ -77,7 +77,7 @@ button { font: inherit; color: inherit; }
 .hot-slot kbd { position: absolute; right: 1px; bottom: 0; font-family: var(--mono); font-size: 9px; color: var(--gold); text-shadow: 1px 1px 0 #000; }
 .hot-empty { font-family: var(--mono); font-size: 10px; color: #8d88a0; padding: 8px 10px; white-space: nowrap; }
 /* The development demo bar sits at the bottom too: lift the hotbar above it. */
-.app:has(.demo) .hotbar { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 48px); }
+body:has(> .demo) .hotbar { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 48px); }
 /* Keep the HUD beside an open side panel, never under it. */
 .app:has(.panel.side-right) .hud-corner { right: calc(max(12px, env(safe-area-inset-right)) + min(380px, 100vw - 24px) + 12px); }
 .app:has(.panel.side-left) .hud-plate { left: calc(max(12px, env(safe-area-inset-left)) + min(380px, 100vw - 24px) + 12px); }
@@ -999,3 +999,97 @@ canvas.pixel { image-rendering: pixelated; image-rendering: crisp-edges; display
 .roots-legend .swatch.err-forward::before, .roots-legend .swatch.raw::before { background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 6px); }
 .swatch.err-central { color: var(--gold); } .swatch.err-forward { color: var(--rose); }
 .swatch.wind-sgd { color: #eb6921; } .swatch.wind-momentum { color: var(--neon); } .swatch.wind-adam { color: var(--rose); }
+
+/* ---------- Opening (ADR 0030): title, prologue, name, guide ---------- */
+.app-game { display: contents; }
+.opening { position: fixed; inset: 0; z-index: 7; overflow-y: auto; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: linear-gradient(#1b1236 0%, #3a2258 38%, #8c3f5e 62%, #e0855a 74%, #2a1c3c 74.5%, #120d1c 100%); }
+/* The vista of the six worlds (art/v2/opening/title.ts), at a whole scale that spans the screen, on its bottom edge, a little dimmed under the menu. */
+.opening-vista { position: fixed; inset: 0; pointer-events: none; overflow: hidden; background: #160e2c; }
+.opening-vista canvas { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); }
+.opening-vista::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(11, 9, 18, 0.55), rgba(11, 9, 18, 0.15) 70%); }
+.opening-body { position: relative; width: min(520px, 100%); display: grid; gap: 16px; justify-items: center; }
+.title-logo { text-align: center; }
+.title-logo h1 { font-family: var(--title); font-size: clamp(30px, 7vw, 52px); line-height: 1; margin: 0; color: var(--gold); text-shadow: 3px 3px 0 #372268, 6px 6px 0 #000; }
+.tagline { margin: 10px 0 0; font-family: var(--mono); font-size: 11px; color: var(--bone); text-shadow: 1px 1px 0 #000; }
+.title-menu { display: grid; gap: 8px; width: min(340px, 100%); }
+.title-menu button { text-align: left; background: var(--night); border: 2px solid var(--edge); box-shadow: 4px 4px 0 #000; padding: 8px 14px; cursor: pointer; min-height: 44px; }
+.title-menu button:hover, .title-menu button:focus-visible { border-color: var(--gold); }
+.title-menu button:active { transform: translate(1px, 1px); }
+.title-item { font-family: var(--mono); font-size: 13px; color: var(--bone); }
+.title-continue { display: grid; gap: 2px; border-color: var(--gold) !important; }
+.title-continue .title-item { color: var(--gold); }
+.continue-who { font-family: var(--title); font-size: 16px; color: var(--bone); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.continue-where, .continue-saved { font-size: 12px; color: var(--mist); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.continue-saved { font-family: var(--mono); font-size: 10px; color: #9a95a8; }
+.title-foot { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; font-family: var(--mono); font-size: 9px; color: var(--mist); text-shadow: 1px 1px 0 #000; }
+.opening-card { width: 100%; max-height: calc(100dvh - 32px); overflow-y: auto; background: var(--night); border: 2px solid var(--edge); box-shadow: 8px 8px 0 #000; padding: 18px 22px 22px; }
+.opening-card h2 { font-family: var(--title); font-size: 22px; line-height: 1.2; color: var(--bone); margin: 2px 0 10px; }
+.opening-card h3 { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); margin: 14px 0 4px; }
+.opening-card ul { margin: 0; padding-left: 18px; }
+.prologue-lines p { margin: 0 0 10px; color: var(--bone); font-size: 15px; }
+.name-step .text-input { font-family: var(--title); font-size: 20px; }
+.demo.over-opening { z-index: 12; }
+@media (max-height: 480px) {
+  .opening { place-items: start center; }
+  .opening-body { gap: 10px; }
+  .title-logo h1 { font-size: 30px; }
+  .title-menu button { min-height: 40px; padding: 6px 12px; }
+}
+/* Short and wide (a phone on its side): the logo beside the menu. */
+@media (max-height: 480px) and (min-width: 600px) {
+  .at-title .opening-body { width: min(760px, 100%); grid-template-columns: 1fr 1fr; align-items: center; column-gap: 24px; }
+  .at-title .title-foot { grid-column: 1 / -1; }
+  .at-title .title-menu { gap: 6px; }
+}
+/* The prologue (stage 2): a scene at a whole scale, the line typed below it (beside it on a phone on its side). */
+.opening.at-prologue, .opening.at-written { background: var(--ink); }
+.at-prologue .opening-body, .at-written .opening-body { width: auto; }
+.prologue { display: grid; gap: 12px; width: min-content; cursor: pointer; }
+.prologue-stage { line-height: 0; border: 2px solid var(--edge); box-shadow: 6px 6px 0 #000; }
+.prologue-text { background: var(--night); border: 2px solid var(--edge); box-shadow: 6px 6px 0 #000; padding: 12px 16px 12px; }
+.prologue-line { display: grid; margin: 6px 0 10px; color: var(--bone); font-size: 15px; }
+.prologue-line > span { grid-area: 1 / 1; }
+.prologue-line .whole { visibility: hidden; }
+.caret { display: inline-block; width: 7px; height: 13px; margin-left: 2px; vertical-align: -1px; background: var(--gold); animation: caret 0.8s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+.prologue-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.prologue-controls .small-primary { font-size: 11px; padding: 6px 14px; min-height: 36px; }
+.prologue-count { font-family: var(--mono); font-size: 10px; color: #9a95a8; }
+.prologue-count { margin-right: auto; }
+.prologue-skip { font-size: 11px; padding: 6px 12px; min-height: 36px; }
+.chronicler-portrait { float: right; margin: -6px 0 6px 12px; }
+@media (max-height: 480px) and (min-width: 600px) {
+  .prologue { width: auto; grid-template-columns: auto minmax(220px, 300px); align-items: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .caret { animation: none; }
+}
+/* The Chronicler's tour (stage 3): a ring round the real HUD element, or a dim screen, and a bubble. */
+.tour { position: fixed; inset: 0; z-index: 60; }
+.tour-dim { position: absolute; inset: 0; background: #07050ca8; }
+.tour-ring { position: absolute; border: 2px solid var(--gold); box-shadow: 0 0 0 9999px #07050ca8, 0 0 12px #f4c65366; pointer-events: none; }
+.tour-bubble { position: absolute; width: min(340px, calc(100vw - 24px)); background: var(--night); border: 2px solid var(--gold); box-shadow: 6px 6px 0 #000; padding: 10px 14px 12px; }
+.tour-bubble p { margin: 4px 0 10px; color: var(--bone); font-size: 14px; }
+.tour-portrait { float: left; margin: 2px 10px 4px 0; }
+.tour-arrow { position: absolute; width: 0; height: 0; margin-left: -8px; border: 8px solid transparent; }
+.tour-arrow.top { top: -18px; border-bottom-color: var(--gold); }
+.tour-arrow.bottom { bottom: -18px; border-top-color: var(--gold); }
+.tour-controls { clear: both; display: flex; align-items: center; gap: 8px; }
+.tour-count { margin-right: auto; font-family: var(--mono); font-size: 10px; color: #9a95a8; }
+.tour-controls .small-primary, .tour-controls .ghost { font-size: 11px; padding: 6px 12px; min-height: 36px; }
+.interior-dock button.tour-lit { outline: 2px solid var(--gold); outline-offset: 1px; animation: tour-lit 0.9s steps(2) infinite; }
+@keyframes tour-lit { 50% { outline-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .interior-dock button.tour-lit { animation: none; } }
+/* The guide: a row of page titles, one page at a time. */
+.guide-index { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+.guide-index button { display: inline-flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: 9px; background: var(--ink); border: 2px solid var(--edge); padding: 3px 6px; cursor: pointer; color: var(--mist); }
+.guide-index button.on { border-color: var(--gold); color: var(--gold); }
+.guide-page h3 { display: flex; align-items: center; gap: 8px; }
+.guide-icon { flex: none; }
+.guide-page ul { margin: 0; padding-left: 18px; }
+.guide-page li { margin-bottom: 4px; }
+.guide-turn { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.guide-turn .ghost:disabled { visibility: hidden; }
+.guide-count { font-family: var(--mono); font-size: 10px; color: #9a95a8; }
+.guide-tab h3.guide-tours-title { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); margin: 16px 0 4px; }

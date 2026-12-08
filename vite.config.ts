@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
+import pkg from './package.json' with { type: 'json' };
+
 /**
  * Where the site is served from. The root everywhere (dev, tests, preview);
  * the deploy sets BASE_PATH=/knowledge-odyssey/ for GitHub Pages (ADR 0026).
@@ -11,6 +13,8 @@ const base = process.env.BASE_PATH ?? '/';
 
 export default defineConfig({
   base,
+  // Shown at the foot of the title screen.
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
     // An installable app that works offline (ADR 0026). Only in builds: the dev server has no service worker.

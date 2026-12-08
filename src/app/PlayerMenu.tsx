@@ -9,6 +9,7 @@ import { worldUnlocked } from '../domain/progress';
 import type { GearSlot } from '../content/items';
 import { MASTERY, SKILL_LEVELS } from '../content/skills';
 import { Glyph, ItemIcon, PixelCanvas, SlotOutline } from './PixelArt';
+import { GuidePages } from './opening/GuidePages';
 import { Medal, SkillsTab } from './SkillTree';
 import { useApp } from './store';
 import { hud, inventory, itemUsable, skillTree, STATE_LABEL, type InventoryView, type ItemView, type SlotView } from './viewModel';
@@ -17,6 +18,7 @@ const TABS = [
   { id: 'character', label: 'Character', icon: 'character' },
   { id: 'inventory', label: 'Inventory', icon: 'pack' },
   { id: 'skills', label: 'Skills', icon: 'skills' },
+  { id: 'guide', label: 'Guide', icon: 'guide' },
 ] as const satisfies readonly { id: string; label: string; icon: GlyphName }[];
 export type MenuTab = (typeof TABS)[number]['id'];
 
@@ -142,6 +144,7 @@ function PlayerMenu({ tab, onTab, onClose }: { tab: MenuTab; onTab(t: MenuTab): 
             />
           )}
           {tab === 'skills' && <SkillsTab selected={skill} onSelect={setSkill} onShow={showOnMap} />}
+          {tab === 'guide' && <GuideTab onClose={onClose} />}
         </div>
       </div>
     </div>
@@ -504,3 +507,44 @@ function ItemDetail({ item, onBack, onShow, onUse }: { item: ItemView; onBack():
   );
 }
 
+
+/** How the journey works, and the Chronicler's tours to see again (ADR 0030). */
+function GuideTab({ onClose }: { onClose(): void }) {
+  const s = useApp();
+  const [noted, setNoted] = useState(false);
+  return (
+    <div className="guide-tab">
+      <GuidePages />
+      <h3 className="guide-tours-title">The Chronicler’s tours</h3>
+      <div className="save-actions">
+        <button
+          type="button"
+          className="ghost"
+          disabled={s.interior !== null}
+          onClick={() => {
+            onClose();
+            s.startTour('map');
+          }}
+        >
+          Show the map tour
+        </button>
+        <button
+          type="button"
+          className="ghost"
+          disabled={noted || !s.toursSeen.room}
+          onClick={() => {
+            s.setToursSeen({ ...s.toursSeen, room: false });
+            setNoted(true);
+          }}
+        >
+          Show the room tour in the next room
+        </button>
+      </div>
+      {(noted || !s.toursSeen.room) && (
+        <p className="ok small" role="status">
+          The room tour will play in the next place you enter.
+        </p>
+      )}
+    </div>
+  );
+}
