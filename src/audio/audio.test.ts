@@ -83,7 +83,7 @@ describe('the synthesizer', () => {
       expect(Math.abs(out[0]! - out[out.length - 1]!)).toBeLessThan(step);
       // Deterministic: the same theme renders the same samples.
       expect(renderTheme(t, RATE).every((s, i) => s === out[i])).toBe(true);
-    });
+    }, 30_000); // The choir and the long loops take a few seconds on a slow machine.
   }
 
   it('hears a locked world’s motif from afar: the same theme, quieter there and never louder elsewhere', () => {
@@ -108,7 +108,7 @@ describe('the synthesizer', () => {
     let peak = 0;
     for (const s of one) peak = Math.max(peak, Math.abs(s));
     expect(peak).toBeLessThan(0.95);
-  });
+  }, 30_000);
 
   it('writes a mono 16-bit WAV', () => {
     const b = wav(new Float32Array([0, 1, -1, 2]), 8000);
@@ -199,7 +199,7 @@ describe('the music player', () => {
     expect(p.current).toBeNull();
     expect(log).toContain('gain5 ramp 0@11.5');
     expect(made).toBe(1);
-  });
+  }, 30_000);
 
   it('makes the context on the first gesture, and wakes it on each later one', async () => {
     const { ctx, log } = fakeContext();

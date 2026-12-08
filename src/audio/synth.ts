@@ -41,16 +41,39 @@ const bright = (p: number) => {
   for (let k = 1; k <= 7; k++) s += Math.sin(TAU * k * p) / k * (k % 2 ? 1 : 0.6);
   return s * 0.6;
 };
+/** Each harmonic's weight for a sung "ah" at a pitch, worked out once per pitch: they do not change along a note. */
+const AH_WEIGHTS = new Map<number, Float64Array>();
+const ahWeights = (f: number) => {
+  let w = AH_WEIGHTS.get(f);
+  if (!w) {
+    w = new Float64Array(11);
+    for (let k = 1; k <= 10; k++) {
+      const h = k * f;
+      w[k] = Math.exp(-(((h - 700) / 260) ** 2)) + 0.7 * Math.exp(-(((h - 1150) / 320) ** 2)) + 0.25 / k;
+    }
+    AH_WEIGHTS.set(f, w);
+  }
+  return w;
+};
 /** Harmonics weighted towards a sung "ah" (formants near 700 and 1150 Hz): a soft choir. */
 const ah = (p: number, f: number) => {
-  let s = 0;
-  for (let k = 1; k <= 10; k++) {
-    const h = k * f;
-    const w = Math.exp(-(((h - 700) / 260) ** 2)) + 0.7 * Math.exp(-(((h - 1150) / 320) ** 2)) + 0.25 / k;
-    s += w * (Math.sin(TAU * k * p * FLAT) + Math.sin(TAU * k * p * SHARP));
-  }
-  return s * 0.35;
+  const w = ahWeights(f);
+  return (harmonics(TAU * p * FLAT, w) + harmonics(TAU * p * SHARP, w)) * 0.35;
 };
+/** Σ w[k]·sin(k·x) for k = 1…10, by the recurrence sin(kx) = 2cos(x)·sin((k−1)x) − sin((k−2)x): two calls to the maths library instead of ten. */
+function harmonics(x: number, w: Float64Array): number {
+  const c2 = 2 * Math.cos(x);
+  let prev = 0;
+  let cur = Math.sin(x);
+  let s = w[1]! * cur;
+  for (let k = 2; k <= 10; k++) {
+    const next = c2 * cur - prev;
+    prev = cur;
+    cur = next;
+    s += w[k]! * cur;
+  }
+  return s;
+}
 /** A small generator of noise from a seed, so a plucked note sounds the same every time it is rendered. */
 function noise(seed: number): () => number {
   let x = seed >>> 0 || 1;
