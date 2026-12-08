@@ -52,7 +52,9 @@ export type ThemeName =
   | 'tree2'
   | 'hydra2'
   | 'world3'
-  | 'devourer3';
+  | 'devourer3'
+  | 'world4'
+  | 'overlord4';
 
 export interface Theme {
   readonly id: ThemeName;
@@ -780,6 +782,98 @@ function devourer3(): Theme {
   return { id: 'devourer3', name: 'The Knowledge Devourer', bpm: 108, beats: 96, scale: W3_SCALE, notes, gain: 1.52 };
 }
 
+// World 4's gains put both themes near the maps' loudness (about −15 dB RMS).
+/** A natural minor: World 4's scale. */
+const W4_SCALE = [9, 11, 0, 2, 4, 5, 7];
+
+/** World 4's motif, as "The six worlds" plays it on its flute. */
+const W4_MOTIF: readonly (readonly [number, string, number])[] = [[0, 'E5', 1.5], [1.5, 'D5', 0.5], [2, 'C5', 1], [3, 'A4', 1], [4, 'F5', 2], [6, 'E5', 1], [7, 'C5', 1], [8, 'D5', 1.5], [9.5, 'B4', 0.5], [10, 'G4', 1], [11, 'A4', 1]];
+/** Its answer, from the top down. */
+const W4_ANSWER: readonly (readonly [number, string, number])[] = [[0, 'A5', 1.5], [1.5, 'G5', 0.5], [2, 'F5', 1], [3, 'D5', 1], [4, 'E5', 2], [6, 'C5', 1], [7, 'D5', 1], [8, 'B4', 1.5], [9.5, 'C5', 0.5], [10, 'A4', 2]];
+
+const W4 = {
+  Am: chord('A1', 'A2', 'C3', 'E3'),
+  F: chord('F2', 'F3', 'A3', 'C4'),
+  G: chord('G2', 'G3', 'B3', 'D4'),
+  C: chord('C2', 'C3', 'E3', 'G3'),
+  Dm: chord('D2', 'D3', 'F3', 'A3'),
+  Em: chord('E2', 'E3', 'G3', 'B3'),
+} as const;
+
+/**
+ * Agentic Realms — World 4's map. A minor at 80 bpm, eighteen bars (54 s):
+ * an archipelago of outposts. The organ holds the chords like a sea, the bass
+ * rows on one and three, oars knock and a shaker hisses; a harp picks between
+ * the islands. The flute plays the motif and its answer, then the motif two
+ * steps higher; the organ takes it down low, and the flute brings it home.
+ */
+function world4(): Theme {
+  const { Am, F, G, C, Dm, Em } = W4;
+  const bars: Chord[] = [Am, F, G, Am, Dm, F, G, Am, F, C, G, Am, Am, F, G, Dm, Em, Em];
+  const notes: Note[] = [];
+  held(notes, bars, 'organ', 0.32);
+  bars.forEach((c, bar) => {
+    const at = bar * 4;
+    notes.push({ at, len: 1.5, midi: midi(c.bass), inst: 'bass', vel: 0.7 }, { at: at + 2, len: 1.5, midi: midi(c.bass), inst: 'bass', vel: 0.5 });
+    notes.push(...picked(c, at, 12, 0.5));
+    for (const b of [1.5, 3.5]) notes.push({ at: at + b, len: 0.1, midi: midi('E5'), inst: 'knock', vel: 0.3 });
+    for (let i = 0; i < 8; i++) notes.push({ at: at + i * 0.5, len: 0.05, midi: midi('B6'), inst: 'hat', vel: i % 2 ? 0.14 : 0.24 });
+  });
+  tune(notes, 'flute', 0.8, W4_MOTIF);
+  tune(notes, 'flute', 0.8, W4_ANSWER, 16);
+  tune(notes, 'flute', 0.8, W4_MOTIF, 32, 2, 0, W4_SCALE);
+  tune(notes, 'organ', 0.65, W4_MOTIF, 48, 0, -1);
+  tune(notes, 'flute', 0.75, [[0, 'F5', 2], [2, 'E5', 1], [3, 'D5', 1], [4, 'E5', 3], [7, 'D5', 0.5], [7.5, 'C5', 0.5], [8, 'B4', 4]], 60);
+  return { id: 'world4', name: 'Agentic Realms', bpm: 80, beats: 72, scale: W4_SCALE, notes, gain: 2.22 };
+}
+
+/**
+ * The Autonomous Overlord — World 4's boss. A minor at 116 bpm, twenty-six
+ * bars (54 s), drums throughout: a driving bass, string stabs over a deep
+ * organ. Its arms come in one by one, each looping on its own count — three,
+ * five and seven eighths — so they never line up the same way twice. The organ
+ * plays the motif low; the flute takes it and its answer over the arms, and
+ * the organ and flute end together two steps higher.
+ */
+function overlord4(): Theme {
+  const { Am, F, G, Dm, Em } = W4;
+  const bars: Chord[] = [Am, Am, F, Em, Am, F, G, Em, Dm, Am, F, Em, Am, F, G, Dm, F, G, Am, Em, Am, F, G, Dm, F, Em];
+  const notes: Note[] = [];
+  const beats = bars.length * 4;
+  bars.forEach((c, bar) => {
+    const at = bar * 4;
+    [0, 0, 2, 0, 0, -1, 0, -2].forEach((k, i) => notes.push({ at: at + i * 0.5, len: 0.4, midi: step(c.bass, k, W4_SCALE), inst: 'bass', vel: i % 2 ? 0.55 : 0.85 }));
+    for (const t of c.tones) {
+      notes.push({ at, len: 1.5, midi: midi(t) + 12, inst: 'strings', vel: 0.5 }, { at: at + 2.5, len: 1, midi: midi(t) + 12, inst: 'strings', vel: 0.4 });
+      notes.push({ at, len: 4, midi: midi(t), inst: 'organ', vel: 0.3 });
+    }
+    for (const [b, v] of [[0, 0.7], [0.75, 0.4], [2, 0.6], [3.5, 0.4]] as const) notes.push({ at: at + b, len: 0.3, midi: midi('E2'), inst: 'kick', vel: v });
+    for (const b of [1, 3]) notes.push({ at: at + b, len: 0.1, midi: midi('A5'), inst: 'knock', vel: 0.65 });
+    const hats = bar % 4 === 3 ? 16 : 8;
+    for (let i = 0; i < hats; i++) notes.push({ at: at + (i * 4) / hats, len: 0.05, midi: midi('B6'), inst: 'hat', vel: i % 2 ? 0.35 : 0.6 });
+  });
+  // The arms: [first bar, instrument, octaves up, its figure over the chord's tones (3 is the root an octave up)].
+  const arms = [
+    [2, 'pluck', 2, [0, 2, 1]],
+    [6, 'harpsichord', 1, [3, 1, 2, 0, 2]],
+    [10, 'arp', 1, [0, 2, 1, 3, 2, 1, 2]],
+  ] as const;
+  for (const [first, inst, octave, figure] of arms) {
+    for (let e = 0; first * 4 + e * 0.5 < beats; e++) {
+      const at = first * 4 + e * 0.5;
+      const c = bars[Math.floor(at / 4)]!;
+      const up = [...c.tones.map(midi), midi(c.tones[0]!) + 12];
+      notes.push({ at, len: 0.4, midi: up[figure[e % figure.length]!]! + octave * 12, inst, vel: e % figure.length ? 0.3 : 0.42 });
+    }
+  }
+  tune(notes, 'organ', 0.75, W4_MOTIF, 16, 0, -1);
+  tune(notes, 'flute', 0.9, W4_MOTIF, 48);
+  tune(notes, 'flute', 0.9, W4_ANSWER, 60);
+  tune(notes, 'organ', 0.7, W4_MOTIF, 80, 2, 0, W4_SCALE);
+  tune(notes, 'flute', 0.75, W4_MOTIF, 80, 2, 0, W4_SCALE);
+  return { id: 'overlord4', name: 'The Autonomous Overlord', bpm: 116, beats: 104, scale: W4_SCALE, notes, gain: 1.37 };
+}
+
 export const THEMES = {
   title: title(),
   prologue: prologue(),
@@ -800,4 +894,6 @@ export const THEMES = {
   hydra2: hydra2(),
   world3: world3(),
   devourer3: devourer3(),
+  world4: world4(),
+  overlord4: overlord4(),
 } as const;
