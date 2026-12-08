@@ -1,6 +1,6 @@
 # ADR 0032 — Sound effects, the mix and the sound controls
 
-Status: accepted · stages 1–3 implemented (effects, mix, controls; the overworld's music; World 1's theme, its seven rooms and the guardian's fight) · 2026-12-08
+Status: accepted · stages 1–4 implemented (effects, mix, controls; the overworld's music; World 1's theme, its seven rooms and the guardian's fight; World 2's theme, its three rooms and the Titan's fight) · 2026-12-08
 
 ## Context
 
@@ -181,6 +181,27 @@ Each a variation of World 1's motif in its five notes, approved by ear from
   100→102) — so the smoke tests can tell them apart; a theme's versions share
   a length and are told apart by loudness.
 
+### World 2 (stage 4)
+
+In E dorian, each a variation of World 2's motif (the one its bells play in
+"The six worlds"), approved by ear from `docs/proposals/game-audio-world2.m4a`
+(`npx tsx scripts/world2-preview.ts <out.wav>`):
+
+| Where | Theme | Character |
+| --- | --- | --- |
+| World 2's map | "The Neural Universe", 76 bpm, 51 s | a forest at night: a breathing pad, a soft double pulse like a heartbeat, fireflies (quick high bells in pairs); the motif on bells, then on the harp a third up |
+| Lantern Grove (camp) | "Lanterns", 70 bpm, 41 s | the plucked string, the motif on low bells, a few fireflies |
+| Perceptron Shrine | "The shrine", 64 bpm, 45 s | organ and choir, a low bell tolling each bar, the motif at half speed on the organ |
+| Great Neuron Tree | "The great tree", 72 bpm, 47 s | strings, a plucked figure growing louder through the loop; the motif on bells, then upside down on the strings (the backward pass) |
+| The Titan's fight (w2-hydra) | "The Titan", 112 bpm, 51 s | drums throughout; the heads answer each other (organ, harpsichord a third up, bells a fifth up) and join in unison; the flute takes the whole motif |
+
+- The Titan has no room, so its fight has a theme of its own rather than a
+  version of a room's. World 2's places without a room play its map's theme.
+- `step` walks any scale (taken in ascending order from C), so a tune can be
+  moved a third or a fifth up in E dorian as in World 1's pentatonic.
+- Gains put the map and the tree near −15 dB RMS; the camp, the shrine and the
+  Titan sit a little under, so their bells and drums peak no higher than 0.9.
+
 ### Testing
 
 - Unit: every effect renders to its length, at its peak, below full scale,
@@ -213,7 +234,9 @@ Each a variation of World 1's motif in its five notes, approved by ear from
   loop by its length: World 1's map plays its theme, the camp its own, the
   map's again on the way out, and "The six worlds" on the overworld. With a
   saved journey before the guardian (`seedSave`), its gate plays its room's
-  theme and its fight, from the map, the version with drums. Other smoke tests stay muted (the
+  theme and its fight, from the map, the version with drums. With a journey
+  in World 2 (`seedSave('midJourney')`), its map plays its theme and a room
+  its own. Other smoke tests stay muted (the
   fixture stores the old *off*, which also covers the migration).
 
 ## Consequences
@@ -223,9 +246,8 @@ Each a variation of World 1's motif in its five notes, approved by ear from
 - Effects cost no download; rendering one takes a few milliseconds the first
   time it is wanted.
 - The music no longer stops at the map: the opening hands over to "The six
-  worlds", and opening a world is heard in it. World 1 has its own theme,
-  each of its rooms a variation and its guardian a fight with drums; the
-  other worlds' themes (stages 4–5) will take over from "The six worlds" on
-  their maps and in their rooms.
+  worlds", and opening a world is heard in it. Worlds 1 and 2 have their own
+  themes, each built room a variation and each boss a fight; Worlds 3–6
+  (stage 5) will take over from "The six worlds" on their maps.
 - The preference's old three-state form is still read, so a device that last
   ran the opening's first version keeps its choice.

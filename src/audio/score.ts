@@ -45,7 +45,12 @@ export type ThemeName =
   | 'stones1'
   | 'yard1'
   | 'guardian1'
-  | 'guardianFight1';
+  | 'guardianFight1'
+  | 'world2'
+  | 'camp2'
+  | 'shrine2'
+  | 'tree2'
+  | 'hydra2';
 
 export interface Theme {
   readonly id: ThemeName;
@@ -362,20 +367,22 @@ function camp1(): Theme {
   return { id: 'camp1', name: 'By the fire', bpm: 66, beats: 48, scale: W1_SCALE, notes, gain: 2.44 };
 }
 
-/** A note `k` steps up (or down) World 1's five notes. */
-function step(note: string, k: number): number {
+/** A note `k` steps up (or down) a scale (World 1's five notes unless another is given). */
+function step(note: string, k: number, scale: readonly number[] = W1_SCALE): number {
   const m = midi(note);
-  const i = W1_SCALE.indexOf(m % 12);
-  if (i < 0) throw new Error(`${note} is not in World 1's scale`);
+  // Steps are counted within C-based octaves, so the scale is taken in ascending order from C.
+  const up = [...scale].sort((a, b) => a - b);
+  const i = up.indexOf(m % 12);
+  if (i < 0) throw new Error(`${note} is not in the scale`);
   const j = i + k;
-  const octave = Math.floor(j / W1_SCALE.length);
-  const pc = W1_SCALE[((j % W1_SCALE.length) + W1_SCALE.length) % W1_SCALE.length]!;
+  const octave = Math.floor(j / up.length);
+  const pc = up[((j % up.length) + up.length) % up.length]!;
   return m - (m % 12) + pc + octave * 12;
 }
 
 /** A tune: [beat, note, beats held] played on one instrument, from `from`, `k` steps up the scale. */
-function tune(notes: Note[], inst: Instrument, vel: number, line: readonly (readonly [number, string, number])[], from = 0, k = 0, octave = 0): void {
-  for (const [at, n, len] of line) notes.push({ at: from + at, len, midi: (k ? step(n, k) : midi(n)) + octave * 12, inst, vel });
+function tune(notes: Note[], inst: Instrument, vel: number, line: readonly (readonly [number, string, number])[], from = 0, k = 0, octave = 0, scale: readonly number[] = W1_SCALE): void {
+  for (const [at, n, len] of line) notes.push({ at: from + at, len, midi: (k ? step(n, k, scale) : midi(n)) + octave * 12, inst, vel });
 }
 
 /** Each chord's tones held for a bar on an instrument. */
@@ -535,6 +542,161 @@ function guardian1(fight: boolean): Theme {
   return { id, name: fight ? 'The guardian, fighting' : 'The guardian', bpm: 102, beats: 80, scale: W1_SCALE, notes, gain: 1.45, ...(fight ? { versionOf: 'guardian1' as const } : {}) };
 }
 
+// World 2's gains put each theme near the maps' loudness (about −15 dB RMS), or lower where the bells or the drums
+// would otherwise peak above 0.9.
+/** E dorian: World 2's scale. */
+const W2_SCALE = [4, 6, 7, 9, 11, 1, 2];
+
+/** World 2's motif, as "The six worlds" plays it on its bells. */
+const W2_MOTIF: readonly (readonly [number, string, number])[] = [[0, 'E5', 1], [1, 'G5', 1], [2, 'B5', 2], [4, 'C#6', 1.5], [5.5, 'B5', 0.5], [6, 'A5', 2], [8, 'F#5', 1], [9, 'A5', 1], [10, 'E5', 2]];
+/** Its answer, falling back to E. */
+const W2_ANSWER: readonly (readonly [number, string, number])[] = [[0, 'D6', 1], [1, 'B5', 1], [2, 'A5', 2], [4, 'G5', 1], [5, 'A5', 1], [6, 'B5', 2], [8, 'F#5', 1.5], [9.5, 'E5', 0.5], [10, 'E5', 2]];
+/** The motif turned upside down about E, step for step: the backward pass. */
+const W2_INVERTED: readonly (readonly [number, string, number])[] = [[0, 'E5', 1], [1, 'C#5', 1], [2, 'A4', 2], [4, 'G4', 1.5], [5.5, 'A4', 0.5], [6, 'B4', 2], [8, 'D5', 1], [9, 'B4', 1], [10, 'E5', 2]];
+
+/** The chords World 2 moves through: E minor and A major make its dorian colour. */
+const W2 = {
+  Em: chord('E2', 'E3', 'G3', 'B3'),
+  A: chord('A1', 'A2', 'C#3', 'E3'),
+  D: chord('D2', 'D3', 'F#3', 'A3'),
+  G: chord('G1', 'G2', 'B2', 'D3'),
+  Bm: chord('B1', 'B2', 'D3', 'F#3'),
+  Fm: chord('F#2', 'F#3', 'A3', 'C#4'),
+} as const;
+
+/** Fireflies: quick, quiet bells, high, two at a time, scattered over `beats`. */
+function fireflies(notes: Note[], beats: number, density = 3): void {
+  const lights = ['E6', 'B5', 'F#6', 'A5', 'D6', 'G5'];
+  for (let k = 0; k < beats; k++) {
+    if ((k * 5) % 7 >= density) continue;
+    const at = k + ((k * 3) % 4) * 0.25;
+    const n = midi(lights[k % lights.length]!);
+    notes.push({ at, len: 0.25, midi: n, inst: 'bell', vel: 0.2 + ((k * 11) % 4) * 0.03 }, { at: (at + 0.25) % beats, len: 0.25, midi: step(lights[k % lights.length]!, k % 2 ? 1 : 2, W2_SCALE), inst: 'bell', vel: 0.14 });
+  }
+}
+
+/**
+ * The Neural Universe — World 2's map. E dorian at 76 bpm, sixteen bars
+ * (51 s): a living forest at night. A breathing pad, a soft double pulse
+ * like a heartbeat, fireflies; the motif on bells and its answer, then on the
+ * harp a third higher, and the bells home.
+ */
+function world2(): Theme {
+  const { Em, A, D, G, Bm } = W2;
+  const bars: Chord[] = [Em, A, Em, A, D, G, Em, A, G, D, A, Em, Bm, A, D, A];
+  const notes: Note[] = [];
+  held(notes, bars, 'pad', 0.55);
+  bars.forEach((c, bar) => {
+    const at = bar * 4;
+    for (const [b, v] of [[0, 0.7], [0.5, 0.4], [2, 0.6], [2.5, 0.35]] as const) notes.push({ at: at + b, len: 0.4, midi: midi(c.bass), inst: 'bass', vel: v });
+    if (bar >= 8) {
+      const up = [...c.tones.map(midi), midi(c.tones[0]!) + 12];
+      [0, 1, 2, 3, 2, 1, 2, 3].forEach((i, e) => notes.push({ at: at + e * 0.5, len: 0.45, midi: up[i]! + 12, inst: 'arp', vel: e % 2 ? 0.3 : 0.4 }));
+    }
+  });
+  fireflies(notes, 64);
+  tune(notes, 'bell', 0.8, W2_MOTIF);
+  tune(notes, 'bell', 0.75, W2_ANSWER, 16);
+  tune(notes, 'pluck', 0.9, W2_MOTIF, 32, 2, -1, W2_SCALE);
+  tune(notes, 'bell', 0.75, W2_ANSWER, 48);
+  return { id: 'world2', name: 'The Neural Universe', bpm: 76, beats: 64, scale: W2_SCALE, notes, gain: 2.2 };
+}
+
+/**
+ * Lanterns — the Lantern Grove, World 2's camp. 70 bpm, twelve bars (41 s):
+ * the plucked string picking the chords, low bells playing the motif like
+ * lanterns swaying, a warm pad, a few fireflies, the string's answer.
+ */
+function camp2(): Theme {
+  const { Em, A, D, G } = W2;
+  const bars: Chord[] = [Em, Em, A, A, D, G, Em, A, G, D, A, Em];
+  const notes: Note[] = [];
+  bars.forEach((c, bar) => {
+    notes.push(...picked(c, bar * 4, 0, bar < 2 ? 0.85 : 1));
+    notes.push({ at: bar * 4, len: 4, midi: midi(c.bass), inst: 'bass', vel: 0.55 });
+    // The pad comes in on the third bar.
+    if (bar >= 2) for (const t of c.tones) notes.push({ at: bar * 4, len: 4, midi: midi(t), inst: 'pad', vel: 0.4 });
+  });
+  tune(notes, 'bell', 0.6, W2_MOTIF, 8, 0, -1);
+  tune(notes, 'pluck', 0.9, W2_ANSWER, 28, 0, -1);
+  fireflies(notes, 48, 1);
+  return { id: 'camp2', name: 'Lanterns', bpm: 70, beats: 48, scale: W2_SCALE, notes, gain: 2.27 };
+}
+
+/**
+ * The shrine — the Perceptron Shrine. 64 bpm, twelve bars (45 s): a small
+ * organ and a choir holding the chords, a low bell tolling each bar, the
+ * motif on the organ at half speed, and the bells' answer.
+ */
+function shrine2(): Theme {
+  const { Em, A, D, G, Bm } = W2;
+  const bars: Chord[] = [Em, D, A, Em, G, D, Bm, A, Em, G, A, Em];
+  const notes: Note[] = [];
+  held(notes, bars, 'organ', 0.4);
+  held(notes, bars, 'choir', 0.4, 4, 1);
+  bars.forEach((c, bar) => notes.push({ at: bar * 4, len: 2, midi: midi(c.bass) + 24, inst: 'bell', vel: 0.45 }));
+  for (const [at, n, len] of W2_MOTIF) notes.push({ at: 8 + at * 2, len: len * 2, midi: midi(n) - 12, inst: 'organ', vel: 0.7 });
+  tune(notes, 'bell', 0.6, W2_ANSWER, 34);
+  return { id: 'shrine2', name: 'The shrine', bpm: 64, beats: 48, scale: W2_SCALE, notes, gain: 2.41 };
+}
+
+/**
+ * The great tree — the Great Neuron Tree. 72 bpm, fourteen bars (47 s):
+ * strings holding the chords, a plucked figure growing louder through the
+ * loop like signals rising through the branches; the motif on bells, then
+ * turned upside down — the backward pass — on the strings.
+ */
+function tree2(): Theme {
+  const { Em, A, D, G, Bm } = W2;
+  const bars: Chord[] = [Em, G, D, A, Em, Bm, A, A, G, D, Em, Bm, A, A];
+  const notes: Note[] = [];
+  held(notes, bars, 'strings', 0.42);
+  bars.forEach((c, bar) => {
+    const at = bar * 4;
+    notes.push({ at, len: 4, midi: midi(c.bass), inst: 'bass', vel: 0.55 });
+    const up = [...c.tones.map(midi), midi(c.tones[0]!) + 12];
+    const grow = 0.45 + (0.45 * bar) / (bars.length - 1);
+    [0, 1, 2, 3, 2, 3, 1, 3].forEach((i, e) => notes.push({ at: at + e * 0.5, len: 0.8, midi: up[i]! + 12, inst: 'pluck', vel: grow * (e % 2 ? 0.7 : 1) }));
+  });
+  tune(notes, 'bell', 0.75, W2_MOTIF, 4);
+  tune(notes, 'strings', 0.75, W2_INVERTED, 28);
+  tune(notes, 'bell', 0.5, W2_INVERTED, 40, 0, 1);
+  return { id: 'tree2', name: 'The great tree', bpm: 72, beats: 56, scale: W2_SCALE, notes, gain: 2.15 };
+}
+
+/**
+ * The Titan — World 2's boss, many-headed. E dorian at 112 bpm, twenty-four
+ * bars (51 s), drums throughout: a driving bass, string stabs; the heads
+ * answer each other — the motif's opening on the organ, then the
+ * harpsichord a third up, then the bells a fifth up — and join in unison;
+ * then the flute takes the whole motif and its answer over them.
+ */
+function hydra2(): Theme {
+  const { Em, A, D, G, Bm, Fm } = W2;
+  const bars: Chord[] = [Em, Em, D, A, Em, Em, G, A, Bm, A, G, Fm, Bm, A, G, A, Em, D, G, A, Em, D, A, A];
+  const notes: Note[] = [];
+  bars.forEach((c, bar) => {
+    const at = bar * 4;
+    [0, 0, 2, 0, -1, 0, -3, -1].forEach((k, i) => notes.push({ at: at + i * 0.5, len: 0.4, midi: step(c.bass, k, W2_SCALE), inst: 'bass', vel: i % 2 ? 0.55 : 0.85 }));
+    for (const t of c.tones) {
+      notes.push({ at, len: 1.5, midi: midi(t) + 12, inst: 'strings', vel: 0.5 }, { at: at + 2.5, len: 1, midi: midi(t) + 12, inst: 'strings', vel: 0.4 });
+      notes.push({ at, len: 4, midi: midi(t), inst: 'pad', vel: 0.3 });
+    }
+    for (const [b, v] of [[0, 0.7], [2, 0.6], [2.75, 0.4]] as const) notes.push({ at: at + b, len: 0.3, midi: midi('E2'), inst: 'kick', vel: v });
+    for (const b of [1, 3]) notes.push({ at: at + b, len: 0.1, midi: midi('A5'), inst: 'knock', vel: 0.65 });
+    const hats = bar % 4 === 3 ? 16 : 8;
+    for (let i = 0; i < hats; i++) notes.push({ at: at + (i * 4) / hats, len: 0.05, midi: midi('B6'), inst: 'hat', vel: i % 2 ? 0.35 : 0.6 });
+  });
+  const head = W2_MOTIF.slice(0, 3);
+  const rest = W2_MOTIF.slice(3).map(([at, n, len]) => [at - 4, n, len] as const);
+  for (const [k, inst, from] of [[0, 'organ', 16], [2, 'harpsichord', 20], [4, 'bell', 24], [0, 'organ', 32], [2, 'harpsichord', 36], [4, 'bell', 40]] as const) tune(notes, inst, 0.7, head, from, k, -1, W2_SCALE);
+  for (const inst of ['organ', 'harpsichord', 'bell'] as const) tune(notes, inst, 0.55, rest, 44, 0, -1);
+  tune(notes, 'flute', 0.85, W2_MOTIF, 64, 0, -1);
+  tune(notes, 'flute', 0.85, W2_ANSWER, 76, 0, -1);
+  tune(notes, 'organ', 0.6, [[0, 'E4', 1], [1, 'F#4', 1], [2, 'G4', 1], [3, 'A4', 1], [4, 'B4', 2], [6, 'C#5', 2]], 88);
+  return { id: 'hydra2', name: 'The Titan', bpm: 112, beats: 96, scale: W2_SCALE, notes, gain: 1.37 };
+}
+
 export const THEMES = {
   title: title(),
   prologue: prologue(),
@@ -548,4 +710,9 @@ export const THEMES = {
   yard1: yard1(),
   guardian1: guardian1(false),
   guardianFight1: guardian1(true),
+  world2: world2(),
+  camp2: camp2(),
+  shrine2: shrine2(),
+  tree2: tree2(),
+  hydra2: hydra2(),
 } as const;

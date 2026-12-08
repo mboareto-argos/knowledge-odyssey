@@ -126,5 +126,20 @@ test.describe('the game’s sound', () => {
     await page.getByRole('button', { name: 'Leave the boss fight' }).click();
     await expect.poll(last, { timeout: 15_000 }).toBe('world1');
   });
+
+  test('plays World 2’s theme on its map and each of its rooms’ own', async ({ page }) => {
+    const audio = await fakeAudio(page);
+    await seedSave(page, 'midJourney');
+    await enterGame(page);
+    const last = async () => (await audio()).music.at(-1);
+    await page.getByRole('navigation', { name: 'Worlds' }).getByRole('button', { name: /^World 2:/ }).click();
+    await expect.poll(last, { timeout: 15_000 }).toBe('world2');
+    await (await pickFirstRoom(page, 2)).click();
+    const room = page.locator('.interior[role="dialog"]');
+    await expect(room).toBeVisible();
+    await expect.poll(last, { timeout: 15_000 }).toMatch(/^(camp2|shrine2|tree2)$/);
+    await room.getByRole('button', { name: 'Back to the map' }).first().click();
+    await expect.poll(last, { timeout: 15_000 }).toBe('world2');
+  });
 });
 
