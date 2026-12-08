@@ -121,8 +121,15 @@ describe('the music', () => {
     expect(musicTrack(s())).toBe('world4');
     useApp.setState({ interior: null, bossFight: 'w4-kraken' });
     expect(musicTrack(s())).toBe('overlord4');
-    // A world without its theme yet, and the overworld: "The six worlds".
+    // World 5: its map and its places (none has a room yet), and the Colossus's fight.
     useApp.setState({ bossFight: null, view: 'w5' });
+    expect(musicTrack(s())).toBe('world5');
+    useApp.setState({ interior: 'w5-colossus' });
+    expect(musicTrack(s())).toBe('world5');
+    useApp.setState({ interior: null, bossFight: 'w5-colossus' });
+    expect(musicTrack(s())).toBe('colossus5');
+    // A world without its theme yet, and the overworld: "The six worlds".
+    useApp.setState({ bossFight: null, view: 'w6' });
     expect(musicTrack(s())).toBe('overworld:1');
     s().backToOverworld();
     expect(musicTrack(s())).toBe('overworld:1');

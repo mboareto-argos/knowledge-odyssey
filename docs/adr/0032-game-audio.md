@@ -1,6 +1,6 @@
 # ADR 0032 — Sound effects, the mix and the sound controls
 
-Status: accepted · stages 1–4 and Worlds 3–4 of stage 5 implemented (effects, mix, controls; the overworld's music; World 1's theme, its seven rooms and the guardian's fight; World 2's theme, its three rooms and the Titan's fight; World 3's theme and the Devourer's fight; World 4's theme and the Overlord's fight) · 2026-12-08
+Status: accepted · stages 1–4 and Worlds 3–5 of stage 5 implemented (effects, mix, controls; the overworld's music; World 1's theme, its seven rooms and the guardian's fight; World 2's theme, its three rooms and the Titan's fight; World 3's theme and the Devourer's fight; World 4's theme and the Overlord's fight; World 5's theme and the Colossus's fight) · 2026-12-08
 
 ## Context
 
@@ -240,6 +240,28 @@ In A minor, each a variation of World 4's motif (the one its flute plays in
   than 0.9.
 - World 4's places have no rooms yet: all play its map's theme.
 
+### World 5 (stage 5, third world)
+
+In C minor, each a variation of World 5's motif (the one its arpeggio plays
+in "The six worlds"), approved by ear from
+`docs/proposals/game-audio-world5.m4a` (`npx tsx scripts/world5-preview.ts <out.wav>`):
+
+- **"The Production Empire"** on World 5's map, 96 bpm, 55 s: an industrial
+  city. The bass pulses in eighths and the harpsichord turns like machinery
+  (both from one helper, `machinery`); hammers strike on two and four over a
+  quiet kick and a ticking hat. The arpeggio plays the motif and its answer,
+  then the motif two steps up; the strings rise and take the motif low, and
+  the arpeggio closes the shift.
+- **"The Production Colossus"**, its boss's fight (`w5-colossus`), 124 bpm,
+  54 s, a kick on every beat. The arpeggio plays the motif and its answer,
+  the harpsichord the motif two steps up; then the power fails — two bars of
+  a bell alarm and a ticking clock — and the machine comes back at full load,
+  the motif on the arpeggio and the strings together: "reliable, secure and
+  affordable, or not at all", as the boss's description has it.
+- World 5's hats are written on C7 (the hat's noise has no pitch) so every
+  note stays in C minor for the scale check.
+- World 5's places have no rooms yet: all play its map's theme.
+
 ### Testing
 
 - Unit: every effect renders to its length, at its peak, below full scale,
@@ -277,7 +299,8 @@ In A minor, each a variation of World 4's motif (the one its flute plays in
   its own. A journey that has just opened World 3 (`seedSave({ opened: 'w3' })`,
   the demo's "complete the current place" over and over) hears its theme on
   its map and World 2's on going back; one that has just opened World 4
-  hears its theme, and World 3's on going back. Other smoke tests stay muted (the
+  hears its theme, and World 3's on going back; World 5 likewise, with
+  World 4's on going back. Other smoke tests stay muted (the
   fixture stores the old *off*, which also covers the migration).
 
 ## Consequences

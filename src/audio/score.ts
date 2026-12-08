@@ -54,7 +54,9 @@ export type ThemeName =
   | 'world3'
   | 'devourer3'
   | 'world4'
-  | 'overlord4';
+  | 'overlord4'
+  | 'world5'
+  | 'colossus5';
 
 export interface Theme {
   readonly id: ThemeName;
@@ -874,6 +876,108 @@ function overlord4(): Theme {
   return { id: 'overlord4', name: 'The Autonomous Overlord', bpm: 116, beats: 104, scale: W4_SCALE, notes, gain: 1.37 };
 }
 
+// World 5's gains put both themes near the maps' loudness (about −15 dB RMS).
+/** C natural minor: World 5's scale. */
+const W5_SCALE = [0, 2, 3, 5, 7, 8, 10];
+
+/** World 5's motif, as "The six worlds" plays it on its arpeggio. */
+const W5_MOTIF: readonly (readonly [number, string, number])[] = [
+  [0, 'G5', 0.5], [0.5, 'Eb5', 0.5], [1, 'C5', 0.5], [1.5, 'Eb5', 0.5], [2, 'G5', 1], [3, 'F5', 1],
+  [4, 'Eb5', 0.5], [4.5, 'C5', 0.5], [5, 'Ab4', 1], [6, 'C5', 1], [7, 'Eb5', 1],
+  [8, 'D5', 0.5], [8.5, 'F5', 0.5], [9, 'Bb5', 1], [10, 'Ab5', 1], [11, 'G5', 1],
+];
+/** Its answer, over F minor, A flat and B flat. */
+const W5_ANSWER: readonly (readonly [number, string, number])[] = [
+  [0, 'C6', 0.5], [0.5, 'Ab5', 0.5], [1, 'F5', 0.5], [1.5, 'Ab5', 0.5], [2, 'C6', 1], [3, 'Bb5', 1],
+  [4, 'Ab5', 0.5], [4.5, 'Eb5', 0.5], [5, 'C5', 1], [6, 'Eb5', 1], [7, 'Ab5', 1],
+  [8, 'F5', 0.5], [8.5, 'D5', 0.5], [9, 'Bb4', 1], [10, 'D5', 1], [11, 'F5', 1],
+];
+
+const W5 = {
+  Cm: chord('C2', 'C3', 'Eb3', 'G3'),
+  Ab: chord('Ab1', 'Ab2', 'C3', 'Eb3'),
+  Bb: chord('Bb1', 'Bb2', 'D3', 'F3'),
+  Fm: chord('F2', 'F3', 'Ab3', 'C4'),
+  Eb: chord('Eb2', 'Eb3', 'G3', 'Bb3'),
+  Gm: chord('G2', 'G3', 'Bb3', 'D4'),
+} as const;
+
+/** One bar of World 5's machinery: the bass pulsing in eighths and the harpsichord's figure over the chord. */
+function machinery(notes: Note[], c: Chord, at: number, vel: number): void {
+  [0, 0, 12, 0, 0, 12, 0, 12].forEach((o, i) => notes.push({ at: at + i * 0.5, len: 0.4, midi: midi(c.bass) + o, inst: 'bass', vel: (i % 2 ? 0.5 : 0.8) * vel }));
+  const up = [...c.tones.map(midi), midi(c.tones[0]!) + 12];
+  [0, 1, 2, 1, 3, 2, 1, 2].forEach((i, e) => notes.push({ at: at + e * 0.5, len: 0.4, midi: up[i]! + 12, inst: 'harpsichord', vel: (e % 2 ? 0.25 : 0.33) * vel }));
+}
+
+/**
+ * The Production Empire — World 5's map. C minor at 96 bpm, twenty-two bars
+ * (55 s): an industrial city. The bass pulses in eighths, the harpsichord
+ * turns like a machine, hammers strike on two and four over a quiet kick and
+ * a ticking hat. The arpeggio plays the motif and its answer, then the motif
+ * two steps up; the strings rise through the halls, take the motif low, and
+ * the arpeggio closes the shift.
+ */
+function world5(): Theme {
+  const { Cm, Ab, Bb, Fm, Eb, Gm } = W5;
+  const bars: Chord[] = [Cm, Ab, Bb, Cm, Fm, Ab, Bb, Cm, Ab, Eb, Bb, Cm, Fm, Gm, Ab, Bb, Cm, Ab, Bb, Fm, Ab, Bb];
+  const notes: Note[] = [];
+  held(notes, bars, 'strings', 0.3);
+  bars.forEach((c, bar) => {
+    const at = bar * 4;
+    machinery(notes, c, at, 1);
+    for (const b of [0, 2]) notes.push({ at: at + b, len: 0.3, midi: midi('C2'), inst: 'kick', vel: 0.4 });
+    for (const b of [1, 3]) notes.push({ at: at + b, len: 0.1, midi: midi('G5'), inst: 'knock', vel: 0.4 });
+    for (let i = 0; i < 16; i++) notes.push({ at: at + i * 0.25, len: 0.05, midi: midi('C7'), inst: 'hat', vel: i % 2 ? 0.1 : 0.18 });
+  });
+  tune(notes, 'arp', 0.8, W5_MOTIF);
+  tune(notes, 'arp', 0.8, W5_ANSWER, 16);
+  tune(notes, 'arp', 0.8, W5_MOTIF, 32, 2, 0, W5_SCALE);
+  tune(notes, 'strings', 0.65, [[0, 'C5', 4], [4, 'D5', 4], [8, 'Eb5', 4], [12, 'F5', 2], [14, 'D5', 2]], 48);
+  tune(notes, 'strings', 0.7, W5_MOTIF, 64, 0, -1);
+  tune(notes, 'arp', 0.75, [[0, 'C5', 1], [1, 'Eb5', 1], [2, 'F5', 2], [4, 'Eb5', 1], [5, 'C5', 1], [6, 'Ab4', 2], [8, 'Bb4', 2], [10, 'D5', 2]], 76);
+  return { id: 'world5', name: 'The Production Empire', bpm: 96, beats: 88, scale: W5_SCALE, notes, gain: 1.9 };
+}
+
+/**
+ * The Production Colossus — World 5's boss. C minor at 124 bpm, twenty-eight
+ * bars (54 s): the machine that runs the whole empire, on a kick in every
+ * beat. The arpeggio plays the motif and its answer, the harpsichord the motif
+ * two steps up; then the power fails — two bars of an alarm and a ticking
+ * clock — and the Colossus comes back up at full load, the motif on the
+ * arpeggio and the strings together.
+ */
+function colossus5(): Theme {
+  const { Cm, Ab, Bb, Fm, Eb } = W5;
+  const bars: Chord[] = [Cm, Cm, Cm, Ab, Bb, Cm, Ab, Bb, Fm, Ab, Bb, Cm, Ab, Eb, Bb, Cm, Cm, Cm, Cm, Ab, Bb, Cm, Fm, Ab, Bb, Cm, Ab, Bb];
+  /** The outage: bars 16 and 17. */
+  const down = (bar: number) => bar === 16 || bar === 17;
+  const notes: Note[] = [];
+  bars.forEach((c, bar) => {
+    const at = bar * 4;
+    if (down(bar)) {
+      for (let b = 0; b < 4; b++) notes.push({ at: at + b, len: 0.05, midi: midi('C7'), inst: 'hat', vel: 0.4 });
+      notes.push({ at, len: 2, midi: midi('G5'), inst: 'bell', vel: 0.55 }, { at: at + 2, len: 2, midi: midi('Ab5'), inst: 'bell', vel: 0.55 });
+      for (const t of c.tones) notes.push({ at, len: 4, midi: midi(t), inst: 'strings', vel: 0.3 });
+      return;
+    }
+    machinery(notes, c, at, 1.1);
+    for (const t of c.tones) notes.push({ at, len: 1.5, midi: midi(t) + 12, inst: 'strings', vel: 0.5 }, { at: at + 2.5, len: 1, midi: midi(t) + 12, inst: 'strings', vel: 0.4 });
+    for (let b = 0; b < 4; b++) notes.push({ at: at + b, len: 0.3, midi: midi('C2'), inst: 'kick', vel: b % 2 ? 0.5 : 0.7 });
+    for (const b of [1, 3]) notes.push({ at: at + b, len: 0.1, midi: midi('G5'), inst: 'knock', vel: 0.65 });
+    const hats = bar % 4 === 3 ? 16 : 8;
+    for (let i = 0; i < hats; i++) notes.push({ at: at + (i * 4) / hats, len: 0.05, midi: midi('C7'), inst: 'hat', vel: i % 2 ? 0.35 : 0.6 });
+  });
+  tune(notes, 'arp', 0.85, W5_MOTIF, 8);
+  tune(notes, 'arp', 0.85, W5_ANSWER, 32);
+  tune(notes, 'harpsichord', 0.85, W5_MOTIF, 48, 2, 0, W5_SCALE);
+  tune(notes, 'arp', 0.9, W5_MOTIF, 76);
+  tune(notes, 'strings', 0.75, W5_MOTIF, 76, 0, -1);
+  tune(notes, 'arp', 0.85, W5_ANSWER, 88);
+  tune(notes, 'harpsichord', 0.6, W5_ANSWER, 88, 0, -1);
+  tune(notes, 'strings', 0.7, [[0, 'Eb5', 2], [2, 'F5', 2], [4, 'G5', 2], [6, 'D5', 2]], 104);
+  return { id: 'colossus5', name: 'The Production Colossus', bpm: 124, beats: 112, scale: W5_SCALE, notes, gain: 1.49 };
+}
+
 export const THEMES = {
   title: title(),
   prologue: prologue(),
@@ -896,4 +1000,6 @@ export const THEMES = {
   devourer3: devourer3(),
   world4: world4(),
   overlord4: overlord4(),
+  world5: world5(),
+  colossus5: colossus5(),
 } as const;
