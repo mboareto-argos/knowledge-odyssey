@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { EffectId } from '../audio/sfx';
+import { JOURNEY } from '../content/journey';
 import { afterOpening, cuesFor, floorOf, musicTrack, NEXT_TRACK } from './gameSound';
 import { useApp } from './store';
 
@@ -128,11 +129,30 @@ describe('the music', () => {
     expect(musicTrack(s())).toBe('world5');
     useApp.setState({ interior: null, bossFight: 'w5-colossus' });
     expect(musicTrack(s())).toBe('colossus5');
-    // A world without its theme yet, and the overworld: "The six worlds".
+    // World 6: its map and its places (none has a room yet), and the Final Intelligence's fight.
     useApp.setState({ bossFight: null, view: 'w6' });
-    expect(musicTrack(s())).toBe('overworld:1');
+    expect(musicTrack(s())).toBe('world6');
+    useApp.setState({ interior: 'w6-singularity' });
+    expect(musicTrack(s())).toBe('world6');
+    useApp.setState({ interior: null, bossFight: 'w6-singularity' });
+    expect(musicTrack(s())).toBe('singularity6');
+    // The overworld: "The six worlds".
+    useApp.setState({ bossFight: null });
     s().backToOverworld();
     expect(musicTrack(s())).toBe('overworld:1');
+  });
+
+  it('gives every world its theme and every boss its fight', () => {
+    const s = () => useApp.getState();
+    useApp.setState({ opening: null });
+    for (const w of JOURNEY.worlds) {
+      useApp.setState({ view: w.id, interior: null, bossFight: null });
+      expect(musicTrack(s())).toBe(`world${w.id.slice(1)}`);
+    }
+    for (const boss of JOURNEY.nodes.filter((n) => n.kind === 'boss')) {
+      useApp.setState({ bossFight: boss.id });
+      expect(musicTrack(s())).not.toMatch(/^(world|overworld)/);
+    }
   });
 
   it('renders ahead, over the opening, the music that follows it: a new journey’s World 1, or the map of one under way', () => {

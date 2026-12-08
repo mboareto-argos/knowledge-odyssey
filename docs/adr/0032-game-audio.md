@@ -1,6 +1,6 @@
 # ADR 0032 — Sound effects, the mix and the sound controls
 
-Status: accepted · stages 1–4 and Worlds 3–5 of stage 5 implemented (effects, mix, controls; the overworld's music; World 1's theme, its seven rooms and the guardian's fight; World 2's theme, its three rooms and the Titan's fight; World 3's theme and the Devourer's fight; World 4's theme and the Overlord's fight; World 5's theme and the Colossus's fight) · 2026-12-08
+Status: accepted · stages 1–5 implemented (effects, mix, controls; the overworld's music; World 1's theme, its seven rooms and the guardian's fight; World 2's theme, its three rooms and the Titan's fight; World 3's theme and the Devourer's fight; World 4's theme and the Overlord's fight; World 5's theme and the Colossus's fight; World 6's theme and the Final Intelligence's fight) · 2026-12-08
 
 ## Context
 
@@ -136,7 +136,7 @@ Fanfares are *complete*, *levelUp*, *mastery*, *worldOpen* and *bossWin*.
   into a room, does not jump.
 - **The director** now picks, past the opening: a room's own variation, else
   its world's theme; a world's map (and its boss fight) its world's theme; the
-  overworld, and a world without a theme yet, "The six worlds". (Until the
+  overworld (and, until stage 5 was done, a world without a theme yet), "The six worlds". (Until the
   second approval, World 1's other rooms played "The Foundations".)
 - **Picking up where it was.** A loop left less than 90 s ago starts again
   where it was left: out of the camp, the map has not moved on; back in, the
@@ -262,6 +262,31 @@ in "The six worlds"), approved by ear from
   note stays in C minor for the scale check.
 - World 5's places have no rooms yet: all play its map's theme.
 
+### World 6 (stage 5, the last world)
+
+In B lydian, each a variation of World 6's motif (the one its bells play in
+"The six worlds"), approved by ear from
+`docs/proposals/game-audio-world6.m4a` (`npx tsx scripts/world6-preview.ts <out.wav>`):
+
+- **"Beyond Intelligence"** on World 6's map, 68 bpm, 56 s: floating islands
+  and cosmic structures. The choir and a wide pad hold the chords over a held
+  bass (`sky`), bells sparkle two octaves up; the bells play the motif, the
+  choir sings it slowly, the bells take it two steps up and the choir brings
+  it home.
+- **"The Final Intelligence"**, the last boss's fight (`w6-singularity`),
+  120 bpm, 56 s, drums throughout. It "asks not what you learned, but what
+  you can discover", and answers with the journey: each world's motif comes
+  back on that world's instrument — World 1's flute, World 2's bells, World
+  3's harpsichord, World 4's organ, World 5's arpeggio — moved into B lydian
+  step for step (`inB`: each note keeps its step of its own scale, a
+  five-note scale's as 1 2 3 5 6); then World 6's own on the choir and bells,
+  and at last everything together, two steps up.
+- World 6's places have no rooms yet: all play its map's theme. Every world
+  now has its theme and every boss its fight; a unit test holds that.
+- The choir is the dearest voice to render: in the browser World 6's map
+  starts in about 0.45 s and the fight in about 0.7 s (the others take 0.2–
+  0.4 s), still inside the cross-fade's feel.
+
 ### Testing
 
 - Unit: every effect renders to its length, at its peak, below full scale,
@@ -299,8 +324,8 @@ in "The six worlds"), approved by ear from
   its own. A journey that has just opened World 3 (`seedSave({ opened: 'w3' })`,
   the demo's "complete the current place" over and over) hears its theme on
   its map and World 2's on going back; one that has just opened World 4
-  hears its theme, and World 3's on going back; World 5 likewise, with
-  World 4's on going back. Other smoke tests stay muted (the
+  hears its theme, and World 3's on going back; World 5 and World 6
+  likewise, with the world before on going back. Other smoke tests stay muted (the
   fixture stores the old *off*, which also covers the migration).
 
 ## Consequences
