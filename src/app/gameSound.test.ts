@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { EffectId } from '../audio/sfx';
-import { cuesFor, floorOf, musicTrack } from './gameSound';
+import { afterOpening, cuesFor, floorOf, musicTrack } from './gameSound';
 import { useApp } from './store';
 
 const EVIDENCE = 'Recalled the plan for all six worlds and set up a notebook with numpy.';
@@ -72,5 +72,42 @@ describe('the music', () => {
     s().setSound({ music: true });
     s().toggleMute();
     expect(musicTrack(s())).toBeNull();
+  });
+
+  it('plays World 1’s theme on its map and in its rooms, the camp’s own in the camp, and "The six worlds" elsewhere', () => {
+    const s = () => useApp.getState();
+    useApp.setState({ opening: null });
+    s().openWorld('w1');
+    expect(musicTrack(s())).toBe('world1');
+    s().enterInterior('w1-camp');
+    expect(s().interior).toBe('w1-camp');
+    expect(musicTrack(s())).toBe('camp1');
+    s().leaveInterior();
+    expect(musicTrack(s())).toBe('world1');
+    // A room of World 1 with no variation yet plays the world's theme; so does its boss fight on the map.
+    useApp.setState({ interior: 'w1-library' });
+    expect(musicTrack(s())).toBe('world1');
+    useApp.setState({ interior: null, bossFight: 'w1-guardian' });
+    expect(musicTrack(s())).toBe('world1');
+    // A world without its theme yet, and the overworld: "The six worlds".
+    useApp.setState({ bossFight: null, view: 'w2' });
+    expect(musicTrack(s())).toBe('overworld:1');
+    s().backToOverworld();
+    expect(musicTrack(s())).toBe('overworld:1');
+  });
+
+  it('renders ahead, over the opening, the music that follows it: a new journey’s World 1, or the map of one under way', () => {
+    const s = () => useApp.getState();
+    expect(s().opening?.step).toBe('title');
+    expect(afterOpening(s())).toBe('world1');
+    useApp.setState({ opening: { step: 'prologue', replay: false } });
+    expect(afterOpening(s())).toBe('world1');
+    // A journey under way, left on the overworld: its map's music.
+    s().startMission('w1-camp');
+    s().recordActivity('w1-camp', 'activeReview', EVIDENCE);
+    useApp.setState({ opening: { step: 'title' }, view: 'overworld', interior: null });
+    expect(afterOpening(s())).toMatch(/^overworld/);
+    useApp.setState({ opening: null });
+    expect(afterOpening(s())).toBeNull();
   });
 });

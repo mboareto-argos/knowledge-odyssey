@@ -7,6 +7,7 @@ import type { EffectId } from '../audio/sfx';
 import { effectsOn, musicOn } from '../audio/sound';
 import { JOURNEY } from '../content/journey';
 import { worldUnlocked } from '../domain/progress';
+import { hasProgress } from './opening/flow';
 import { themeFor } from './opening/Sound';
 import { useApp } from './store';
 
@@ -14,13 +15,33 @@ import { useApp } from './store';
 export const mapTrack = (s: State): TrackId => overworldTrack(JOURNEY.worlds.filter((w) => worldUnlocked(JOURNEY, s.progress, w.id)).map((w) => w.n));
 
 /**
- * The music that should play (null: none): the opening's theme for its step,
- * then "The six worlds" on the maps, the rooms and the boss fight until each
- * world has its own (later stages of docs/proposals/game-audio.md).
+ * The music that will follow the opening: on the title of a journey under
+ * way, what continuing it finds; otherwise a new journey's, which begins in
+ * World 1.
+ */
+export function afterOpening(s: State): TrackId | null {
+  if (!s.opening) return null;
+  const on = { ...s, opening: null };
+  const goingOn = s.opening.step === 'title' && hasProgress(s.demo && s.real ? s.real : s);
+  return musicTrack(goingOn ? on : { ...on, view: JOURNEY.worlds[0]!.id, interior: null, bossFight: null });
+}
+
+/** Each world's map theme, as the stages of docs/proposals/game-audio.md bring them. */
+const WORLD_THEME: Readonly<Record<string, TrackId>> = { w1: 'world1' };
+/** Each room's variation of its world's theme. */
+const ROOM_THEME: Readonly<Record<string, TrackId>> = { 'w1-camp': 'camp1' };
+
+/**
+ * The music that should play (null: none): the opening's theme for its step;
+ * in a room, its own variation, or else its world's theme; on a world's map
+ * (and its boss fight), the world's theme; on the overworld, and in a world
+ * that has no theme yet, "The six worlds".
  */
 export function musicTrack(s: State): TrackId | null {
   if (!musicOn(s.sound)) return null;
-  return s.opening ? themeFor(s.opening.step) : mapTrack(s);
+  if (s.opening) return themeFor(s.opening.step);
+  const world = s.interior ? JOURNEY.nodes.find((n) => n.id === s.interior)?.world : s.view;
+  return (s.interior && ROOM_THEME[s.interior]) || (world && WORLD_THEME[world]) || mapTrack(s);
 }
 
 /**
@@ -99,7 +120,8 @@ export function useGameSound(): void {
       music.unlock();
       // Over the opening, the map's music renders ahead, so it is ready when the map appears.
       const s = useApp.getState();
-      if (s.opening && musicOn(s.sound)) music.preload(mapTrack(s));
+      const next = s.opening && afterOpening(s);
+      if (next) music.preload(next);
     };
     const unlockKey = (e: KeyboardEvent) => gestureKey(e) && unlock();
     const onVisible = () => {

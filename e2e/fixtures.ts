@@ -1,6 +1,8 @@
 import { expect, test as base, type Page } from '@playwright/test';
 
 import { EFFECTS_RATE } from '../src/audio/effects';
+import { MUSIC_RATE } from '../src/audio/music';
+import { loopSeconds, THEMES } from '../src/audio/score';
 import { EFFECT_IDS, effectSeconds, SFX } from '../src/audio/sfx';
 
 /**
@@ -109,6 +111,8 @@ export interface AudioLog {
   ducks: number;
   /** The effects played, by name ("a|b" when two last exactly as long). */
   effects: string[];
+  /** The music loops started, by theme ("overworld" for any version of "The six worlds"). */
+  music: string[];
 }
 
 /** Each effect's rendered length, to tell them apart in the stand-in context. */
@@ -118,10 +122,14 @@ for (const id of EFFECT_IDS) {
   EFFECT_BY_LENGTH[n] = EFFECT_BY_LENGTH[n] ? `${EFFECT_BY_LENGTH[n]}|${id}` : id;
 }
 
+/** The music's themes, known by their loop's length. */
+const THEME_BY_LENGTH: Record<number, string> = {};
+for (const [id, t] of Object.entries(THEMES)) THEME_BY_LENGTH[Math.round(loopSeconds(t) * MUSIC_RATE)] = id;
+
 /** A stand-in AudioContext that counts what it is asked to do: the tests need no speakers. */
 export async function fakeAudio(page: Page): Promise<() => Promise<AudioLog>> {
-  await page.addInitScript(({ rate, names }) => {
-    const log = { made: 0, starts: 0, stops: 0, voices: 0, cuts: 0, ducks: 0, effects: [] as string[] };
+  await page.addInitScript(({ rate, names, themes }) => {
+    const log = { made: 0, starts: 0, stops: 0, voices: 0, cuts: 0, ducks: 0, effects: [] as string[], music: [] as string[] };
     (window as unknown as { __audio: typeof log }).__audio = log;
     const param = () => ({ value: 1, setValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {}, setTargetAtTime: (v: number) => v < 0.05 && v > 0 && log.ducks++ });
     class FakeContext {
@@ -158,13 +166,13 @@ export async function fakeAudio(page: Page): Promise<() => Promise<AudioLog>> {
           onended: null,
           playbackRate: param(),
           connect() {},
-          start: () => (s.loop ? log.starts++ : s.buffer?.decoded ? log.voices++ : s.buffer?.sampleRate === rate && log.effects.push(names[s.buffer.length] ?? `? ${s.buffer.length}`)),
+          start: () => (s.loop ? (log.starts++, log.music.push(themes[s.buffer!.length] ?? `? ${s.buffer!.length}`)) : s.buffer?.decoded ? log.voices++ : s.buffer?.sampleRate === rate && log.effects.push(names[s.buffer.length] ?? `? ${s.buffer.length}`)),
           stop: () => (s.loop ? log.stops++ : log.cuts++),
         };
         return s;
       }
     }
     Object.defineProperty(window, 'AudioContext', { value: FakeContext, configurable: true });
-  }, { rate: EFFECTS_RATE, names: EFFECT_BY_LENGTH });
+  }, { rate: EFFECTS_RATE, names: EFFECT_BY_LENGTH, themes: THEME_BY_LENGTH });
   return () => page.evaluate(() => (window as unknown as { __audio: AudioLog }).__audio);
 }

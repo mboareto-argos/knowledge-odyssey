@@ -37,7 +37,8 @@ export function trackTheme(id: TrackId): Theme {
 const family = (id: TrackId) => id.split(':')[0]!;
 
 /** Sample rate of the rendered loops: plenty for these voices, and half the work of 44.1 kHz. */
-const RATE = 22050;
+export const MUSIC_RATE = 22050;
+const RATE = MUSIC_RATE;
 /** The music's level under everything else (−18 dB). */
 export const MUSIC_GAIN = Math.pow(10, -18 / 20);
 /** The music's level while the narrator speaks (−28 dB). */
@@ -47,6 +48,8 @@ export const FANFARE_GAIN = Math.pow(10, -24 / 20);
 /** The effects' level (−12 dB). */
 export const EFFECTS_GAIN = Math.pow(10, -12 / 20);
 const CROSSFADE = 1.5;
+/** A loop left and wanted again within this long (s) picks up where it was: back from a room, the map has not moved on. */
+export const RESUME_WITHIN = 90;
 /** How quickly the music dips under the voice and comes back (time constant, s). */
 const DUCK_TIME = 0.12;
 
@@ -72,6 +75,10 @@ export class MusicPlayer {
   private ducked = false;
   private buffers = new Map<TrackId, Promise<AudioBuffer>>();
   private playing: Playing | null = null;
+  /** Where each loop was when it was left, and when (context time), to pick it up there. */
+  private left = new Map<TrackId, { offset: number; at: number }>();
+  /** Tracks rendered ahead and not yet played: kept when others are freed. */
+  private ahead = new Set<TrackId>();
   /** The theme that should be heard, or null for silence. */
   private wanted: TrackId | null = null;
   private unlocked = false;
@@ -109,10 +116,15 @@ export class MusicPlayer {
     void this.sync();
   }
 
-  /** Start rendering a track that will be wanted soon (after the first gesture), so it starts without a wait. */
+  /** Start rendering a track that will be wanted soon (after the first gesture), so it starts without a wait; it replaces the last one asked for. */
   preload(id: TrackId): void {
     const ctx = this.audio();
-    if (ctx) void this.buffer(ctx, id);
+    if (!ctx) return;
+    // One track ahead at a time: a different one asked for frees the last, unless it is in use.
+    for (const a of this.ahead) if (a !== id && a !== this.playing?.id && a !== this.wanted) this.buffers.delete(a);
+    this.ahead.clear();
+    if (!this.buffers.has(id) && id !== this.playing?.id) this.ahead.add(id);
+    void this.buffer(ctx, id);
   }
 
   /** The page was hidden or shown again: the music waits while no one can hear it. */
@@ -236,8 +248,12 @@ export class MusicPlayer {
     if (want !== this.wanted || want === (this.playing?.id ?? null)) return;
     const now = ctx.currentTime;
     const old = this.playing;
-    // Another version of the same theme takes over where the loop is, so the music carries on.
-    const offset = old && buf && family(old.id) === family(want!) ? (((now - old.startedAt) % old.duration) + old.duration) % old.duration : 0;
+    const at = (p: Playing) => (((now - p.startedAt) % p.duration) + p.duration) % p.duration;
+    if (old) this.left.set(old.id, { offset: at(old), at: now });
+    // Another version of the same theme takes over where the loop is, so the music carries on; a loop left
+    // a moment ago picks up where it was; anything else starts from the top.
+    const back = want ? this.left.get(want) : undefined;
+    const offset = old && buf && family(old.id) === family(want!) ? at(old) : back && now - back.at < RESUME_WITHIN && buf ? back.offset % (buf.length / RATE) : 0;
     if (old) {
       old.gain.gain.cancelScheduledValues(now);
       old.gain.gain.setValueAtTime(old.gain.gain.value, now);
@@ -257,9 +273,15 @@ export class MusicPlayer {
     source.start(now, offset);
     const duration = buf.length / RATE;
     this.playing = { id: want, source, gain, startedAt: now - offset, duration };
-    // A version of the overworld's taking over frees the others (the opening's two short loops stay, and so
-    // does a version rendered ahead while the opening plays).
-    if (family(want) === 'overworld') for (const id of this.buffers.keys()) if (id !== want && id !== this.wanted && family(id) === 'overworld') this.buffers.delete(id);
+    this.ahead.delete(want);
+    // Only the loops in use stay rendered (about 4 MB a minute of music): this one, the one just left (the map
+    // under a room, the room just walked out of) unless it was only another version of this one, and any
+    // rendered ahead and not yet played.
+    const keep = new Set<TrackId>([want, ...this.ahead]);
+    if (this.wanted) keep.add(this.wanted);
+    if (old && family(old.id) !== family(want)) keep.add(old.id);
+    for (const id of this.buffers.keys()) if (!keep.has(id)) this.buffers.delete(id);
+    for (const [id, l] of this.left) if (now - l.at >= RESUME_WITHIN) this.left.delete(id);
   }
 }
 
