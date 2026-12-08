@@ -31,7 +31,7 @@ export function fakeContext() {
     },
     createBuffer: (_ch: number, length: number, rate: number) => ({ length, sampleRate: rate, copyToChannel: () => {} }),
     createBufferSource: () => {
-      const s = { buffer: null as unknown, loop: false, playbackRate: { value: 1 }, connect: () => {}, start: () => log.push(`start loop=${s.loop}`), stop: (t: number) => log.push(`stop@${t}`) };
+      const s = { buffer: null as unknown, loop: false, playbackRate: { value: 1 }, connect: () => {}, start: (at?: number, offset?: number) => log.push(at === undefined ? `start loop=${s.loop}` : `start loop=${s.loop} at ${at} offset ${Math.round(offset ?? 0)}`), stop: (t: number) => log.push(`stop@${t}`) };
       return s;
     },
   };

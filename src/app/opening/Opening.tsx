@@ -15,7 +15,6 @@ import { GuidePages } from './GuidePages';
 import { ChroniclerSprite, TitleVista } from './OpeningArt';
 import { ProloguePlayer } from './ProloguePlayer';
 import { MuteButton } from '../SoundControls';
-import { useOpeningMusic } from './Sound';
 
 /**
  * The opening (ADR 0030): the title on every launch, then — for a new
@@ -31,7 +30,6 @@ export function Opening() {
 function OpeningScreen({ step }: { step: Step }) {
   const go = useApp((s) => s.openingDo);
   const labelled = step.step === 'title' ? 'opening-title' : 'opening-heading';
-  useOpeningMusic(step.step);
 
   // Escape steps back where there is a step to go back to; the title itself has nowhere to go.
   useEffect(() => {

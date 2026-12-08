@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { themeFor } from '../app/opening/Sound';
-import { EFFECTS_GAIN, FANFARE_GAIN, DUCKED_GAIN, MUSIC_GAIN, MusicPlayer } from './music';
-import { loopSeconds, midi, THEMES } from './score';
+import { EFFECTS_GAIN, FANFARE_GAIN, DUCKED_GAIN, MUSIC_GAIN, MusicPlayer, overworldTrack, trackTheme } from './music';
+import { loopSeconds, midi, overworldWith, scaleAt, THEMES } from './score';
 import { anyHeard, effectsOn, musicOn, readSound, SOUND_DEFAULT, soundState, toggleMute, voiceOn } from './sound';
 import { envelope, renderTheme, VOICES, wav } from './synth';
 import { fakeContext } from './testing';
@@ -19,15 +19,16 @@ describe('the score', () => {
     it(`keeps “${t.name}” in its scale and inside its loop`, () => {
       expect(t.notes.length).toBeGreaterThan(20);
       for (const n of t.notes) {
-        expect(t.scale).toContain(((n.midi % 12) + 12) % 12);
+        expect(scaleAt(t, n.at)).toContain(((n.midi % 12) + 12) % 12);
         expect(n.at).toBeGreaterThanOrEqual(0);
         expect(n.at).toBeLessThan(t.beats);
         expect(n.len).toBeGreaterThan(0);
         expect(n.vel).toBeGreaterThan(0);
         expect(n.vel).toBeLessThanOrEqual(1);
       }
-      expect(loopSeconds(t)).toBeGreaterThanOrEqual(25);
-      expect(loopSeconds(t)).toBeLessThanOrEqual(40);
+      // The opening's loops are short; the overworld's passes through six worlds.
+      expect(loopSeconds(t)).toBeGreaterThanOrEqual(t.id === 'overworld' ? 50 : 25);
+      expect(loopSeconds(t)).toBeLessThanOrEqual(t.id === 'overworld' ? 70 : 40);
     });
   }
 });
@@ -42,7 +43,7 @@ describe('the synthesizer', () => {
   });
 
   for (const t of Object.values(THEMES)) {
-    it(`renders “${t.name}” as a seamless loop of the right length, peaking at 0.9`, () => {
+    it(`renders “${t.name}” as a seamless loop of the right length, peaking near 0.9`, () => {
       const out = renderTheme(t, RATE);
       expect(out.length).toBe(Math.round(loopSeconds(t) * RATE));
       let peak = 0;
@@ -51,13 +52,39 @@ describe('the synthesizer', () => {
         peak = Math.max(peak, Math.abs(out[i]!));
         step = Math.max(step, Math.abs(out[i]! - out[i - 1]!));
       }
-      expect(peak).toBeCloseTo(0.9, 5);
+      // The opening's themes are normalised to 0.9; the overworld's has a fixed gain that lands near it.
+      if (t.gain === undefined) expect(peak).toBeCloseTo(0.9, 5);
+      else expect(peak).toBeGreaterThan(0.75), expect(peak).toBeLessThan(0.95);
       // Played on repeat, the jump from the last sample to the first is no bigger than the music's own steps.
       expect(Math.abs(out[0]! - out[out.length - 1]!)).toBeLessThan(step);
       // Deterministic: the same theme renders the same samples.
       expect(renderTheme(t, RATE).every((s, i) => s === out[i])).toBe(true);
     });
   }
+
+  it('hears a locked world’s motif from afar: the same theme, quieter there and never louder elsewhere', () => {
+    const t = THEMES.overworld;
+    const all = renderTheme(overworldWith([1, 2, 3, 4, 5, 6]), RATE);
+    const one = renderTheme(overworldWith([1]), RATE);
+    expect(overworldWith([1]).notes.filter((n) => n.dim).every((n) => n.world !== 1)).toBe(true);
+    expect(overworldWith([1, 2, 3, 4, 5, 6]).notes.some((n) => n.dim)).toBe(false);
+    const rms = (s: Float32Array, k: number) => {
+      const a = Math.round(((k * t.beats) / 6) * (60 / t.bpm) * RATE);
+      const b = Math.round((((k + 1) * t.beats) / 6) * (60 / t.bpm) * RATE);
+      let e = 0;
+      for (let i = a; i < b; i++) e += s[i]! ** 2;
+      return Math.sqrt(e / (b - a));
+    };
+    // World 1's phrase is about the same; every locked world's phrase is quieter (its motif muffled), the chords still there.
+    expect(rms(one, 0) / rms(all, 0)).toBeGreaterThan(0.85);
+    for (let k = 1; k < 6; k++) {
+      expect(rms(one, k)).toBeLessThan(rms(all, k) * 0.95);
+      expect(rms(one, k)).toBeGreaterThan(rms(all, k) * 0.4);
+    }
+    let peak = 0;
+    for (const s of one) peak = Math.max(peak, Math.abs(s));
+    expect(peak).toBeLessThan(0.95);
+  });
 
   it('writes a mono 16-bit WAV', () => {
     const b = wav(new Float32Array([0, 1, -1, 2]), 8000);
@@ -119,7 +146,7 @@ describe('the music player', () => {
     await settle(p, 'title');
     expect(p.current).toBe('title');
     expect(made).toBe(1);
-    expect(log).toContain('start loop=true');
+    expect(log).toContain('start loop=true at 0 offset 0');
     // The mix comes first (volume, music, effects, voice); the theme's own gain fades in from silence.
     expect(MUSIC_GAIN).toBeCloseTo(0.126, 3);
     expect(log).toContain('gain4 set 0@0');
@@ -188,6 +215,45 @@ describe('the music player', () => {
     p.dip(2);
     expect(log.length).toBe(n);
   });
+
+  it('names the overworld’s versions by the worlds open, and plays each from its score', () => {
+    expect(overworldTrack([1, 2, 3, 4, 5, 6])).toBe('overworld');
+    expect(overworldTrack([3, 1, 1])).toBe('overworld:13');
+    expect(overworldTrack([])).toBe('overworld:');
+    expect(trackTheme('title')).toBe(THEMES.title);
+    expect(trackTheme('overworld')).toBe(THEMES.overworld);
+    const dim = trackTheme('overworld:12').notes.filter((n) => n.dim);
+    expect(dim.length).toBeGreaterThan(0);
+    expect(dim.every((n) => n.world! > 2)).toBe(true);
+  });
+
+  it('follows another version of the overworld at the same point of the loop, and keeps only the one playing', async () => {
+    const { ctx, log } = fakeContext();
+    const p = new MusicPlayer(() => ctx as unknown as AudioContext);
+    p.unlock();
+    // Rendered ahead under the title, and still there once the title plays.
+    p.want('title');
+    p.preload('overworld:1');
+    await settle(p, 'title');
+    const buffers = (p as unknown as { buffers: Map<string, unknown> }).buffers;
+    expect(buffers.has('overworld:1')).toBe(true);
+    ctx.currentTime = 0;
+    p.want('overworld:1');
+    await settle(p, 'overworld:1');
+    expect(log).toContain('start loop=true at 0 offset 0');
+    // A world opens 70 s in: the new version starts 10 s into its 60 s loop.
+    ctx.currentTime = 70;
+    p.want('overworld:12');
+    await settle(p, 'overworld:12');
+    expect(log.at(-1)).toBe('start loop=true at 70 offset 10');
+    expect(buffers.has('overworld:1')).toBe(false);
+    expect(buffers.has('title')).toBe(true);
+    // Another theme starts from its beginning.
+    ctx.currentTime = 80;
+    p.want('title');
+    await settle(p, 'title');
+    expect(log.at(-1)).toBe('start loop=true at 80 offset 0');
+  }, 20_000);
 
   it('does nothing without an AudioContext', async () => {
     const p = new MusicPlayer(() => null);

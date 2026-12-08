@@ -1,11 +1,27 @@
 import { useEffect } from 'react';
 
 import { effectFor, effects, type Surface } from '../audio/effects';
-import { music } from '../audio/music';
+import { music, overworldTrack, type TrackId } from '../audio/music';
 import { narrator } from '../audio/narrator';
 import type { EffectId } from '../audio/sfx';
-import { effectsOn } from '../audio/sound';
+import { effectsOn, musicOn } from '../audio/sound';
+import { JOURNEY } from '../content/journey';
+import { worldUnlocked } from '../domain/progress';
+import { themeFor } from './opening/Sound';
 import { useApp } from './store';
+
+/** The overworld's theme as heard with the worlds open in this progress (a demo's included). */
+export const mapTrack = (s: State): TrackId => overworldTrack(JOURNEY.worlds.filter((w) => worldUnlocked(JOURNEY, s.progress, w.id)).map((w) => w.n));
+
+/**
+ * The music that should play (null: none): the opening's theme for its step,
+ * then "The six worlds" on the maps, the rooms and the boss fight until each
+ * world has its own (later stages of docs/proposals/game-audio.md).
+ */
+export function musicTrack(s: State): TrackId | null {
+  if (!musicOn(s.sound)) return null;
+  return s.opening ? themeFor(s.opening.step) : mapTrack(s);
+}
 
 /**
  * The game's sound, wired once by the app (ADR 0032): the first gesture
@@ -66,6 +82,11 @@ const CONTROL = 'button, [role="tab"], [role="switch"], summary, a[href], select
 
 export function useGameSound(): void {
   const sound = useApp((s) => s.sound);
+  const track = useApp(musicTrack);
+
+  useEffect(() => {
+    music.want(track);
+  }, [track]);
 
   useEffect(() => {
     music.setVolume(sound.muted ? 0 : sound.volume);
@@ -74,8 +95,13 @@ export function useGameSound(): void {
 
   useEffect(() => {
     // Browsers count a tap or click as a gesture when it is released (pointerup, click), not when it lands.
-    const unlock = () => music.unlock();
-    const unlockKey = (e: KeyboardEvent) => gestureKey(e) && music.unlock();
+    const unlock = () => {
+      music.unlock();
+      // Over the opening, the map's music renders ahead, so it is ready when the map appears.
+      const s = useApp.getState();
+      if (s.opening && musicOn(s.sound)) music.preload(mapTrack(s));
+    };
+    const unlockKey = (e: KeyboardEvent) => gestureKey(e) && unlock();
     const onVisible = () => {
       const shown = document.visibilityState !== 'hidden';
       // Hidden, the voice stops rather than wait: the text would run on without it.

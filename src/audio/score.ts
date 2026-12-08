@@ -1,10 +1,11 @@
 /**
- * The opening's music as data (docs/proposals/opening-audio.md): two short
- * loops, each a list of notes for a few instruments. The synthesizer
- * (`synth.ts`) turns a theme into samples; nothing here makes a sound.
+ * The game's music as data (docs/proposals/opening-audio.md,
+ * docs/proposals/game-audio.md): loops, each a list of notes for a few
+ * instruments. The synthesizer (`synth.ts`) turns a theme into samples;
+ * nothing here makes a sound.
  */
 
-export type Instrument = 'pad' | 'arp' | 'bass' | 'bell';
+export type Instrument = 'pad' | 'arp' | 'bass' | 'bell' | 'flute' | 'harpsichord' | 'strings' | 'choir' | 'organ';
 
 export interface Note {
   /** Start, in beats from the start of the loop. */
@@ -16,18 +17,38 @@ export interface Note {
   readonly inst: Instrument;
   /** Loudness, 0–1, before the instrument's own level. */
   readonly vel: number;
+  /** The world whose motif it plays (1–6), on the overworld's theme. */
+  readonly world?: number;
+  /** Heard from afar: muffled and quieter (a locked world's motif). */
+  readonly dim?: boolean;
+}
+
+/** A stretch of a theme in its own key: the overworld passes through each world's. */
+export interface Section {
+  readonly world: number;
+  /** Start and end, in beats. */
+  readonly from: number;
+  readonly to: number;
+  /** The section's scale, as pitch classes. */
+  readonly scale: readonly number[];
 }
 
 export interface Theme {
-  readonly id: 'title' | 'prologue';
+  readonly id: 'title' | 'prologue' | 'overworld';
   readonly name: string;
   readonly bpm: number;
   /** Length of the loop, in beats. */
   readonly beats: number;
-  /** The scale every note belongs to, as pitch classes (0 = C). */
+  /** The scale every note belongs to, as pitch classes (0 = C); a section's own scale wins inside it. */
   readonly scale: readonly number[];
+  readonly sections?: readonly Section[];
   readonly notes: readonly Note[];
+  /** A fixed gain instead of normalising the peak, so a version with dimmed motifs is not turned up. */
+  readonly gain?: number;
 }
+
+/** The scale a note at beat `at` belongs to. */
+export const scaleAt = (t: Theme, at: number) => t.sections?.find((s) => at >= s.from && at < s.to)?.scale ?? t.scale;
 
 /** Seconds a theme's loop lasts. */
 export const loopSeconds = (t: Theme) => (t.beats * 60) / t.bpm;
@@ -121,4 +142,122 @@ function prologue(): Theme {
   return { id: 'prologue', name: 'The journal', bpm: 60, beats: 32, scale: [2, 4, 5, 7, 9, 10, 0, 1], notes };
 }
 
-export const THEMES = { title: title(), prologue: prologue() } as const;
+/** Beats in each world's phrase of the overworld's theme: three bars of four. */
+const PHRASE = 12;
+
+/**
+ * One world's phrase of "The six worlds": three chords for the pad and the
+ * bass (always heard), and the world's motif on its own instrument, tagged
+ * with the world so a locked one can be heard from afar.
+ */
+interface Phrase {
+  readonly world: number;
+  readonly scale: readonly number[];
+  readonly chords: readonly Chord[];
+  /** The pad's instrument under this world. */
+  readonly pad: Instrument;
+  /** [beat within the phrase, note, beats held, instrument?, loudness?] */
+  readonly motif: readonly (readonly [number, string, number, Instrument?, number?])[];
+  readonly lead: Instrument;
+  /** A quiet figure under the motif, in eighths over each chord (the arpeggio's pattern). */
+  readonly figure?: Instrument;
+}
+
+/**
+ * The six worlds — the overworld. 72 bpm, six phrases of three bars (60 s),
+ * one per world in its own key and timbre (docs/proposals/game-audio.md §3.4):
+ *  1 · D major pentatonic, flute over a plucked figure (fields, morning)
+ *  2 · E dorian, bells over a breathing pad (a living forest, fireflies)
+ *  3 · G mixolydian, harpsichord over strings (a city of scribes)
+ *  4 · A minor, flute and organ (an archipelago, ruins)
+ *  5 · C minor, a pulsing bass and a quick arpeggio (an industrial city)
+ *  6 · B lydian, choir and bells over a wide pad (floating islands, the cosmos)
+ * B major turns to D major as the loop begins again.
+ */
+const PHRASES: readonly Phrase[] = [
+  {
+    world: 1,
+    scale: [2, 4, 6, 9, 11],
+    chords: [chord('D2', 'D3', 'F#3', 'A3'), chord('B1', 'B2', 'D3', 'F#3'), chord('A1', 'A2', 'B2', 'E3')],
+    pad: 'pad',
+    lead: 'flute',
+    figure: 'arp',
+    motif: [[0, 'A4', 1], [1, 'B4', 1], [2, 'D5', 2], [4, 'E5', 1], [5, 'D5', 1], [6, 'B4', 2], [8, 'A4', 1.5], [9.5, 'F#4', 0.5], [10, 'A4', 2]],
+  },
+  {
+    world: 2,
+    scale: [4, 6, 7, 9, 11, 1, 2],
+    chords: [chord('E2', 'E3', 'G3', 'B3'), chord('A1', 'A2', 'C#3', 'E3'), chord('D2', 'D3', 'F#3', 'A3')],
+    pad: 'pad',
+    lead: 'bell',
+    motif: [[0, 'E5', 1], [1, 'G5', 1], [2, 'B5', 2], [4, 'C#6', 1.5], [5.5, 'B5', 0.5], [6, 'A5', 2], [8, 'F#5', 1], [9, 'A5', 1], [10, 'E5', 2]],
+  },
+  {
+    world: 3,
+    scale: [7, 9, 11, 0, 2, 4, 5],
+    chords: [chord('G2', 'G3', 'B3', 'D4'), chord('F2', 'F3', 'A3', 'C4'), chord('C2', 'C3', 'E3', 'G3')],
+    pad: 'strings',
+    lead: 'harpsichord',
+    motif: [[0, 'G4', 0.5], [0.5, 'B4', 0.5], [1, 'D5', 1], [2, 'C5', 0.5], [2.5, 'B4', 0.5], [3, 'A4', 1], [4, 'F5', 1.5], [5.5, 'E5', 0.5], [6, 'D5', 0.5], [6.5, 'C5', 0.5], [7, 'A4', 1], [8, 'G4', 0.5], [8.5, 'C5', 0.5], [9, 'E5', 1], [10, 'D5', 0.5], [10.5, 'E5', 0.5], [11, 'G5', 1]],
+  },
+  {
+    world: 4,
+    scale: [9, 11, 0, 2, 4, 5, 7],
+    chords: [chord('A1', 'A2', 'C3', 'E3'), chord('F2', 'F3', 'A3', 'C4'), chord('G2', 'G3', 'B3', 'D4')],
+    pad: 'organ',
+    lead: 'flute',
+    motif: [[0, 'E5', 1.5], [1.5, 'D5', 0.5], [2, 'C5', 1], [3, 'A4', 1], [4, 'F5', 2], [6, 'E5', 1], [7, 'C5', 1], [8, 'D5', 1.5], [9.5, 'B4', 0.5], [10, 'G4', 1], [11, 'A4', 1]],
+  },
+  {
+    world: 5,
+    scale: [0, 2, 3, 5, 7, 8, 10],
+    chords: [chord('C2', 'C3', 'Eb3', 'G3'), chord('Ab1', 'Ab2', 'C3', 'Eb3'), chord('Bb1', 'Bb2', 'D3', 'F3')],
+    pad: 'strings',
+    lead: 'arp',
+    figure: 'harpsichord',
+    motif: [[0, 'G5', 0.5], [0.5, 'Eb5', 0.5], [1, 'C5', 0.5], [1.5, 'Eb5', 0.5], [2, 'G5', 1], [3, 'F5', 1], [4, 'Eb5', 0.5], [4.5, 'C5', 0.5], [5, 'Ab4', 1], [6, 'C5', 1], [7, 'Eb5', 1], [8, 'D5', 0.5], [8.5, 'F5', 0.5], [9, 'Bb5', 1], [10, 'Ab5', 1], [11, 'G5', 1]],
+  },
+  {
+    world: 6,
+    scale: [11, 1, 3, 5, 6, 8, 10],
+    chords: [chord('B1', 'B2', 'D#3', 'F#3'), chord('C#2', 'C#3', 'F3', 'G#3'), chord('B1', 'B2', 'D#3', 'F#3')],
+    pad: 'choir',
+    lead: 'bell',
+    motif: [[0, 'F#5', 1], [1, 'G#5', 1], [2, 'A#5', 1], [3, 'B5', 1], [4, 'F5', 2, 'bell', 0.7], [6, 'D#5', 2], [8, 'C#5', 1], [9, 'D#5', 1], [10, 'F#5', 2]],
+  },
+];
+
+function overworld(): Theme {
+  const notes: Note[] = [];
+  PHRASES.forEach((p, k) => {
+    const start = k * PHRASE;
+    p.chords.forEach((c, bar) => {
+      const at = start + bar * 4;
+      for (const t of c.tones) notes.push({ at, len: 4, midi: midi(t), inst: p.pad, vel: p.pad === 'pad' ? 0.65 : 0.6 });
+      // World 5 pulses in eighths; the others hold a root and touch its octave.
+      if (p.world === 5) for (let i = 0; i < 8; i++) notes.push({ at: at + i * 0.5, len: 0.4, midi: midi(c.bass), inst: 'bass', vel: i % 2 ? 0.5 : 0.8 });
+      else {
+        notes.push({ at, len: 2.5, midi: midi(c.bass), inst: 'bass', vel: 0.85 });
+        notes.push({ at: at + 3, len: 1, midi: midi(c.bass) + 12, inst: 'bass', vel: 0.45 });
+      }
+      if (p.figure) {
+        const up = [...c.tones.map(midi), midi(c.tones[0]!) + 12];
+        [0, 1, 2, 3, 2, 1, 2, 3].forEach((i, e) => notes.push({ at: at + e * 0.5, len: 0.45, midi: up[i]! + 12, inst: p.figure!, vel: e % 2 ? 0.4 : 0.6, world: p.world }));
+      }
+    });
+    for (const [at, n, len, inst, vel] of p.motif) notes.push({ at: start + at, len, midi: midi(n), inst: inst ?? p.lead, vel: vel ?? 0.85, world: p.world });
+  });
+  const sections = PHRASES.map((p, k) => ({ world: p.world, from: k * PHRASE, to: (k + 1) * PHRASE, scale: p.scale }));
+  // Fixed so the whole theme peaks near 0.85; with motifs dimmed it is a little quieter, never louder.
+  return { id: 'overworld', name: 'The six worlds', bpm: 72, beats: PHRASE * PHRASES.length, scale: [], sections, notes, gain: 1.65 };
+}
+
+/**
+ * The overworld's theme as heard with these worlds open: each locked world's
+ * motif is heard from afar, muffled and quieter; opening it plays it whole.
+ */
+export function overworldWith(open: readonly number[], theme: Theme = THEMES.overworld): Theme {
+  return { ...theme, notes: theme.notes.map((n) => (n.world && !open.includes(n.world) ? { ...n, dim: true } : n)) };
+}
+
+export const THEMES = { title: title(), prologue: prologue(), overworld: overworld() } as const;
