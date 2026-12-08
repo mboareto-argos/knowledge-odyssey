@@ -27,7 +27,7 @@ export function afterOpening(s: State): TrackId | null {
 }
 
 /** Each world's map theme, as the stages of docs/proposals/game-audio.md bring them. */
-const WORLD_THEME: Readonly<Record<string, TrackId>> = { w1: 'world1', w2: 'world2', w3: 'world3', w4: 'world4', w5: 'world5' };
+const WORLD_THEME: Readonly<Record<string, TrackId>> = { w1: 'world1', w2: 'world2', w3: 'world3', w4: 'world4', w5: 'world5', w6: 'world6' };
 /** Each room's variation of its world's theme. */
 const ROOM_THEME: Readonly<Record<string, TrackId>> = {
   'w1-camp': 'camp1',
@@ -42,15 +42,15 @@ const ROOM_THEME: Readonly<Record<string, TrackId>> = {
   'w2-tree': 'tree2',
 };
 /** A boss's fight, wherever it is opened: its room's theme with drums (the guardian's), or its own (the Titan has no room). */
-const FIGHT_THEME: Readonly<Record<string, TrackId>> = { 'w1-guardian': 'guardianFight1', 'w2-hydra': 'hydra2', 'w3-spire': 'devourer3', 'w4-kraken': 'overlord4', 'w5-colossus': 'colossus5' };
+const FIGHT_THEME: Readonly<Record<string, TrackId>> = { 'w1-guardian': 'guardianFight1', 'w2-hydra': 'hydra2', 'w3-spire': 'devourer3', 'w4-kraken': 'overlord4', 'w5-colossus': 'colossus5', 'w6-singularity': 'singularity6' };
 /** What a track may turn into at any moment, rendered ahead so the change is instant: a guardian's room, its fight. */
 export const NEXT_TRACK: Readonly<Partial<Record<TrackId, TrackId>>> = { guardian1: 'guardianFight1' };
 
 /**
  * The music that should play (null: none): the opening's theme for its step;
  * a boss fight, its own; in a room, its own variation, or else its world's
- * theme; on a world's map, the world's theme; on the overworld, and in a
- * world that has no theme yet, "The six worlds".
+ * theme; on a world's map, the world's theme; on the overworld (and in a
+ * world with no theme, which none is now), "The six worlds".
  */
 export function musicTrack(s: State): TrackId | null {
   if (!musicOn(s.sound)) return null;

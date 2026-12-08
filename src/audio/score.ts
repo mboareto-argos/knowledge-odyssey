@@ -56,7 +56,9 @@ export type ThemeName =
   | 'world4'
   | 'overlord4'
   | 'world5'
-  | 'colossus5';
+  | 'colossus5'
+  | 'world6'
+  | 'singularity6';
 
 export interface Theme {
   readonly id: ThemeName;
@@ -978,6 +980,118 @@ function colossus5(): Theme {
   return { id: 'colossus5', name: 'The Production Colossus', bpm: 124, beats: 112, scale: W5_SCALE, notes, gain: 1.49 };
 }
 
+// World 6's gains put both themes near the maps' loudness (about −15 dB RMS).
+/** B lydian: World 6's scale. */
+const W6_SCALE = [11, 1, 3, 5, 6, 8, 10];
+
+/** World 6's motif, as "The six worlds" plays it on its bells. */
+const W6_MOTIF: readonly (readonly [number, string, number])[] = [[0, 'F#5', 1], [1, 'G#5', 1], [2, 'A#5', 1], [3, 'B5', 1], [4, 'F5', 2], [6, 'D#5', 2], [8, 'C#5', 1], [9, 'D#5', 1], [10, 'F#5', 2]];
+
+const W6 = {
+  B: chord('B1', 'B2', 'D#3', 'F#3'),
+  Cs: chord('C#2', 'C#3', 'F3', 'G#3'),
+  Ds: chord('D#2', 'D#3', 'F#3', 'A#3'),
+  Gs: chord('G#1', 'G#2', 'B2', 'D#3'),
+  Fs: chord('F#1', 'F#2', 'A#2', 'C#3'),
+  As: chord('A#1', 'A#2', 'C#3', 'F3'),
+} as const;
+
+/**
+ * A melody heard again in B lydian: each note keeps its step of its own scale
+ * counted from its key's first note (a five-note scale's steps as 1 2 3 5 6),
+ * moved to the nearest B.
+ */
+function inB(line: readonly (readonly [number, string, number])[], tonic: number, scale: readonly number[]): [number, number, number][] {
+  const own = scale.map((pc) => (pc - tonic + 12) % 12).sort((a, b) => a - b);
+  const to = W6_SCALE.map((pc) => (pc - 11 + 12) % 12).sort((a, b) => a - b);
+  const pentatonic = [0, 1, 2, 4, 5];
+  const base = 11 - tonic > 6 ? -1 : 11;
+  return line.map(([at, n, len]) => {
+    const m = midi(n);
+    const d = own.indexOf((((m - tonic) % 12) + 12) % 12);
+    if (d < 0) throw new Error(`${n} is not in its scale`);
+    const octave = Math.floor((m - tonic) / 12);
+    return [at, base + octave * 12 + to[own.length === 5 ? pentatonic[d]! : d]!, len];
+  });
+}
+
+/** Each chord's tones on the choir and the wide pad an octave above, and its root on the bass. */
+function sky(notes: Note[], bars: readonly Chord[], vel = 1): void {
+  bars.forEach((c, bar) => {
+    const at = bar * 4;
+    notes.push({ at, len: 4, midi: midi(c.bass), inst: 'bass', vel: 0.55 * vel });
+    for (const t of c.tones) notes.push({ at, len: 4, midi: midi(t), inst: 'choir', vel: 0.32 * vel }, { at, len: 4, midi: midi(t) + 12, inst: 'pad', vel: 0.3 * vel });
+  });
+}
+
+/**
+ * Beyond Intelligence — World 6's map. B lydian at 68 bpm, sixteen bars
+ * (56 s): floating islands and cosmic structures. The choir and a wide pad
+ * hold the chords, bells sparkle two octaves up; the bells play the motif, the
+ * choir sings it slowly across the sky, the bells take it two steps up, and a
+ * rising line brings it home.
+ */
+function world6(): Theme {
+  const { B, Cs, Ds, Gs, Fs } = W6;
+  const bars: Chord[] = [B, Cs, B, B, Gs, Cs, Ds, B, B, Cs, Fs, Gs, Ds, Cs, Fs, Cs];
+  const notes: Note[] = [];
+  sky(notes, bars);
+  bars.forEach((c, bar) => {
+    const up = [...c.tones.map(midi), midi(c.tones[0]!) + 12];
+    [[1.5, 3], [2.5, 1], [3.5, bar % 2 ? 2 : 0]].forEach(([b, i]) => notes.push({ at: bar * 4 + b!, len: 1, midi: up[i!]! + 24, inst: 'bell', vel: 0.22 }));
+  });
+  tune(notes, 'bell', 0.75, W6_MOTIF);
+  for (const [at, n, len] of W6_MOTIF) notes.push({ at: 16 + at * 2, len: len * 2, midi: midi(n), inst: 'choir', vel: 0.75 });
+  tune(notes, 'bell', 0.75, W6_MOTIF, 40, 2, 0, W6_SCALE);
+  tune(notes, 'choir', 0.7, [[0, 'G#5', 2], [2, 'F5', 2], [4, 'F#5', 2], [6, 'A#5', 2], [8, 'G#5', 4]], 52);
+  return { id: 'world6', name: 'Beyond Intelligence', bpm: 68, beats: 64, scale: W6_SCALE, notes, gain: 2.27 };
+}
+
+/**
+ * The Final Intelligence — World 6's boss, the last. B lydian at 120 bpm,
+ * twenty-eight bars (56 s), drums throughout. It asks what you can discover,
+ * and answers with the journey: each world's motif comes back on that world's
+ * instrument, heard in B lydian — the flute's fields, the forest's bells, the
+ * scribes' harpsichord, the archipelago's organ, the factory's arpeggio — and
+ * then World 6's own on the choir and bells; at last everything plays it
+ * together, two steps up.
+ */
+function singularity6(): Theme {
+  const { B, Cs, Ds, Gs, Fs, As } = W6;
+  const bars: Chord[] = [
+    B, Cs, B, Cs,
+    B, Gs, Fs, Gs, Cs, Fs, B, Fs, Cs, B, Gs, As, Ds, B, Cs,
+    B, Cs, B,
+    Ds, Gs, Fs, Cs, Fs, Cs,
+  ];
+  const notes: Note[] = [];
+  sky(notes, bars, 0.9);
+  bars.forEach((c, bar) => {
+    const at = bar * 4;
+    [0, 0, 7, 0, 0, 7, 12, 7].forEach((o, i) => notes.push({ at: at + i * 0.5, len: 0.4, midi: midi(c.bass) + o, inst: 'bass', vel: i % 2 ? 0.45 : 0.7 }));
+    for (const t of c.tones) notes.push({ at, len: 1.5, midi: midi(t) + 12, inst: 'strings', vel: 0.45 }, { at: at + 2.5, len: 1, midi: midi(t) + 12, inst: 'strings', vel: 0.35 });
+    for (const [b, v] of [[0, 0.7], [1.5, 0.4], [2.5, 0.6]] as const) notes.push({ at: at + b, len: 0.3, midi: midi('B1'), inst: 'kick', vel: v });
+    for (const b of [1, 3]) notes.push({ at: at + b, len: 0.1, midi: midi('F#5'), inst: 'knock', vel: 0.6 });
+    const hats = bar % 4 === 3 ? 16 : 8;
+    for (let i = 0; i < hats; i++) notes.push({ at: at + (i * 4) / hats, len: 0.05, midi: midi('A#6'), inst: 'hat', vel: i % 2 ? 0.3 : 0.55 });
+  });
+  const memories = [
+    [PHRASES[0]!, 2, 'flute'],
+    [PHRASES[1]!, 4, 'bell'],
+    [PHRASES[2]!, 7, 'harpsichord'],
+    [PHRASES[3]!, 9, 'organ'],
+    [PHRASES[4]!, 0, 'arp'],
+  ] as const;
+  memories.forEach(([p, tonic, inst], k) => {
+    for (const [at, m, len] of inB(p.motif.map(([a, n, l]) => [a, n, l] as const), tonic, p.scale)) notes.push({ at: 16 + k * 12 + at, len, midi: m, inst, vel: 0.85 });
+  });
+  tune(notes, 'choir', 0.8, W6_MOTIF, 76);
+  tune(notes, 'bell', 0.7, W6_MOTIF, 76);
+  for (const inst of ['flute', 'bell', 'organ', 'choir'] as const) tune(notes, inst, inst === 'choir' ? 0.75 : 0.5, W6_MOTIF, 88, 2, 0, W6_SCALE);
+  tune(notes, 'choir', 0.75, [[0, 'G#5', 4], [4, 'A#5', 4], [8, 'F5', 4]], 100);
+  return { id: 'singularity6', name: 'The Final Intelligence', bpm: 120, beats: 112, scale: W6_SCALE, notes, gain: 1.35 };
+}
+
 export const THEMES = {
   title: title(),
   prologue: prologue(),
@@ -1002,4 +1116,6 @@ export const THEMES = {
   overlord4: overlord4(),
   world5: world5(),
   colossus5: colossus5(),
+  world6: world6(),
+  singularity6: singularity6(),
 } as const;
