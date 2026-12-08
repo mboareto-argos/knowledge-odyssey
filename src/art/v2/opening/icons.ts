@@ -120,3 +120,47 @@ export function guideIcon(id: GuideIconId): PixelBuffer {
   }
   return b;
 }
+
+/** The sound button's three states (ADR 0031): a speaker with two waves, with one wave and a word bubble, or crossed out. */
+export type SoundIconId = 'on' | 'voice' | 'off';
+
+function speaker(b: PixelBuffer): void {
+  b.rect(1, 6, 3, 5, R('metal', 4)).vline(1, 6, 5, R('metal', 5));
+  for (let i = 0; i < 4; i++) b.vline(4 + i, 5 - i, 7 + i * 2, R('metal', i % 2 ? 5 : 4));
+  b.vline(7, 2, 13, R('metal', 6));
+}
+
+const SOUND_PAINTERS: Readonly<Record<SoundIconId, (b: PixelBuffer) => void>> = {
+  on: (b) => {
+    speaker(b);
+    b.vline(10, 6, 5, R('gold', 5)).set(9, 5, R('gold', 4)).set(9, 11, R('gold', 4));
+    b.vline(13, 4, 9, R('gold', 5)).set(12, 3, R('gold', 4)).set(12, 13, R('gold', 4));
+  },
+  voice: (b) => {
+    speaker(b);
+    b.vline(10, 7, 3, R('gold', 5)).set(9, 6, R('gold', 4)).set(9, 10, R('gold', 4));
+    // A small word bubble: the narrator still speaks.
+    b.rect(11, 1, 5, 4, R('plaster', 5)).set(11, 5, R('plaster', 4));
+    b.set(12, 3, R('ink', 1)).set(14, 3, R('ink', 1));
+  },
+  off: (b) => {
+    speaker(b);
+    line(b, 10, 6, 14, 10, R('crimson', 5));
+    line(b, 14, 6, 10, 10, R('crimson', 5));
+  },
+};
+
+export const SOUND_ICONS = Object.keys(SOUND_PAINTERS) as SoundIconId[];
+
+/** The sound button's icon for a state, outlined, 16 × 16. */
+export function soundIcon(id: SoundIconId): PixelBuffer {
+  const key = `sound-${id}`;
+  let b = cache.get(key);
+  if (!b) {
+    const raw = new PixelBuffer(GUIDE_ICON, GUIDE_ICON);
+    SOUND_PAINTERS[id](raw);
+    b = raw.outline('ink0');
+    cache.set(key, b);
+  }
+  return b;
+}

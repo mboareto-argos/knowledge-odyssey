@@ -19,7 +19,7 @@ export const SAVE_VERSION = 4;
 export const KEYS = {
   save: `${APP_ID}:save`,
   backup: `${APP_ID}:save:backup`,
-  /** View preferences (map only, the prologue and tours seen), apart from the save. */
+  /** View preferences (map only, the prologue and tours seen, the sound), apart from the save. */
   prefs: `${APP_ID}:prefs`,
   corrupt: `${APP_ID}:corrupt:`,
 } as const;

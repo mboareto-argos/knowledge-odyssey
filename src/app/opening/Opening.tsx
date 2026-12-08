@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
+import { narrator } from '../../audio/narrator';
 import { JOURNEY } from '../../content/journey';
+import { NAME_QUESTION_ID, prologueId } from '../../content/narration';
 import { NAME_AFTER, NAME_QUESTION, PROLOGUE, TAGLINE, written } from '../../content/opening';
 import { PLAYER_DEFAULTS } from '../../content/player';
 import { downloadSave, RESET_WORD, SaveDialog } from '../SaveMenu';
@@ -11,6 +13,7 @@ import { ago, hasProgress, type Opening as Step } from './flow';
 import { GuidePages } from './GuidePages';
 import { ChroniclerSprite, TitleVista } from './OpeningArt';
 import { ProloguePlayer } from './ProloguePlayer';
+import { SoundButton, useOpeningMusic } from './Sound';
 
 /**
  * The opening (ADR 0030): the title on every launch, then — for a new
@@ -26,6 +29,7 @@ export function Opening() {
 function OpeningScreen({ step }: { step: Step }) {
   const go = useApp((s) => s.openingDo);
   const labelled = step.step === 'title' ? 'opening-title' : 'opening-heading';
+  useOpeningMusic(step.step);
 
   // Escape steps back where there is a step to go back to; the title itself has nowhere to go.
   useEffect(() => {
@@ -49,6 +53,7 @@ function OpeningScreen({ step }: { step: Step }) {
         {step.step === 'written' && <Written />}
         {step.step === 'guide' && <Guide />}
       </div>
+      <SoundButton className="opening-sound" />
     </div>
   );
 }
@@ -156,7 +161,7 @@ function Confirm() {
 /** The prologue's panels; a new journey stops before the last, which follows the name. */
 function Prologue({ replay }: { replay: boolean }) {
   const go = useApp((s) => s.openingDo);
-  const lines = useMemo(() => PROLOGUE.slice(0, replay ? PROLOGUE.length : NAME_AFTER).map((p, i) => ({ scene: i, text: p.text, n: i + 1 })), [replay]);
+  const lines = useMemo(() => PROLOGUE.slice(0, replay ? PROLOGUE.length : NAME_AFTER).map((p, i) => ({ scene: i, text: p.text, n: i + 1, voice: prologueId(i) })), [replay]);
   return <ProloguePlayer lines={lines} last={replay ? 'Back to the title' : 'Continue'} onDone={() => go('prologueDone')} />;
 }
 
@@ -164,6 +169,13 @@ function NameStep() {
   const rename = useApp((s) => s.rename);
   const go = useApp((s) => s.openingDo);
   const [name, setName] = useState('');
+  const voiceOn = useApp((s) => s.sound !== 'off');
+  // The Chronicler asks the question aloud (ADR 0031); muted, it stops.
+  useEffect(() => {
+    if (!voiceOn) return;
+    void narrator.say(NAME_QUESTION_ID);
+    return () => narrator.stop();
+  }, [voiceOn]);
   return (
     <Card kicker="The Chronicler" title={NAME_QUESTION}>
       <ChroniclerSprite scale={3} className="chronicler-portrait" />
@@ -206,7 +218,7 @@ function Written() {
   const lines = useMemo(
     () => [
       { scene: NAME_AFTER - 1, text: written(name, level.title, level.level) },
-      ...PROLOGUE.slice(NAME_AFTER).map((p, i) => ({ scene: NAME_AFTER + i, text: p.text, n: NAME_AFTER + i + 1 })),
+      ...PROLOGUE.slice(NAME_AFTER).map((p, i) => ({ scene: NAME_AFTER + i, text: p.text, n: NAME_AFTER + i + 1, voice: prologueId(NAME_AFTER + i) })),
     ],
     [name, level.title, level.level],
   );

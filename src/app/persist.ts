@@ -1,3 +1,4 @@
+import { isSound } from '../audio/sound';
 import { KEYS, loadSave, mergeJournals, parseSave, writeSave, type KeyValue, type SaveData } from '../persistence/save';
 import { useApp } from './store';
 
@@ -17,22 +18,23 @@ export function connectPersistence(store: KeyValue | null, opts: { now?: () => D
     return () => {};
   }
 
-  // View preferences (map only, the prologue and the tours seen): not progress, so they live apart from the save and are kept during demos too.
+  // View preferences (map only, the prologue and the tours seen, the sound): not progress, so they live apart from the save and are kept during demos too.
   try {
     const prefs: unknown = JSON.parse(store.getItem(KEYS.prefs) ?? '{}');
     if (prefs && typeof prefs === 'object') {
-      const p = prefs as { mapOnly?: unknown; prologueSeen?: unknown; tourMap?: unknown; tourRoom?: unknown };
+      const p = prefs as { mapOnly?: unknown; prologueSeen?: unknown; tourMap?: unknown; tourRoom?: unknown; sound?: unknown };
       if (p.mapOnly === true) app().setMapOnly(true);
       if (p.prologueSeen === true) app().setPrologueSeen(true);
       app().setToursSeen({ map: p.tourMap === true, room: p.tourRoom === true });
+      if (isSound(p.sound)) app().setSound(p.sound);
     }
   } catch {
     // Damaged preferences are ignored.
   }
   const unsubscribePrefs = useApp.subscribe((s, prev) => {
-    if (s.mapOnly === prev.mapOnly && s.prologueSeen === prev.prologueSeen && s.toursSeen === prev.toursSeen) return;
+    if (s.mapOnly === prev.mapOnly && s.prologueSeen === prev.prologueSeen && s.toursSeen === prev.toursSeen && s.sound === prev.sound) return;
     try {
-      store.setItem(KEYS.prefs, JSON.stringify({ mapOnly: s.mapOnly, prologueSeen: s.prologueSeen, tourMap: s.toursSeen.map, tourRoom: s.toursSeen.room }));
+      store.setItem(KEYS.prefs, JSON.stringify({ mapOnly: s.mapOnly, prologueSeen: s.prologueSeen, tourMap: s.toursSeen.map, tourRoom: s.toursSeen.room, sound: s.sound }));
     } catch {
       // A preference that cannot be saved is not worth a notice.
     }
