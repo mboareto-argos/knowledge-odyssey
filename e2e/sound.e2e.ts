@@ -1,4 +1,4 @@
-import { enterGame, expect, fakeAudio, mapCanvas, pickFirstRoom, test } from './fixtures';
+import { enterGame, expect, fakeAudio, mapCanvas, pickFirstRoom, seedSave, test } from './fixtures';
 
 // The game's sound (ADR 0032): effects for what happens, the mute button and M everywhere, the switches in the menu.
 
@@ -100,4 +100,31 @@ test.describe('the game’s sound', () => {
     const a = await audio();
     expect(a.starts - a.stops).toBe(1);
   });
+
+  test('plays the guardian’s room, and its fight with drums, wherever the fight opens', async ({ page }) => {
+    const audio = await fakeAudio(page);
+    await seedSave(page, 'preBoss');
+    await enterGame(page);
+    const last = async () => (await audio()).music.at(-1);
+    const nextBoss = page.locator('.hud .next-boss button');
+
+    // The guardian's gate: its room's theme.
+    await nextBoss.click();
+    await page.getByRole('button', { name: /^Enter The Guardian/ }).click();
+    const room = page.locator('.interior[role="dialog"]');
+    await expect(room).toBeVisible();
+    // The room and its fight loop for as long; once both are rendered (the fight ahead, at once), the quieter is the room.
+    await expect.poll(last, { timeout: 15_000 }).toMatch(/^guardian1/);
+    await room.getByRole('button', { name: 'Back to the map' }).first().click();
+    await expect(room).toBeHidden();
+    await expect.poll(last, { timeout: 15_000 }).toBe('world1');
+
+    // The fight, from the map: the guardian's theme with drums, and World 1's again once it is left.
+    await nextBoss.click();
+    await page.getByRole('button', { name: 'Enter the boss fight' }).click();
+    await expect.poll(last, { timeout: 15_000 }).toBe('guardianFight1');
+    await page.getByRole('button', { name: 'Leave the boss fight' }).click();
+    await expect.poll(last, { timeout: 15_000 }).toBe('world1');
+  });
 });
+

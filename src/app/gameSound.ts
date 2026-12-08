@@ -29,17 +29,30 @@ export function afterOpening(s: State): TrackId | null {
 /** Each world's map theme, as the stages of docs/proposals/game-audio.md bring them. */
 const WORLD_THEME: Readonly<Record<string, TrackId>> = { w1: 'world1' };
 /** Each room's variation of its world's theme. */
-const ROOM_THEME: Readonly<Record<string, TrackId>> = { 'w1-camp': 'camp1' };
+const ROOM_THEME: Readonly<Record<string, TrackId>> = {
+  'w1-camp': 'camp1',
+  'w1-library': 'library1',
+  'w1-observatory': 'observatory1',
+  'w1-cottage': 'cottage1',
+  'w1-stones': 'stones1',
+  'w1-yard': 'yard1',
+  'w1-guardian': 'guardian1',
+};
+/** A boss's fight: its room's theme with drums, wherever the fight is opened. */
+const FIGHT_THEME: Readonly<Record<string, TrackId>> = { 'w1-guardian': 'guardianFight1' };
+/** What a track may turn into at any moment, rendered ahead so the change is instant: a guardian's room, its fight. */
+export const NEXT_TRACK: Readonly<Partial<Record<TrackId, TrackId>>> = { guardian1: 'guardianFight1' };
 
 /**
  * The music that should play (null: none): the opening's theme for its step;
- * in a room, its own variation, or else its world's theme; on a world's map
- * (and its boss fight), the world's theme; on the overworld, and in a world
- * that has no theme yet, "The six worlds".
+ * a boss fight, its own; in a room, its own variation, or else its world's
+ * theme; on a world's map, the world's theme; on the overworld, and in a
+ * world that has no theme yet, "The six worlds".
  */
 export function musicTrack(s: State): TrackId | null {
   if (!musicOn(s.sound)) return null;
   if (s.opening) return themeFor(s.opening.step);
+  if (s.bossFight && FIGHT_THEME[s.bossFight]) return FIGHT_THEME[s.bossFight]!;
   const world = s.interior ? JOURNEY.nodes.find((n) => n.id === s.interior)?.world : s.view;
   return (s.interior && ROOM_THEME[s.interior]) || (world && WORLD_THEME[world]) || mapTrack(s);
 }
@@ -107,6 +120,8 @@ export function useGameSound(): void {
 
   useEffect(() => {
     music.want(track);
+    const next = track && NEXT_TRACK[track];
+    if (next) music.preload(next);
   }, [track]);
 
   useEffect(() => {

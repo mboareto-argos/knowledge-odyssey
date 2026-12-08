@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { themeFor } from '../app/opening/Sound';
-import { EFFECTS_GAIN, FANFARE_GAIN, DUCKED_GAIN, MUSIC_GAIN, MusicPlayer, overworldTrack, RESUME_WITHIN, trackTheme } from './music';
+import { EFFECTS_GAIN, FANFARE_GAIN, DUCKED_GAIN, family, MUSIC_GAIN, MusicPlayer, overworldTrack, RESUME_WITHIN, trackTheme } from './music';
 import { loopSeconds, midi, overworldWith, scaleAt, THEMES } from './score';
 import { anyHeard, effectsOn, musicOn, readSound, SOUND_DEFAULT, soundState, toggleMute, voiceOn } from './sound';
 import { envelope, pluck, renderTheme, VOICES, wav } from './synth';
@@ -274,6 +274,29 @@ describe('the music player', () => {
     expect(buffers.has('overworld:1')).toBe(false);
     expect(buffers.has('title')).toBe(false);
   }, 20_000);
+
+  it('follows a guardian’s room with its fight at the same point, back again when it ends, keeping both', async () => {
+    const { ctx, log } = fakeContext();
+    const p = new MusicPlayer(() => ctx as unknown as AudioContext);
+    const buffers = (p as unknown as { buffers: Map<string, unknown> }).buffers;
+    expect(family('guardianFight1')).toBe('guardian1');
+    expect(family('overworld:12')).toBe('overworld');
+    p.unlock();
+    ctx.currentTime = 0;
+    p.want('guardian1');
+    p.preload('guardianFight1');
+    await settle(p, 'guardian1');
+    ctx.currentTime = 10;
+    p.want('guardianFight1');
+    await settle(p, 'guardianFight1');
+    expect(log.at(-1)).toBe('start loop=true at 10 offset 10');
+    // The fight ends 30 s later: the room carries on from where the fight is, not from where it was left.
+    ctx.currentTime = 40;
+    p.want('guardian1');
+    await settle(p, 'guardian1');
+    expect(log.at(-1)).toBe('start loop=true at 40 offset 40');
+    expect([...buffers.keys()].sort()).toEqual(['guardian1', 'guardianFight1']);
+  }, 30_000);
 
   it('picks a loop left a moment ago up where it was, and starts one left long ago from the top', async () => {
     const { ctx, log } = fakeContext();

@@ -95,6 +95,21 @@ export function pluck(f: number, rate: number, n: number, keep: number, bright: 
   return y;
 }
 
+/** Deterministic white noise at time `t` (s): the same sample for the same instant, on every render. */
+const hiss = (t: number) => {
+  let x = Math.round(t * 44100) * 0x9e3779b1;
+  x ^= x >>> 15;
+  x = Math.imul(x, 0x85ebca6b);
+  x ^= x >>> 13;
+  return ((x >>> 0) / 0xffffffff) * 2 - 1;
+};
+/** A kick drum: a sine whose pitch falls fast from four times the note to the note itself. */
+const KICK_FALL = 0.035;
+const kick = (p: number, f: number) => {
+  const t = p / f;
+  return Math.sin(TAU * (f * t + 3 * f * KICK_FALL * (1 - Math.exp(-t / KICK_FALL))));
+};
+
 /** How a locked world's motif is heard: from afar, muffled. */
 export const DIM = { gain: 0.38, lowpass: 650 };
 
@@ -118,6 +133,10 @@ export const VOICES: Readonly<Record<Instrument, Voice>> = {
   // Four drawbars: a small organ.
   // A nylon string, plucked: the camp's guitar and the harps.
   pluck: { attack: 0.002, decay: 0, sustain: 1, release: 0.25, level: 0.22, lowpass: 4000, wave: () => 0, pluck: { keep: 0.996, bright: 0.45 } },
+  // Percussion: a kick, a closed hat (a short burst of noise) and a wooden knock.
+  kick: { attack: 0.001, decay: 0.32, sustain: 0, release: 0.05, level: 0.3, lowpass: 900, wave: kick },
+  hat: { attack: 0.001, decay: 0.06, sustain: 0, release: 0.03, level: 0.07, wave: (p, f) => hiss(p / f) },
+  knock: { attack: 0.001, decay: 0.09, sustain: 0, release: 0.03, level: 0.13, lowpass: 6000, wave: (p, f) => Math.sin(TAU * p) + 0.5 * Math.sin(TAU * 2.4 * p) + 0.3 * hiss(p / f) },
   organ: { attack: 0.03, decay: 0.1, sustain: 1, release: 0.18, level: 0.065, lowpass: 3000, wave: (p) => Math.sin(TAU * p) + 0.5 * Math.sin(TAU * 2 * p) + 0.3 * Math.sin(TAU * 3 * p) + 0.18 * Math.sin(TAU * 4 * p) },
 };
 
