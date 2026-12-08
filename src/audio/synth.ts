@@ -24,6 +24,8 @@ export interface Voice {
   readonly lowpass?: number;
   /** One sample of the raw waveform at phase `p` (cycles) for frequency `f`. */
   wave(p: number, f: number): number;
+  /** A plucked string instead of the waveform (Karplus–Strong): how much of each round trip is kept (0–1), and the pluck's brightness (0–1). */
+  readonly pluck?: { readonly keep: number; readonly bright: number };
 }
 
 const TAU = Math.PI * 2;
@@ -49,6 +51,50 @@ const ah = (p: number, f: number) => {
   }
   return s * 0.35;
 };
+/** A small generator of noise from a seed, so a plucked note sounds the same every time it is rendered. */
+function noise(seed: number): () => number {
+  let x = seed >>> 0 || 1;
+  return () => {
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    return ((x >>> 0) / 0xffffffff) * 2 - 1;
+  };
+}
+
+/**
+ * A plucked string (Karplus–Strong): a burst of noise one period long goes
+ * round a delay line, averaged with its neighbour each time, so it rings at
+ * the note's pitch and dulls as it dies. The period is read between samples
+ * (cubic interpolation), so high notes stay in tune. `n` samples, deterministic for a given seed.
+ */
+export function pluck(f: number, rate: number, n: number, keep: number, bright: number, seed: number): Float32Array {
+  const y = new Float32Array(n);
+  const period = rate / f;
+  const first = Math.min(n, Math.ceil(period) + 3);
+  const rnd = noise(seed);
+  // The burst, softened by a one-pole filter (a duller pluck for less brightness) and with its average taken out.
+  let lp = 0;
+  for (let i = 0; i < first; i++) y[i] = lp += (0.2 + 0.8 * bright) * (rnd() - lp);
+  let mean = 0;
+  for (let i = 0; i < first; i++) mean += y[i]!;
+  mean /= first;
+  for (let i = 0; i < first; i++) y[i]! -= mean;
+  // The averaging adds half a sample of delay; the rest is read between samples (cubic Lagrange, in tune up high).
+  const lag = period - 0.5;
+  const at = (d: number) => {
+    const i = Math.floor(d);
+    const x = d - i;
+    const [a, b, c, e] = [y[i - 1]!, y[i]!, y[i + 1]!, y[i + 2]!];
+    return (-x * (x - 1) * (x - 2) * a) / 6 + ((x + 1) * (x - 1) * (x - 2) * b) / 2 - ((x + 1) * x * (x - 2) * c) / 2 + ((x + 1) * x * (x - 1) * e) / 6;
+  };
+  for (let i = first; i < n; i++) {
+    const d = i - lag;
+    y[i] = keep * 0.5 * (at(d) + at(d - 1));
+  }
+  return y;
+}
+
 /** How a locked world's motif is heard: from afar, muffled. */
 export const DIM = { gain: 0.38, lowpass: 650 };
 
@@ -70,6 +116,8 @@ export const VOICES: Readonly<Record<Instrument, Voice>> = {
   // Formant-weighted harmonics: voices singing "ah".
   choir: { attack: 0.8, decay: 1, sustain: 0.85, release: 1.5, level: 0.075, lowpass: 2600, wave: (p, f) => ah(p, f) },
   // Four drawbars: a small organ.
+  // A nylon string, plucked: the camp's guitar and the harps.
+  pluck: { attack: 0.002, decay: 0, sustain: 1, release: 0.25, level: 0.22, lowpass: 4000, wave: () => 0, pluck: { keep: 0.996, bright: 0.45 } },
   organ: { attack: 0.03, decay: 0.1, sustain: 1, release: 0.18, level: 0.065, lowpass: 3000, wave: (p) => Math.sin(TAU * p) + 0.5 * Math.sin(TAU * 2 * p) + 0.3 * Math.sin(TAU * 3 * p) + 0.18 * Math.sin(TAU * 4 * p) },
 };
 
@@ -100,11 +148,12 @@ function renderNote(out: Float32Array, n: Note, rate: number, spb: number): void
   const a = cut ? 1 - Math.exp((-TAU * cut) / rate) : 1;
   const b = n.dim ? 1 - Math.exp((-TAU * DIM.lowpass) / rate) : 1;
   const vel = n.vel * (n.dim ? DIM.gain : 1);
+  const string = v.pluck ? pluck(f, rate, total, v.pluck.keep, v.pluck.bright, n.midi * 7919 + Math.round(n.at * 1000)) : null;
   let y = 0;
   let z = 0;
   for (let i = 0; i < total; i++) {
     const t = i / rate;
-    const x = v.wave(f * t, f) * envelope(v, t, held) * v.level * vel;
+    const x = (string ? string[i]! : v.wave(f * t, f)) * envelope(v, t, held) * v.level * vel;
     y += a * (x - y);
     z += b * (y - z);
     out[(start + i) % period]! += z;

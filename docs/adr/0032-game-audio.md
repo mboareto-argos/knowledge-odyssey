@@ -1,6 +1,6 @@
 # ADR 0032 — Sound effects, the mix and the sound controls
 
-Status: accepted · stages 1–2 implemented (effects, mix, controls; the overworld's music) · 2026-12-08
+Status: accepted · stages 1–2 and World 1's map and camp implemented (effects, mix, controls; the overworld's music; World 1's theme and the camp's) · 2026-12-08
 
 ## Context
 
@@ -117,6 +117,38 @@ Fanfares are *complete*, *levelUp*, *mastery*, *worldOpen* and *bossWin*.
   version starts rendering (about half a second to a second and a half), so
   Continue cross-fades straight into it.
 
+### World 1's map and camp (stage 3, first approval)
+
+- **"The Foundations"** (`THEMES.world1`): World 1's map, D major pentatonic at
+  80 bpm, sixteen bars (48 s). A plucked string keeps time; the flute sings
+  World 1's motif — the one "The six worlds" passes through — and answers it;
+  the harpsichord takes the tune over strings in the second half. Its chords
+  stay within the five notes (no G, no C♯), open and unresolved.
+- **"By the fire"** (`THEMES.camp1`): the camp's variation, 66 bpm, twelve bars
+  (44 s): the plucked string alone and low, a pad, the motif once on the flute
+  an octave down, the string answering it. Both approved by ear from
+  `docs/proposals/game-audio-world1.m4a` (`npx tsx scripts/world1-preview.ts <out.wav>`).
+- **A plucked string** (`pluck` in `src/audio/synth.ts`): Karplus–Strong, a
+  burst of seeded noise round a delay line read with cubic interpolation, so it
+  is the same on every render and in tune within half a cent up to A5.
+- **Loudness, not peak.** World themes have a fixed gain set so they sit at the
+  overworld's loudness (about −15 dB RMS): going from one map to the other, or
+  into a room, does not jump.
+- **The director** now picks, past the opening: a room's own variation, else
+  its world's theme; a world's map (and its boss fight) its world's theme; the
+  overworld, and a world without a theme yet, "The six worlds". World 1's
+  other rooms and the guardian play "The Foundations" until their own
+  variations (the second approval of stage 3).
+- **Picking up where it was.** A loop left less than 90 s ago starts again
+  where it was left: out of the camp, the map has not moved on; back in, the
+  fire carries on. Versions of one theme still follow each other at the loop's
+  point; anything else starts from the top.
+- **Only the loops in use are kept**: the one playing, the one just left (the
+  map under a room, the room just walked out of) unless it was a version of
+  the same theme, and one rendered ahead. Over the opening, the music that
+  follows it renders ahead: World 1's for a new journey, the map's for a
+  journey under way.
+
 ### Testing
 
 - Unit: every effect renders to its length, at its peak, below full scale,
@@ -130,12 +162,20 @@ Fanfares are *complete*, *levelUp*, *mastery*, *worldOpen* and *bossWin*.
   version taking over at the loop's point and freeing the old, a preloaded one
   kept under the title; the director's track for the opening, the map, a demo,
   Music off and mute.
+- Unit (stage 3): the plucked string's tuning and determinism come with the
+  themes' scale, loop and seam checks; the player picks a loop left a moment
+  ago up where it was, starts one left long ago from the top, and keeps only
+  the loops in use; the director's track for World 1's map, the camp, another
+  World 1 room, the boss fight, a world without a theme and the overworld; the
+  track rendered ahead over the opening.
 - Smoke (`e2e/sound.e2e.ts`): with a stand-in AudioContext that names each
   effect by its rendered length, a locked world is refused, maps are travelled
   between, a room's doors and footsteps are heard, the menu opens with its
   sound, *Effects* off silences the effects, the map's music plays, and the
   mute button and M stop it and bring it back with the switches kept. The
-  opening's smoke test now ends with the journal's theme cross-fading into the map's. Other smoke tests stay muted (the
+  opening's smoke test now ends with the journal's theme cross-fading into the map's. The stand-in also names each music
+  loop by its length: World 1's map plays its theme, the camp its own, the
+  map's again on the way out, and "The six worlds" on the overworld. Other smoke tests stay muted (the
   fixture stores the old *off*, which also covers the migration).
 
 ## Consequences
@@ -145,7 +185,8 @@ Fanfares are *complete*, *levelUp*, *mastery*, *worldOpen* and *bossWin*.
 - Effects cost no download; rendering one takes a few milliseconds the first
   time it is wanted.
 - The music no longer stops at the map: the opening hands over to "The six
-  worlds", and opening a world is heard in it. Each world's and each room's
-  themes (stages 3–5) will take over from it on their maps and in their rooms.
+  worlds", and opening a world is heard in it. World 1 has its own theme and
+  the camp its variation; the other rooms' and worlds' themes (stages 3–5)
+  will take over from "The six worlds" on their maps and in their rooms.
 - The preference's old three-state form is still read, so a device that last
   ran the opening's first version keeps its choice.

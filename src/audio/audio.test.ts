@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { themeFor } from '../app/opening/Sound';
-import { EFFECTS_GAIN, FANFARE_GAIN, DUCKED_GAIN, MUSIC_GAIN, MusicPlayer, overworldTrack, trackTheme } from './music';
+import { EFFECTS_GAIN, FANFARE_GAIN, DUCKED_GAIN, MUSIC_GAIN, MusicPlayer, overworldTrack, RESUME_WITHIN, trackTheme } from './music';
 import { loopSeconds, midi, overworldWith, scaleAt, THEMES } from './score';
 import { anyHeard, effectsOn, musicOn, readSound, SOUND_DEFAULT, soundState, toggleMute, voiceOn } from './sound';
-import { envelope, renderTheme, VOICES, wav } from './synth';
+import { envelope, pluck, renderTheme, VOICES, wav } from './synth';
 import { fakeContext } from './testing';
 
 const RATE = 11025;
@@ -26,14 +26,38 @@ describe('the score', () => {
         expect(n.vel).toBeGreaterThan(0);
         expect(n.vel).toBeLessThanOrEqual(1);
       }
-      // The opening's loops are short; the overworld's passes through six worlds.
-      expect(loopSeconds(t)).toBeGreaterThanOrEqual(t.id === 'overworld' ? 50 : 25);
-      expect(loopSeconds(t)).toBeLessThanOrEqual(t.id === 'overworld' ? 70 : 40);
+      // The opening's loops are short; the overworld's passes through six worlds; a world's map and rooms sit between.
+      const [lo, hi] = t.id === 'overworld' ? [50, 70] : t.id === 'title' || t.id === 'prologue' ? [25, 40] : [35, 60];
+      expect(loopSeconds(t)).toBeGreaterThanOrEqual(lo);
+      expect(loopSeconds(t)).toBeLessThanOrEqual(hi);
     });
   }
 });
 
 describe('the synthesizer', () => {
+  it('plucks a string in tune, dying away, the same every time', () => {
+    const rate = 22050;
+    for (const f of [110, 293.66, 440, 880]) {
+      const y = pluck(f, rate, rate, 0.996, 0.45, 7);
+      // The pitch, by autocorrelation between 0.2 and 0.4 s, refined between lags.
+      const [a, b] = [Math.floor(rate * 0.2), Math.floor(rate * 0.4)];
+      const corr = (lag: number) => {
+        let c = 0;
+        for (let i = a; i < b; i++) c += y[i]! * y[i + lag]!;
+        return c;
+      };
+      let best = 0;
+      for (let lag = Math.floor((rate / f) * 0.8); lag < (rate / f) * 1.25; lag++) if (!best || corr(lag) > corr(best)) best = lag;
+      const [p, q, r] = [corr(best - 1), corr(best), corr(best + 1)];
+      const heard = rate / (best + (0.5 * (p - r)) / (p - 2 * q + r));
+      expect(Math.abs(1200 * Math.log2(heard / f))).toBeLessThan(2);
+      const energy = (from: number) => y.slice(from, from + 2205).reduce((e, x) => e + x * x, 0);
+      // Low strings ring longest: even the lowest has lost three quarters of its energy after a second.
+      expect(energy(rate - 2205)).toBeLessThan(energy(0) / 4);
+      expect(pluck(f, rate, rate, 0.996, 0.45, 7)).toEqual(y);
+    }
+  });
+
   it('shapes each note: up during the attack, held at the sustain, silent after the release', () => {
     const v = VOICES.pad;
     expect(envelope(v, -0.1, 2)).toBe(0);
@@ -52,9 +76,9 @@ describe('the synthesizer', () => {
         peak = Math.max(peak, Math.abs(out[i]!));
         step = Math.max(step, Math.abs(out[i]! - out[i - 1]!));
       }
-      // The opening's themes are normalised to 0.9; the overworld's has a fixed gain that lands near it.
+      // The opening's themes are normalised to 0.9; the others have a fixed gain, set by loudness, that peaks below it.
       if (t.gain === undefined) expect(peak).toBeCloseTo(0.9, 5);
-      else expect(peak).toBeGreaterThan(0.75), expect(peak).toBeLessThan(0.95);
+      else expect(peak).toBeGreaterThan(0.6), expect(peak).toBeLessThan(0.95);
       // Played on repeat, the jump from the last sample to the first is no bigger than the music's own steps.
       expect(Math.abs(out[0]! - out[out.length - 1]!)).toBeLessThan(step);
       // Deterministic: the same theme renders the same samples.
@@ -246,14 +270,46 @@ describe('the music player', () => {
     p.want('overworld:12');
     await settle(p, 'overworld:12');
     expect(log.at(-1)).toBe('start loop=true at 70 offset 10');
+    // Only the loop playing is kept: the version it took over from, and the title left before, are freed.
     expect(buffers.has('overworld:1')).toBe(false);
-    expect(buffers.has('title')).toBe(true);
-    // Another theme starts from its beginning.
-    ctx.currentTime = 80;
-    p.want('title');
-    await settle(p, 'title');
-    expect(log.at(-1)).toBe('start loop=true at 80 offset 0');
+    expect(buffers.has('title')).toBe(false);
   }, 20_000);
+
+  it('picks a loop left a moment ago up where it was, and starts one left long ago from the top', async () => {
+    const { ctx, log } = fakeContext();
+    const p = new MusicPlayer(() => ctx as unknown as AudioContext);
+    const buffers = (p as unknown as { buffers: Map<string, unknown> }).buffers;
+    p.unlock();
+    ctx.currentTime = 0;
+    p.want('world1');
+    await settle(p, 'world1');
+    // Into the camp 20 s in: the camp starts from its top, and the map is kept for the way out.
+    ctx.currentTime = 20;
+    p.want('camp1');
+    await settle(p, 'camp1');
+    expect(log.at(-1)).toBe('start loop=true at 20 offset 0');
+    expect(buffers.has('world1')).toBe(true);
+    // Out after 30 s: the map carries on from where it was left (20 s into its 48 s loop).
+    ctx.currentTime = 50;
+    p.want('world1');
+    await settle(p, 'world1');
+    expect(log.at(-1)).toBe('start loop=true at 50 offset 20');
+    // Back in at once: the camp picks up 30 s in.
+    ctx.currentTime = 55;
+    p.want('camp1');
+    await settle(p, 'camp1');
+    expect(log.at(-1)).toBe('start loop=true at 55 offset 30');
+    // Out to the overworld: the map is freed, the camp kept as the one just left.
+    ctx.currentTime = 60;
+    p.want('overworld:1');
+    await settle(p, 'overworld:1');
+    expect([...buffers.keys()].sort()).toEqual(['camp1', 'overworld:1']);
+    // The camp again, long after: from the top.
+    ctx.currentTime = 60 + RESUME_WITHIN;
+    p.want('camp1');
+    await settle(p, 'camp1');
+    expect(log.at(-1)).toBe(`start loop=true at ${60 + RESUME_WITHIN} offset 0`);
+  }, 30_000);
 
   it('does nothing without an AudioContext', async () => {
     const p = new MusicPlayer(() => null);

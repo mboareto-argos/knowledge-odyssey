@@ -5,7 +5,7 @@
  * nothing here makes a sound.
  */
 
-export type Instrument = 'pad' | 'arp' | 'bass' | 'bell' | 'flute' | 'harpsichord' | 'strings' | 'choir' | 'organ';
+export type Instrument = 'pad' | 'arp' | 'bass' | 'bell' | 'flute' | 'harpsichord' | 'strings' | 'choir' | 'organ' | 'pluck';
 
 export interface Note {
   /** Start, in beats from the start of the loop. */
@@ -34,7 +34,7 @@ export interface Section {
 }
 
 export interface Theme {
-  readonly id: 'title' | 'prologue' | 'overworld';
+  readonly id: 'title' | 'prologue' | 'overworld' | 'world1' | 'camp1';
   readonly name: string;
   readonly bpm: number;
   /** Length of the loop, in beats. */
@@ -260,4 +260,90 @@ export function overworldWith(open: readonly number[], theme: Theme = THEMES.ove
   return { ...theme, notes: theme.notes.map((n) => (n.world && !open.includes(n.world) ? { ...n, dim: true } : n)) };
 }
 
-export const THEMES = { title: title(), prologue: prologue(), overworld: overworld() } as const;
+/** D major pentatonic: World 1's scale. */
+const W1_SCALE = [2, 4, 6, 9, 11];
+
+/** World 1's motif, as "The six worlds" plays it: [beat, note, beats held]. */
+const W1_MOTIF: readonly (readonly [number, string, number])[] = [[0, 'A4', 1], [1, 'B4', 1], [2, 'D5', 2], [4, 'E5', 1], [5, 'D5', 1], [6, 'B4', 2], [8, 'A4', 1.5], [9.5, 'F#4', 0.5], [10, 'A4', 2]];
+
+/** The chords World 1 moves through, all within its five notes (no G, no C#: open, unresolved, morning). */
+const W1 = {
+  D: chord('D2', 'D3', 'F#3', 'A3'),
+  Bm: chord('B1', 'B2', 'D3', 'F#3'),
+  A: chord('A1', 'A2', 'B2', 'E3'),
+  E: chord('E2', 'E3', 'A3', 'B3'),
+  Fm: chord('F#2', 'F#3', 'A3', 'E4'),
+} as const;
+
+/** A fingerpicked pattern over a chord: [eighth, which tone (0 = bass's octave), loudness]. */
+const PICK: readonly (readonly [number, number, number])[] = [[0, 0, 0.8], [1, 2, 0.45], [2, 1, 0.55], [3, 3, 0.45], [4, 2, 0.6], [5, 3, 0.4], [6, 1, 0.5], [7, 2, 0.4]];
+
+/** The pattern's notes over a chord: its root an octave up, then its tones and the root's octave above them. */
+function picked(c: Chord, at: number, octave = 12, vel = 1, inst: Instrument = 'pluck'): Note[] {
+  const tones = [midi(c.bass) + 12, ...c.tones.map((t) => midi(t) + octave)];
+  return PICK.map(([e, k, v]) => ({ at: at + e * 0.5, len: 0.9, midi: tones[Math.min(k, tones.length - 1)]!, inst, vel: v * vel }));
+}
+
+/**
+ * The Foundations — World 1's map. D major pentatonic at 80 bpm, sixteen
+ * bars (48 s): fields in the morning, a day of study ahead. A plucked string
+ * keeps time; the flute sings World 1's motif (the one "The six worlds"
+ * passes through) and answers it; in the second half the harpsichord takes
+ * the tune over the strings, and the flute comes back for the last bars.
+ */
+function world1(): Theme {
+  const { D, Bm, A, E, Fm } = W1;
+  const bars: Chord[] = [D, Bm, A, D, D, E, Bm, A, Bm, D, E, A, Fm, Bm, E, A];
+  const notes: Note[] = [];
+  bars.forEach((c, bar) => {
+    const at = bar * 4;
+    notes.push(...picked(c, at));
+    notes.push({ at, len: 3, midi: midi(c.bass), inst: 'bass', vel: 0.75 });
+    // The first half breathes on a pad; the second swells on strings.
+    for (const t of c.tones) notes.push({ at, len: 4, midi: midi(t), inst: bar < 8 ? 'pad' : 'strings', vel: bar < 8 ? 0.5 : 0.42 });
+  });
+  const tune: [number, string, number, Instrument, number?][] = [
+    // The motif, then its answer, rising to the high D and settling on A.
+    ...W1_MOTIF.map(([at, n, len]): [number, string, number, Instrument] => [at, n, len, 'flute']),
+    [16, 'D5', 1, 'flute'], [17, 'E5', 1, 'flute'], [18, 'F#5', 2, 'flute'], [20, 'A5', 1.5, 'flute'], [21.5, 'F#5', 0.5, 'flute'], [22, 'E5', 2, 'flute'],
+    [24, 'D5', 1, 'flute'], [25, 'B4', 1, 'flute'], [26, 'D5', 1.5, 'flute'], [27.5, 'E5', 0.5, 'flute'], [28, 'A4', 4, 'flute'],
+    // The harpsichord's turn: the motif in quick notes, as if copied out at a desk.
+    [32, 'F#5', 0.5, 'harpsichord'], [32.5, 'E5', 0.5, 'harpsichord'], [33, 'D5', 1, 'harpsichord'], [34, 'B4', 0.5, 'harpsichord'], [34.5, 'D5', 0.5, 'harpsichord'], [35, 'F#5', 1, 'harpsichord'],
+    [36, 'A5', 0.5, 'harpsichord'], [36.5, 'F#5', 0.5, 'harpsichord'], [37, 'D5', 0.5, 'harpsichord'], [37.5, 'F#5', 0.5, 'harpsichord'], [38, 'A5', 1, 'harpsichord'], [39, 'B5', 1, 'harpsichord'],
+    [40, 'A5', 0.5, 'harpsichord'], [40.5, 'E5', 0.5, 'harpsichord'], [41, 'B4', 0.5, 'harpsichord'], [41.5, 'E5', 0.5, 'harpsichord'], [42, 'A5', 1, 'harpsichord'], [43, 'E5', 1, 'harpsichord'],
+    [44, 'E5', 1, 'harpsichord'], [45, 'B4', 1, 'harpsichord'], [46, 'A4', 2, 'harpsichord'],
+    // The flute again, the motif's last turn, ending open on E over A so the loop leans back into D.
+    [48, 'F#5', 1.5, 'flute'], [49.5, 'E5', 0.5, 'flute'], [50, 'A4', 2, 'flute'],
+    [52, 'B4', 1, 'flute'], [53, 'D5', 1, 'flute'], [54, 'F#5', 2, 'flute'],
+    [56, 'E5', 1, 'flute'], [57, 'D5', 1, 'flute'], [58, 'B4', 2, 'flute'],
+    [60, 'A4', 1.5, 'flute'], [61.5, 'B4', 0.5, 'flute'], [62, 'E5', 2, 'flute', 0.6],
+  ];
+  for (const [at, n, len, inst, vel] of tune) notes.push({ at, len, midi: midi(n), inst, vel: vel ?? (inst === 'flute' ? 0.8 : 0.75) });
+  // As loud as "The six worlds" (about −15 dB RMS), so going from one map to the other does not jump.
+  return { id: 'world1', name: 'The Foundations', bpm: 80, beats: 64, scale: W1_SCALE, notes, gain: 1.88 };
+}
+
+/**
+ * By the fire — World 1's camp, a variation of the map's theme. Slower (66
+ * bpm), twelve bars (44 s): the plucked string alone at first, low, picking
+ * the chords; the flute plays the motif once, softly, an octave down; a warm
+ * pad underneath. Room to read the camp's board and talk to the mentor.
+ */
+function camp1(): Theme {
+  const { D, Bm, A, E } = W1;
+  const bars: Chord[] = [D, D, Bm, A, D, E, Bm, A, Bm, D, E, A];
+  const notes: Note[] = [];
+  bars.forEach((c, bar) => {
+    const at = bar * 4;
+    notes.push(...picked(c, at, 0, bar < 4 ? 0.85 : 1));
+    notes.push({ at, len: 4, midi: midi(c.bass), inst: 'bass', vel: 0.6 });
+    if (bar >= 2) for (const t of c.tones) notes.push({ at, len: 4, midi: midi(t), inst: 'pad', vel: 0.4 });
+  });
+  // The motif an octave down, from bar 5; then the string answers it alone.
+  for (const [at, n, len] of W1_MOTIF) notes.push({ at: 16 + at, len, midi: midi(n) - 12, inst: 'flute', vel: 0.7 });
+  const answer: [number, string, number][] = [[32, 'F#4', 1], [33, 'A4', 1], [34, 'B4', 2], [36, 'A4', 1], [37, 'F#4', 1], [38, 'E4', 2], [40, 'D4', 1.5], [41.5, 'E4', 0.5], [42, 'A3', 2], [44, 'B3', 2], [46, 'E4', 2]];
+  for (const [at, n, len] of answer) notes.push({ at, len, midi: midi(n), inst: 'pluck', vel: 0.9 });
+  return { id: 'camp1', name: 'By the fire', bpm: 66, beats: 48, scale: W1_SCALE, notes, gain: 2.44 };
+}
+
+export const THEMES = { title: title(), prologue: prologue(), overworld: overworld(), world1: world1(), camp1: camp1() } as const;

@@ -75,4 +75,29 @@ test.describe('the game’s sound', () => {
     await expect.poll(async () => (await audio()).starts, { timeout: 15_000 }).toBe(playing.starts + 1);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('knowledge-odyssey:prefs')!).sound)).toMatchObject({ effects: false, muted: false });
   });
+
+  test('plays World 1’s theme on its map, the camp’s by the fire, and "The six worlds" on the overworld', async ({ page }) => {
+    const audio = await fakeAudio(page);
+    await enterGame(page);
+    const music = async () => (await audio()).music;
+    const last = async () => (await music()).at(-1);
+    const worlds = page.getByRole('navigation', { name: 'Worlds' });
+
+    // Into the game: a new journey begins on World 1's map, with its theme.
+    await worlds.getByRole('button', { name: /^World 1:/ }).click();
+    await expect.poll(last, { timeout: 15_000 }).toBe('world1');
+    // The camp has its own; walking out, the map's comes back.
+    await (await pickFirstRoom(page)).click();
+    const room = page.locator('.interior[role="dialog"]');
+    await expect(room).toBeVisible();
+    await expect.poll(last, { timeout: 15_000 }).toBe('camp1');
+    await room.getByRole('button', { name: 'Back to the map' }).first().click();
+    await expect(room).toBeHidden();
+    await expect.poll(last, { timeout: 15_000 }).toBe('world1');
+    // The overworld plays "The six worlds"; one loop at a time is heard once the cross-fades are done.
+    await worlds.getByRole('button', { name: 'Overworld' }).click();
+    await expect.poll(last, { timeout: 15_000 }).toBe('overworld');
+    const a = await audio();
+    expect(a.starts - a.stops).toBe(1);
+  });
 });
