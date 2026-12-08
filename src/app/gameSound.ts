@@ -27,7 +27,7 @@ export function afterOpening(s: State): TrackId | null {
 }
 
 /** Each world's map theme, as the stages of docs/proposals/game-audio.md bring them. */
-const WORLD_THEME: Readonly<Record<string, TrackId>> = { w1: 'world1' };
+const WORLD_THEME: Readonly<Record<string, TrackId>> = { w1: 'world1', w2: 'world2' };
 /** Each room's variation of its world's theme. */
 const ROOM_THEME: Readonly<Record<string, TrackId>> = {
   'w1-camp': 'camp1',
@@ -37,9 +37,12 @@ const ROOM_THEME: Readonly<Record<string, TrackId>> = {
   'w1-stones': 'stones1',
   'w1-yard': 'yard1',
   'w1-guardian': 'guardian1',
+  'w2-camp': 'camp2',
+  'w2-shrine': 'shrine2',
+  'w2-tree': 'tree2',
 };
-/** A boss's fight: its room's theme with drums, wherever the fight is opened. */
-const FIGHT_THEME: Readonly<Record<string, TrackId>> = { 'w1-guardian': 'guardianFight1' };
+/** A boss's fight, wherever it is opened: its room's theme with drums (the guardian's), or its own (the Titan has no room). */
+const FIGHT_THEME: Readonly<Record<string, TrackId>> = { 'w1-guardian': 'guardianFight1', 'w2-hydra': 'hydra2' };
 /** What a track may turn into at any moment, rendered ahead so the change is instant: a guardian's room, its fight. */
 export const NEXT_TRACK: Readonly<Partial<Record<TrackId, TrackId>>> = { guardian1: 'guardianFight1' };
 

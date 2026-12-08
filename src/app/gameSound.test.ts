@@ -74,7 +74,7 @@ describe('the music', () => {
     expect(musicTrack(s())).toBeNull();
   });
 
-  it('plays World 1’s theme on its map, each room’s own variation, the guardian’s fight, and "The six worlds" elsewhere', () => {
+  it('plays each world’s theme on its map, each room’s variation, each boss’s fight, and "The six worlds" elsewhere', () => {
     const s = () => useApp.getState();
     useApp.setState({ opening: null });
     s().openWorld('w1');
@@ -94,12 +94,21 @@ describe('the music', () => {
     expect(musicTrack(s())).toBe('guardianFight1');
     useApp.setState({ interior: null });
     expect(musicTrack(s())).toBe('guardianFight1');
+    // World 2: its map, its three rooms, the Titan's fight.
+    useApp.setState({ bossFight: null, interior: null, view: 'w2' });
+    expect(musicTrack(s())).toBe('world2');
+    for (const [room, theme] of Object.entries({ 'w2-camp': 'camp2', 'w2-shrine': 'shrine2', 'w2-tree': 'tree2' })) {
+      useApp.setState({ interior: room });
+      expect(musicTrack(s())).toBe(theme);
+    }
+    useApp.setState({ interior: null, bossFight: 'w2-hydra' });
+    expect(musicTrack(s())).toBe('hydra2');
     // A room with no variation yet plays its world's theme.
-    useApp.setState({ bossFight: null, interior: 'w2-shrine' });
-    expect(musicTrack(s())).toBe('overworld:1');
+    useApp.setState({ bossFight: null, interior: 'w2-hut' });
+    expect(musicTrack(s())).toBe('world2');
     useApp.setState({ interior: null });
     // A world without its theme yet, and the overworld: "The six worlds".
-    useApp.setState({ bossFight: null, view: 'w2' });
+    useApp.setState({ bossFight: null, view: 'w3' });
     expect(musicTrack(s())).toBe('overworld:1');
     s().backToOverworld();
     expect(musicTrack(s())).toBe('overworld:1');

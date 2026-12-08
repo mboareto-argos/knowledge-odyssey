@@ -90,15 +90,17 @@ export async function enterGame(page: Page, path = '/') {
   await passTitle(page);
 }
 
-/** Open World 01 from the world strip and pick, with the arrow keys, a place whose room can be entered. Returns its Enter button. */
-export async function pickFirstRoom(page: Page) {
-  await page.getByRole('navigation', { name: 'Worlds' }).getByRole('button', { name: /^World 1:/ }).click();
+/** Open a world (World 01 unless another is named) from the world strip and pick, with the arrow keys, a place whose room can be entered. Returns its Enter button. */
+export async function pickFirstRoom(page: Page, world = 1) {
+  await page.getByRole('navigation', { name: 'Worlds' }).getByRole('button', { name: new RegExp(`^World ${world}:`) }).click();
   const map = mapCanvas(page);
   await map.focus();
   const enter = page.locator('.panel .enter-interior');
-  for (const key of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowDown']) {
+  // A walk that passes a room on World 01 early and on World 02 later (its rooms sit behind its first places).
+  for (const key of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowDown']) {
     await map.press(key);
-    if (await enter.isEnabled({ timeout: 1500 }).catch(() => false)) break;
+    // The panel follows the selection within a moment; a place without a room has no Enter button at all.
+    if (await enter.isEnabled({ timeout: 400 }).catch(() => false)) break;
   }
   await expect(enter).toBeEnabled();
   return enter;
