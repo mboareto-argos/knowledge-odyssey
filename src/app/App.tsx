@@ -9,6 +9,8 @@ import { Hud, WorldStrip } from './Hud';
 import { RoomHost } from './interior/RoomHost';
 import { MapHost } from './MapHost';
 import { MapHud, useMapOnlyKey } from './MapHud';
+import { Opening } from './opening/Opening';
+import { Tour } from './opening/Tour';
 import { Panel } from './Panel';
 import { SaveNotice } from './SaveMenu';
 import { useApp } from './store';
@@ -16,6 +18,8 @@ import { useApp } from './store';
 export function App() {
   const root = useRef<HTMLDivElement>(null);
   const mapOnly = useApp((s) => s.mapOnly);
+  const opening = useApp((s) => s.opening !== null);
+  const touring = useApp((s) => s.tour !== null);
   useMapOnlyKey();
   // Overlays (panel, toasts, notices) sit just below the HUD and world strip, whose height changes with the screen.
   useLayoutEffect(() => {
@@ -31,6 +35,8 @@ export function App() {
   }, [mapOnly]);
   return (
     <div className={`app${mapOnly ? ' map-only' : ''}`} ref={root}>
+      {/* The game under the opening or a tour takes no focus, keys or clicks until it is over. */}
+      <div className="app-game" inert={opening || touring}>
       <Hud />
       <WorldStrip />
       <MapHost />
@@ -46,7 +52,11 @@ export function App() {
       )}
       <BossFight />
       <RoomHost />
-      {import.meta.env.DEV && <DemoBar />}
+      </div>
+      <Opening />
+      <Tour />
+      {/* Over the opening too (a demo skips the title), so outside the app's stacking context. */}
+      {import.meta.env.DEV && createPortal(<DemoBar />, document.body)}
     </div>
   );
 }
@@ -56,8 +66,9 @@ function DemoBar() {
   const demo = useApp((s) => s.demo);
   const loadDemo = useApp((s) => s.loadDemo);
   const complete = useApp((s) => s.demoComplete);
+  const opening = useApp((s) => s.opening !== null);
   return (
-    <section className="demo" aria-label="Demo controls (development only)">
+    <section className={`demo${opening ? ' over-opening' : ''}`} aria-label="Demo controls (development only)">
       <strong>DEMO</strong>
       <select value={demo ?? 'real'} onChange={(e) => loadDemo(e.target.value as DemoScenario | 'real')} aria-label="Demo scenario">
         <option value="real">Your progress (saved)</option>

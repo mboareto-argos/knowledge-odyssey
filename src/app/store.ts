@@ -11,6 +11,7 @@ import { interiorOf } from '../content/interiors';
 import { nodeState, worldUnlocked, type Progress } from '../domain/progress';
 import type { PanelSide } from '../engine/focus';
 import type { SaveData } from '../persistence/save';
+import { hasProgress, openingNext, TITLE, type Opening, type OpeningAction, type Tour, type ToursSeen } from './opening/flow';
 import { demoCompleteCurrent, demoJournal, type DemoScenario, type DemoState } from './demo';
 
 /**
@@ -88,6 +89,21 @@ interface AppState {
   /** Map-only view: the top bar and world strip are hidden, a HUD sits on the map. Saved as a preference. */
   readonly mapOnly: boolean;
   setMapOnly(on: boolean): void;
+  /** The opening over the map (title, prologue, name, guide), or null once the map has taken over. Shown on every launch. */
+  readonly opening: Opening | null;
+  /** The prologue has been seen on this device: a preference, kept apart from the save. */
+  readonly prologueSeen: boolean;
+  setPrologueSeen(seen: boolean): void;
+  /** Move the opening on; New journey over progress erases it here, after its confirmation. */
+  openingDo(a: OpeningAction): void;
+  /** The Chronicler's tour over the map or the first room, or null (ADR 0030). */
+  readonly tour: Tour | null;
+  /** Which tours this device has finished or skipped: preferences, kept apart from the save. */
+  readonly toursSeen: ToursSeen;
+  setToursSeen(seen: ToursSeen): void;
+  startTour(t: Tour): void;
+  /** Finish or skip the tour on screen; it is not offered again on its own. */
+  endTour(): void;
   /** The side of the screen the detail panel opens on, away from the selected place. */
   readonly panelSide: PanelSide;
   /** The learner walked the explorer to a stop on a map (null: back to where progress puts it). */
@@ -189,6 +205,37 @@ export const useApp = create<AppState>((set, get) => {
     setArriving: (id) => set({ arriving: id }),
     mapOnly: false,
     setMapOnly: (on) => set({ mapOnly: on }),
+    opening: TITLE,
+    prologueSeen: false,
+    setPrologueSeen: (seen) => set({ prologueSeen: seen }),
+    openingDo: (a) => {
+      const s = get();
+      if (!s.opening) return;
+      const progress = hasProgress(s.demo && s.real ? s.real : s);
+      const next = openingNext(s.opening, a, progress);
+      if (s.opening.step === 'confirm' && a === 'confirmReset') {
+        s.resetProgress();
+        set({ name: PLAYER_DEFAULTS.name, prologueSeen: false, toursSeen: { map: false, room: false } });
+      }
+      if (s.opening.step === 'prologue' && a === 'prologueDone') set({ prologueSeen: true });
+      // Coming back with progress: no tour on its own; someone who has recorded evidence knows the rooms too.
+      if (s.opening.step === 'title' && a === 'continue' && progress)
+        set({ toursSeen: { map: true, room: s.toursSeen.room || s.journal.events.length > 0 } });
+      set({ opening: next });
+      // A new journey begins at the first camp, in World 01, with the map's tour.
+      if (s.opening.step === 'written' && a === 'begin') {
+        get().openWorld(JOURNEY.worlds[0]!.id);
+        if (!get().toursSeen.map) set({ tour: 'map' });
+      }
+    },
+    tour: null,
+    toursSeen: { map: false, room: false },
+    setToursSeen: (seen) => set({ toursSeen: seen }),
+    startTour: (t) => set({ tour: t }),
+    endTour: () => {
+      const t = get().tour;
+      if (t) set({ tour: null, toursSeen: { ...get().toursSeen, [t]: true } });
+    },
     stand: (view, id) => {
       const { [view]: _, ...rest } = get().standing;
       set({ standing: id ? { ...rest, [view]: id } : rest });
@@ -242,9 +289,11 @@ export const useApp = create<AppState>((set, get) => {
     enterInterior: (place) => {
       const n = JOURNEY.nodes.find((x) => x.id === place);
       if (!n || !interiorOf(place) || nodeState(JOURNEY, get().progress, place) === 'locked') return;
-      set({ interior: place, selected: place, arriving: null });
+      // The first room entered on this device gets its tour (not during a demo).
+      const tour = !get().toursSeen.room && !get().demo ? 'room' : get().tour;
+      set({ interior: place, selected: place, arriving: null, tour });
     },
-    leaveInterior: () => set({ interior: null }),
+    leaveInterior: () => set({ interior: null, tour: get().tour === 'room' ? null : get().tour }),
     dismissFeedback: (id) => set({ feedback: get().feedback.filter((f) => f.id !== id) }),
     loadDemo: (s) => {
       const { demo, real, journal, name, equipped } = get();
@@ -253,11 +302,11 @@ export const useApp = create<AppState>((set, get) => {
         if (demo && real) set({ ...withJournal(real.journal), name: real.name, equipped: real.equipped ?? {}, demo: null, real: null, ...reset });
         return;
       }
-      set({ ...withJournal(demoJournal(JOURNEY, s)), equipped: {}, demo: s, real: demo ? real : { journal, name, equipped }, ...reset });
+      set({ ...withJournal(demoJournal(JOURNEY, s)), equipped: {}, demo: s, real: demo ? real : { journal, name, equipped }, ...reset, opening: null, tour: null });
     },
     demoComplete: () => {
       const { demo, real, journal, name, equipped } = get();
-      set({ ...withJournal(demoCompleteCurrent(JOURNEY, journal)), demo: 'edited', real: demo ? real : { journal, name, equipped } });
+      set({ ...withJournal(demoCompleteCurrent(JOURNEY, journal)), demo: 'edited', real: demo ? real : { journal, name, equipped }, opening: null });
     },
     replaceProgress: (data) =>
       set({ ...withJournal(data.journal), name: data.name, equipped: data.equipped ?? {}, demo: null, real: null, selected: null, bossFight: null, interior: null, feedback: [], reveals: [], standing: {}, arriving: null, epoch: get().epoch + 1, view: 'overworld' }),

@@ -26,6 +26,8 @@ const GLYPHS = {
   // Tabs.
   character: ['...kkkk...', '..kaAAAk..', '.kIIIIIIk.', 'kaaAAAAaak', '.kkhhhhkk.', '..khEhEk..', '..khhhhk..', '...khhk...', '.kRRRRRRk.', 'kRRRrrRRRk'],
   pack: ['...kkkk...', '..kk..kk..', '.kkkkkkkk.', 'kuuuuuuuok', 'kuYYYYuuok', 'kuuYYuuOok', 'kuuuuuoOOk', 'kuuuoOOOOk', '.kOOOOOOk.', '..kkkkkk..'],
+  // An open book with a gold ribbon: the guide.
+  guide: ['..........', 'kkkk..kkkk', 'kWWWkkWWWk', 'kWkkWWkkWk', 'kWWWWWWWWk', 'kWkkWWkkWk', 'kWWWkYWWWk', 'kkkkkYkkkk', '.....Y....', '..........'],
   skills: ['...kkkk...', '...kYZk...', '...kyyk...', '....kk....', '..kkkkkk..', '..k....k..', '.kkk..kkk.', '.kCk..kck.', '.kkk..kkk.', '..........'],
   // Stats.
   level: ['....kk....', '...kZYk...', 'kkkkZYkkkk', 'kZYYYYYYyk', '.kYYYYYyk.', '..kYYYyk..', '.kYYkkyyk.', '.kYk..kyk.', 'kkk....kkk', '..........'],

@@ -10,7 +10,7 @@ describe('menu glyphs', () => {
 
   it('has a glyph for every skill group and every tab and stat', () => {
     for (const g of JOURNEY.groups) expect([g.id, hasGlyph(g.id)]).toEqual([g.id, true]);
-    for (const name of ['character', 'pack', 'skills', 'level', 'xp', 'places', 'worlds', 'items', 'mastery'] as const) {
+    for (const name of ['character', 'pack', 'skills', 'guide', 'level', 'xp', 'places', 'worlds', 'items', 'mastery'] as const) {
       const b = glyph(name);
       expect([name, b.width, b.height]).toEqual([name, GLYPH_SIZE, GLYPH_SIZE]);
     }

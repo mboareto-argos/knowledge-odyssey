@@ -102,8 +102,8 @@ function Room({ def }: { def: InteriorDef }) {
       open: () => state.current.open,
       fresh: () => freshPoints(def, state.current.greeted, state.current.visited),
       busy: (e) => {
-        // The boss fight over the room takes the keys (ADR 0022).
-        if (useApp.getState().bossFight) return true;
+        // The boss fight over the room takes the keys (ADR 0022), and so does the Chronicler's tour (ADR 0030).
+        if (useApp.getState().bossFight || useApp.getState().tour) return true;
         const t = e.target as HTMLElement | null;
         if (!t) return false;
         if (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) return true;
@@ -131,7 +131,7 @@ function Room({ def }: { def: InteriorDef }) {
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== 'h' || e.metaKey || e.ctrlKey || e.altKey || useApp.getState().bossFight) return;
+      if (e.key.toLowerCase() !== 'h' || e.metaKey || e.ctrlKey || e.altKey || useApp.getState().bossFight || useApp.getState().tour) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
       toggle.current();
@@ -142,8 +142,8 @@ function Room({ def }: { def: InteriorDef }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // Escape closes the boss fight first; the room stays as it was.
-      if (e.key !== 'Escape' || useApp.getState().bossFight) return;
+      // Escape closes the boss fight first, or skips the tour; the room stays as it was.
+      if (e.key !== 'Escape' || useApp.getState().bossFight || useApp.getState().tour) return;
       if (state.current.open) setOpen(null);
       else exitRef.current();
     };
@@ -240,6 +240,7 @@ function Room({ def }: { def: InteriorDef }) {
             className={`${q.id === open ? 'on' : ''}${q.id === near ? ' near' : ''}`}
             onClick={() => go(q.id)}
             aria-pressed={q.id === open}
+            data-kind={q.kind}
             aria-label={roomOnly.on ? q.label : undefined}
             title={roomOnly.on ? `${q.label} — ${q.hint}` : q.hint}
           >

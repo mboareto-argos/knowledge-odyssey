@@ -1,16 +1,17 @@
-import { canvasColours, expect, mapCanvas, openFirstRoom, test } from './fixtures';
+import { canvasColours, enterGame, expect, mapCanvas, openFirstRoom, passTitle, test } from './fixtures';
 
-test('the overworld loads with the map drawn and the HUD in place', async ({ page }) => {
-  await page.goto('/');
+test('the map loads with the HUD in place; a new journey begins in World 01', async ({ page }) => {
+  await enterGame(page);
   await expect(page.locator('.hud')).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Worlds' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Overworld' })).toHaveAttribute('aria-current', 'page');
+  const worlds = page.getByRole('navigation', { name: 'Worlds' });
+  await expect(worlds).toBeVisible();
+  await expect(worlds.getByRole('button', { name: /^World 1:/ })).toHaveAttribute('aria-current', 'page');
   await expect(mapCanvas(page)).toBeVisible();
   await expect.poll(() => canvasColours(page, 'canvas[aria-roledescription="map"]')).toBeGreaterThan(20);
 });
 
 test('a place can be reached by keyboard, entered, and left', async ({ page }) => {
-  await page.goto('/');
+  await enterGame(page);
   const room = await openFirstRoom(page);
   await expect.poll(() => canvasColours(page, '.interior-canvas')).toBeGreaterThan(20);
 
@@ -30,13 +31,14 @@ test('a place can be reached by keyboard, entered, and left', async ({ page }) =
 });
 
 test('progress survives a reload', async ({ page }) => {
-  await page.goto('/');
+  await enterGame(page);
   await page.getByRole('button', { name: /./ }).and(page.locator('.hud .name')).click();
   const input = page.getByRole('textbox', { name: 'Character name' });
   await input.fill('Smoke Tester');
   await input.press('Enter');
   await expect(page.locator('.hud .name')).toHaveText('Smoke Tester');
   await page.reload();
+  await passTitle(page);
   await expect(page.locator('.hud .name')).toHaveText('Smoke Tester');
 });
 
@@ -46,7 +48,7 @@ for (const [w, h] of [
 ] as const)
   test(`no sideways scroll at ${w}×${h}, and a room's panel fits`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
-    await page.goto('/');
+    await enterGame(page);
     const noSideways = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
     expect(await noSideways()).toBe(true);
 

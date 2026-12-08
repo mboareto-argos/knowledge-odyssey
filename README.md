@@ -19,6 +19,7 @@ foundations, deep learning, LLMs, agents, production and research.
 | Post-MVP: Menu redesign | ✅ Pixel frame and tabs, paper doll with a detailed portrait and slot pickers, uniform inventory slots, skill tree drawn as a dependency graph — `docs/adr/0010-player-menu-redesign.md` |
 | Post-MVP: Free roam and focus | ✅ The explorer walks to any open place you pick; the camera zooms in on the selected place and the panel opens on the side away from it — `docs/adr/0011-free-roam-and-place-focus.md` |
 | Post-MVP: Map HUD | ✅ The panel of an open place waits for the explorer to arrive; map-only view (H) hides the top bar and shows a HUD on the map with a status plate and an item hotbar (1–9) — `docs/adr/0012-map-only-view-and-hud.md` |
+| Opening | ✅ A title on every launch, over an animated vista of the six worlds (Continue with the name, level and place, focused; New journey, which asks before erasing progress; Import a save; How the journey works; the prologue), the Chronicler's prologue in six animated scenes typed a letter at a time with Skip, the name asked before the last panel; the Chronicler's tour of the map (6 steps) and of the first room (3), and a nine-page guide with icons on the title and in the player menu's Guide tab — `docs/adr/0030-opening.md`, `docs/proposals/opening.md` |
 | Room only | ✅ Interiors get a HUD too: the room fills the screen under a plate, a back button and a row of point icons, and panels open as a sheet over it. Always on for a phone on its side (the cottage shows 188 of 208 px of height instead of 82); elsewhere the same H / eye switch as Map only — `docs/adr/0019-interior-hud.md`, `docs/proposals/interior-hud.md` |
 | Real learning content | ✅ A 12-month AI curriculum in the 42 places, each with an objective, steps with concrete tasks, completion and mastery criteria and resources; 31 skills in 7 groups with Bronze/Silver/Gold levels; an English track; six integrator projects; five-criterion bosses; save format 3 — `docs/CONTENT_PLAN.md`, `docs/adr/0013-real-learning-content.md` |
 | Location interiors (prototype) | ✅ Walk into the World 01 library: a pixel-art room with the Scholar, Bookshelf, Study Desk (AI lesson prompts for ChatGPT, Gemini and Claude), Practice Table, Knowledge Archive and English Corner, all built from the place's data and recording evidence in the same journal — `docs/adr/0014-location-interiors.md` |
@@ -98,6 +99,16 @@ a way back to the overworld, the menu, and a hotbar with the items you hold: cli
 it without opening the menu. The choice is kept in this browser (ADR 0012).
 
 ## Playing
+
+The app opens on a **title** every time. With progress, **Continue** (focused: Enter) goes back to the map. **New
+journey** plays the Chronicler's prologue — six scenes, each line typed a letter at a time (a tap or Enter completes it,
+then goes on; Skip or Escape skips; whole at once with reduced motion) — and asks for the explorer's name before the
+last panel; over existing progress it first offers an
+export and asks you to type *start over*. **Import a save**, **How the journey works** (nine pages: the journey, a place,
+skills, bosses, items, the AI tutor, English, the save and a study day — also in the player menu's **Guide** tab) and
+the prologue are always there. A new journey begins in World 01 with the Chronicler's tour of the map, and the first room
+entered has its own; Skip or Escape ends either, and the Guide tab can show them again. The opening's state is preferences (`prologueSeen`, `tourMap`, `tourRoom`), not progress; a demo skips the
+title. See ADR 0030.
 
 The journey is a 12-month AI curriculum (about 51 weeks at 1h30–2h a day). Each place shows its objective, its steps
 (one concrete task per activity), its completion and mastery criteria and up to three resources. Every world ends in a

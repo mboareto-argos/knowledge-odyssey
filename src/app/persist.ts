@@ -17,17 +17,22 @@ export function connectPersistence(store: KeyValue | null, opts: { now?: () => D
     return () => {};
   }
 
-  // View preferences: not progress, so they live apart from the save and are kept during demos too.
+  // View preferences (map only, the prologue and the tours seen): not progress, so they live apart from the save and are kept during demos too.
   try {
     const prefs: unknown = JSON.parse(store.getItem(KEYS.prefs) ?? '{}');
-    if (prefs && typeof prefs === 'object' && (prefs as { mapOnly?: unknown }).mapOnly === true) app().setMapOnly(true);
+    if (prefs && typeof prefs === 'object') {
+      const p = prefs as { mapOnly?: unknown; prologueSeen?: unknown; tourMap?: unknown; tourRoom?: unknown };
+      if (p.mapOnly === true) app().setMapOnly(true);
+      if (p.prologueSeen === true) app().setPrologueSeen(true);
+      app().setToursSeen({ map: p.tourMap === true, room: p.tourRoom === true });
+    }
   } catch {
     // Damaged preferences are ignored.
   }
   const unsubscribePrefs = useApp.subscribe((s, prev) => {
-    if (s.mapOnly === prev.mapOnly) return;
+    if (s.mapOnly === prev.mapOnly && s.prologueSeen === prev.prologueSeen && s.toursSeen === prev.toursSeen) return;
     try {
-      store.setItem(KEYS.prefs, JSON.stringify({ mapOnly: s.mapOnly }));
+      store.setItem(KEYS.prefs, JSON.stringify({ mapOnly: s.mapOnly, prologueSeen: s.prologueSeen, tourMap: s.toursSeen.map, tourRoom: s.toursSeen.room }));
     } catch {
       // A preference that cannot be saved is not worth a notice.
     }

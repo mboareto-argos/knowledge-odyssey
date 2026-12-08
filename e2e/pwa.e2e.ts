@@ -1,4 +1,4 @@
-import { expect, mapCanvas, openFirstRoom, test } from './fixtures';
+import { expect, mapCanvas, openFirstRoom, passTitle, test } from './fixtures';
 
 // The installable, offline app (ADR 0026): these tests let the service worker run.
 test.use({ serviceWorkers: 'allow' });
@@ -45,6 +45,7 @@ test('after one visit the app opens offline, rooms included', async ({ page, con
 
   await context.setOffline(true);
   await page.reload();
+  await passTitle(page);
   await expect(page.locator('.hud')).toBeVisible();
   await expect(mapCanvas(page)).toBeVisible();
   // A room nobody opened during the visit: its chunk came with the rest.

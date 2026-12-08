@@ -1,0 +1,156 @@
+import { useEffect, useRef, useState } from 'react';
+
+import { prologueScene, SCENE_FRAME_MS, SCENE_FRAMES, SCENE_H, SCENE_W } from '../../art/v2/opening/prologue';
+import { PROLOGUE, CHRONICLER } from '../../content/opening';
+import { reducedMotion } from './OpeningArt';
+import { press, startReading, tick, typedOut, type PrologueLine } from './reading';
+
+/** Letters typed per tick, and the tick. About 35 letters a second. */
+const TYPE_MS = 28;
+
+
+/** The largest whole scale at which a scene fits the room the layout gives it. */
+function useSceneScale(): number {
+  const pick = () => {
+    const w = innerWidth;
+    const h = innerHeight;
+    // A phone on its side puts the text beside the scene; otherwise it goes below.
+    const side = h <= 480 && w >= 600;
+    const fit = side ? Math.min((w * 0.56 - 24) / SCENE_W, (h - 32) / SCENE_H) : Math.min((w - 32) / SCENE_W, (h * 0.56) / SCENE_H);
+    return Math.max(1, Math.floor(fit));
+  };
+  const [scale, setScale] = useState(pick);
+  useEffect(() => {
+    const on = () => setScale(pick());
+    addEventListener('resize', on);
+    return () => removeEventListener('resize', on);
+  }, []);
+  return scale;
+}
+
+/** The frames of the scene on screen, painted once each; another scene's are let go. */
+const frames = new Map<string, ImageData>();
+let framesOf = -1;
+function frameData(scene: number, frame: number): ImageData {
+  if (scene !== framesOf) {
+    frames.clear();
+    framesOf = scene;
+  }
+  const key = `${scene}:${frame}`;
+  let d = frames.get(key);
+  if (!d) {
+    const buf = prologueScene(scene, frame);
+    d = new ImageData(buf.toRGBA() as Uint8ClampedArray<ArrayBuffer>, buf.width, buf.height);
+    frames.set(key, d);
+  }
+  return d;
+}
+
+/** A prologue scene, crisp at a whole scale, looping its frames unless motion is reduced. */
+export function SceneCanvas({ scene, scale, still }: { scene: number; scale: number; still: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [frame, setFrame] = useState(0);
+  useEffect(() => {
+    setFrame(0);
+    if (still) return;
+    const t = setInterval(() => setFrame((f) => (f + 1) % SCENE_FRAMES), SCENE_FRAME_MS);
+    return () => clearInterval(t);
+  }, [scene, still]);
+  useEffect(() => {
+    ref.current?.getContext('2d')?.putImageData(frameData(scene, frame), 0, 0);
+  }, [scene, frame]);
+  return (
+    <canvas
+      ref={ref}
+      width={SCENE_W}
+      height={SCENE_H}
+      className="pixel prologue-scene"
+      style={{ width: SCENE_W * scale, height: SCENE_H * scale }}
+      role="img"
+      aria-label={PROLOGUE[scene]?.scene}
+    />
+  );
+}
+
+/**
+ * Lines of the prologue over their scenes, typed a letter at a time. A tap,
+ * a click, Enter or Space on Next completes the line, then goes on; Skip (or
+ * Escape) ends the reading at once. With reduced motion the text is whole and
+ * the scenes still.
+ */
+export function ProloguePlayer({ lines, last, onDone }: { lines: readonly PrologueLine[]; last: string; onDone(): void }) {
+  const [still] = useState(reducedMotion);
+  const [r, setR] = useState(() => startReading(lines, still));
+  const scale = useSceneScale();
+  const line = lines[r.at]!;
+  const done = typedOut(r, lines);
+
+  // Letters follow the clock, not the count of ticks, so a slow or throttled timer only types in bigger steps.
+  useEffect(() => {
+    if (done) return;
+    const start = performance.now();
+    const from = r.shown;
+    const t = setInterval(() => setR((x) => (x.at === r.at ? tick(x, lines, from + Math.floor((performance.now() - start) / TYPE_MS) - x.shown) : x)), TYPE_MS);
+    return () => clearInterval(t);
+    // Restart only for a new line (or the same one completed), not on every letter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [done, lines, r.at]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onDone();
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [onDone]);
+
+  const advance = () => {
+    const next = press(r, lines, still);
+    if (next) setR(next);
+    else onDone();
+  };
+
+  return (
+    <div className="prologue" onClick={advance}>
+      <div className="prologue-stage">
+        <SceneCanvas scene={line.scene} scale={scale} still={still} />
+      </div>
+      <div className="prologue-text">
+        <span className="kicker">{CHRONICLER}</span>
+        {/* The whole line, hidden, holds the box's height while the visible one is typed over it. */}
+        <p className="prologue-line" aria-hidden="true">
+          <span className="whole">{line.text}</span>
+          <span className="typed">
+            {line.text.slice(0, r.shown)}
+            {!done && <span className="caret" />}
+          </span>
+        </p>
+        <p className="sr" aria-live="polite">
+          {line.text}
+        </p>
+        <div className="prologue-controls">
+          <span className="prologue-count">{line.n ? `${line.n} / ${PROLOGUE.length}` : ''}</span>
+          <button
+            type="button"
+            className="ghost prologue-skip"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDone();
+            }}
+          >
+            Skip
+          </button>
+          <button
+            type="button"
+            className="small-primary"
+            onClick={(e) => {
+              e.stopPropagation();
+              advance();
+            }}
+            autoFocus
+          >
+            {done && r.at === lines.length - 1 ? last : 'Next'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
