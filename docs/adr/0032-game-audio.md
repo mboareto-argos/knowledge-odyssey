@@ -1,6 +1,6 @@
 # ADR 0032 — Sound effects, the mix and the sound controls
 
-Status: accepted · stages 1–2 and World 1's map and camp implemented (effects, mix, controls; the overworld's music; World 1's theme and the camp's) · 2026-12-08
+Status: accepted · stages 1–3 implemented (effects, mix, controls; the overworld's music; World 1's theme, its seven rooms and the guardian's fight) · 2026-12-08
 
 ## Context
 
@@ -136,9 +136,8 @@ Fanfares are *complete*, *levelUp*, *mastery*, *worldOpen* and *bossWin*.
   into a room, does not jump.
 - **The director** now picks, past the opening: a room's own variation, else
   its world's theme; a world's map (and its boss fight) its world's theme; the
-  overworld, and a world without a theme yet, "The six worlds". World 1's
-  other rooms and the guardian play "The Foundations" until their own
-  variations (the second approval of stage 3).
+  overworld, and a world without a theme yet, "The six worlds". (Until the
+  second approval, World 1's other rooms played "The Foundations".)
 - **Picking up where it was.** A loop left less than 90 s ago starts again
   where it was left: out of the camp, the map has not moved on; back in, the
   fire carries on. Versions of one theme still follow each other at the loop's
@@ -148,6 +147,39 @@ Fanfares are *complete*, *levelUp*, *mastery*, *worldOpen* and *bossWin*.
   the same theme, and one rendered ahead. Over the opening, the music that
   follows it renders ahead: World 1's for a new journey, the map's for a
   journey under way.
+
+### World 1's other rooms and the guardian (stage 3, second approval)
+
+Each a variation of World 1's motif in its five notes, approved by ear from
+`docs/proposals/game-audio-world1-rooms.m4a` (`npx tsx scripts/world1-rooms-preview.ts <out.wav>`):
+
+| Room | Theme | Character |
+| --- | --- | --- |
+| Library | "The quiet stacks", 84 bpm, 46 s | the harpsichord alone in two voices, softly; the motif as written, a step up, a step down |
+| Observatory | "Under the dome", 58 bpm, 50 s | pad and choir, the motif on high bells, single bells scattered like stars |
+| Cottage | "Hearth", 62 bpm, 46 s | strings, the motif low then the answer high, a plucked bass, the fire crackling |
+| Standing stones | "The standing stones", 56 bpm, 43 s | a drone on B and its fifth, a choir in open fourths and fifths, the flute falling in fourths |
+| Yard | "Workshop", 96 bpm, 40 s | a hammer on wood, a light kick, the plucked string, harpsichord and flute |
+| Guardian | "The guardian", 102 bpm, 47 s | the five notes heard from B: a driving bass, string stabs, the motif a step down on the organ |
+
+- **Percussion** in the synthesizer: a kick (a sine falling fast to its
+  pitch), a closed hat (a burst of noise, deterministic: the same sample for
+  the same instant) and a wooden knock. They also make the cottage's fire.
+- **The guardian's fight** is a version of its room's theme (`versionOf`):
+  the same notes with a kick, a knock on two and four and hats. Opening the
+  fight, over the room or from the map, the fight takes over at the same point
+  of the loop; leaving it, the room's comes back at the fight's point. Both
+  share one gain, so the drums make the fight louder (about 1 dB). While the
+  room plays, the fight is rendered ahead (`NEXT_TRACK`), so the drums come in
+  at once, and the room is kept under the fight: only an older version of the
+  overworld's is freed when another takes over, since worlds do not close.
+- **Gains** put each room near the maps' loudness (about −15 dB RMS); the
+  library sits a little under (restrained) and the yard too (its knocks would
+  peak too high).
+- **Every theme loops for its own length** — a few tempos were nudged by a
+  bpm or two after the preview (observatory 60→58, cottage 63→62, guardian
+  100→102) — so the smoke tests can tell them apart; a theme's versions share
+  a length and are told apart by loudness.
 
 ### Testing
 
@@ -168,6 +200,10 @@ Fanfares are *complete*, *levelUp*, *mastery*, *worldOpen* and *bossWin*.
   the loops in use; the director's track for World 1's map, the camp, another
   World 1 room, the boss fight, a world without a theme and the overworld; the
   track rendered ahead over the opening.
+- Unit (stage 3, rooms): the director's track for each of World 1's rooms,
+  the guardian's fight over the room and on the map, a room without a
+  variation; the fight following its room at the loop's point, the room coming
+  back at the fight's, both kept; the fight rendered ahead.
 - Smoke (`e2e/sound.e2e.ts`): with a stand-in AudioContext that names each
   effect by its rendered length, a locked world is refused, maps are travelled
   between, a room's doors and footsteps are heard, the menu opens with its
@@ -175,7 +211,9 @@ Fanfares are *complete*, *levelUp*, *mastery*, *worldOpen* and *bossWin*.
   mute button and M stop it and bring it back with the switches kept. The
   opening's smoke test now ends with the journal's theme cross-fading into the map's. The stand-in also names each music
   loop by its length: World 1's map plays its theme, the camp its own, the
-  map's again on the way out, and "The six worlds" on the overworld. Other smoke tests stay muted (the
+  map's again on the way out, and "The six worlds" on the overworld. With a
+  saved journey before the guardian (`seedSave`), its gate plays its room's
+  theme and its fight, from the map, the version with drums. Other smoke tests stay muted (the
   fixture stores the old *off*, which also covers the migration).
 
 ## Consequences
@@ -185,8 +223,9 @@ Fanfares are *complete*, *levelUp*, *mastery*, *worldOpen* and *bossWin*.
 - Effects cost no download; rendering one takes a few milliseconds the first
   time it is wanted.
 - The music no longer stops at the map: the opening hands over to "The six
-  worlds", and opening a world is heard in it. World 1 has its own theme and
-  the camp its variation; the other rooms' and worlds' themes (stages 3–5)
-  will take over from "The six worlds" on their maps and in their rooms.
+  worlds", and opening a world is heard in it. World 1 has its own theme,
+  each of its rooms a variation and its guardian a fight with drums; the
+  other worlds' themes (stages 4–5) will take over from "The six worlds" on
+  their maps and in their rooms.
 - The preference's old three-state form is still read, so a device that last
   ran the opening's first version keeps its choice.

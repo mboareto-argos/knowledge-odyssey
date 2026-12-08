@@ -5,7 +5,7 @@
  * nothing here makes a sound.
  */
 
-export type Instrument = 'pad' | 'arp' | 'bass' | 'bell' | 'flute' | 'harpsichord' | 'strings' | 'choir' | 'organ' | 'pluck';
+export type Instrument = 'pad' | 'arp' | 'bass' | 'bell' | 'flute' | 'harpsichord' | 'strings' | 'choir' | 'organ' | 'pluck' | 'kick' | 'hat' | 'knock';
 
 export interface Note {
   /** Start, in beats from the start of the loop. */
@@ -33,8 +33,22 @@ export interface Section {
   readonly scale: readonly number[];
 }
 
+export type ThemeName =
+  | 'title'
+  | 'prologue'
+  | 'overworld'
+  | 'world1'
+  | 'camp1'
+  | 'library1'
+  | 'observatory1'
+  | 'cottage1'
+  | 'stones1'
+  | 'yard1'
+  | 'guardian1'
+  | 'guardianFight1';
+
 export interface Theme {
-  readonly id: 'title' | 'prologue' | 'overworld' | 'world1' | 'camp1';
+  readonly id: ThemeName;
   readonly name: string;
   readonly bpm: number;
   /** Length of the loop, in beats. */
@@ -45,6 +59,8 @@ export interface Theme {
   readonly notes: readonly Note[];
   /** A fixed gain instead of normalising the peak, so a version with dimmed motifs is not turned up. */
   readonly gain?: number;
+  /** Another theme this is a version of (the guardian's fight of its room's): one follows the other at the same point of the loop. */
+  readonly versionOf?: ThemeName;
 }
 
 /** The scale a note at beat `at` belongs to. */
@@ -346,4 +362,190 @@ function camp1(): Theme {
   return { id: 'camp1', name: 'By the fire', bpm: 66, beats: 48, scale: W1_SCALE, notes, gain: 2.44 };
 }
 
-export const THEMES = { title: title(), prologue: prologue(), overworld: overworld(), world1: world1(), camp1: camp1() } as const;
+/** A note `k` steps up (or down) World 1's five notes. */
+function step(note: string, k: number): number {
+  const m = midi(note);
+  const i = W1_SCALE.indexOf(m % 12);
+  if (i < 0) throw new Error(`${note} is not in World 1's scale`);
+  const j = i + k;
+  const octave = Math.floor(j / W1_SCALE.length);
+  const pc = W1_SCALE[((j % W1_SCALE.length) + W1_SCALE.length) % W1_SCALE.length]!;
+  return m - (m % 12) + pc + octave * 12;
+}
+
+/** A tune: [beat, note, beats held] played on one instrument, from `from`, `k` steps up the scale. */
+function tune(notes: Note[], inst: Instrument, vel: number, line: readonly (readonly [number, string, number])[], from = 0, k = 0, octave = 0): void {
+  for (const [at, n, len] of line) notes.push({ at: from + at, len, midi: (k ? step(n, k) : midi(n)) + octave * 12, inst, vel });
+}
+
+/** Each chord's tones held for a bar on an instrument. */
+function held(notes: Note[], bars: readonly Chord[], inst: Instrument, vel: number, beats = 4, octave = 0): void {
+  bars.forEach((c, bar) => {
+    for (const t of c.tones) notes.push({ at: bar * beats, len: beats, midi: midi(t) + octave * 12, inst, vel });
+  });
+}
+
+/** World 1's answer to its motif, as "The Foundations" sings it. */
+const W1_ANSWER: readonly (readonly [number, string, number])[] = [[0, 'D5', 1], [1, 'E5', 1], [2, 'F#5', 2], [4, 'A5', 1.5], [5.5, 'F#5', 0.5], [6, 'E5', 2], [8, 'D5', 1], [9, 'B4', 1], [10, 'D5', 1.5], [11.5, 'E5', 0.5], [12, 'A4', 4]];
+
+/**
+ * The quiet stacks — the library. 84 bpm, sixteen bars (46 s): the
+ * harpsichord alone in two voices, played softly, the motif above a walking
+ * line; once through as written, once a step higher, once a step lower, and
+ * home. A pad you barely hear.
+ */
+// The rooms' gains put them at about the maps' loudness (−15 dB RMS); the library a little under (restrained), the
+// yard a little under too (its knocks would peak too high), the guardian's two versions one gain, so the drums add to it.
+function library1(): Theme {
+  const { D, Bm, A, E, Fm } = W1;
+  const bars: Chord[] = [D, Bm, A, D, Bm, E, A, D, D, Bm, Fm, Bm, E, A, E, A];
+  const notes: Note[] = [];
+  bars.forEach((c, bar) => {
+    const at = bar * 4;
+    const [r, a, b] = [midi(c.bass) + 12, midi(c.tones[0]!), midi(c.tones[1]!)];
+    [r, a, b, a].forEach((m, i) => notes.push({ at: at + i, len: 0.9, midi: m, inst: 'harpsichord', vel: i ? 0.38 : 0.5 }));
+  });
+  held(notes, bars, 'pad', 0.3);
+  const run: [number, string, number][] = [[12, 'D5', 0.5], [12.5, 'E5', 0.5], [13, 'F#5', 0.5], [13.5, 'A5', 0.5], [14, 'B5', 0.5], [14.5, 'A5', 0.5], [15, 'F#5', 0.5], [15.5, 'E5', 0.5]];
+  tune(notes, 'harpsichord', 0.6, [...W1_MOTIF, ...run]);
+  tune(notes, 'harpsichord', 0.6, [...W1_MOTIF, ...run], 16, 1);
+  tune(notes, 'harpsichord', 0.6, [...W1_MOTIF, ...run], 32, -1);
+  tune(notes, 'harpsichord', 0.6, W1_ANSWER, 48);
+  return { id: 'library1', name: 'The quiet stacks', bpm: 84, beats: 64, scale: W1_SCALE, notes, gain: 4 };
+}
+
+/**
+ * Under the dome — the observatory. 58 bpm, twelve bars (50 s): a slow pad
+ * and soft choir, the motif on high bells, and stars — single bells, high and
+ * quiet, scattered over the bars.
+ */
+function observatory1(): Theme {
+  const { D, Bm, A, E, Fm } = W1;
+  const bars: Chord[] = [D, Bm, A, E, D, Fm, Bm, A, D, Bm, E, A];
+  const notes: Note[] = [];
+  held(notes, bars, 'pad', 0.55);
+  held(notes, bars, 'choir', 0.35, 4, 1);
+  bars.forEach((c, bar) => notes.push({ at: bar * 4, len: 4, midi: midi(c.bass), inst: 'bass', vel: 0.45 }));
+  tune(notes, 'bell', 0.7, W1_MOTIF, 8, 0, 1);
+  tune(notes, 'bell', 0.6, W1_MOTIF, 28, 1, 1);
+  const stars = ['F#6', 'A6', 'B6', 'E6', 'D6'];
+  for (let k = 0; k < 48; k++) if ((k * 7) % 5 < 2) notes.push({ at: k + ((k * 3) % 4) * 0.25, len: 0.5, midi: midi(stars[k % stars.length]!), inst: 'bell', vel: 0.22 + ((k * 13) % 5) * 0.03 });
+  return { id: 'observatory1', name: 'Under the dome', bpm: 58, beats: 48, scale: W1_SCALE, notes, gain: 2.42 };
+}
+
+/**
+ * Hearth — the cottage. 62 bpm, twelve bars (46 s): warm strings, the motif
+ * low on them and then the answer higher, a plucked bass, and the fire
+ * crackling softly all the while.
+ */
+function cottage1(): Theme {
+  const { D, Bm, A, E, Fm } = W1;
+  const bars: Chord[] = [D, A, Bm, Fm, D, E, A, A, Bm, D, E, A];
+  const notes: Note[] = [];
+  held(notes, bars, 'strings', 0.45);
+  bars.forEach((c, bar) => {
+    notes.push({ at: bar * 4, len: 2, midi: midi(c.bass) + 12, inst: 'pluck', vel: 0.7 });
+    notes.push({ at: bar * 4 + 2, len: 2, midi: midi(c.tones[2]!), inst: 'pluck', vel: 0.45 });
+  });
+  tune(notes, 'strings', 0.7, W1_MOTIF, 0, 0, -1);
+  tune(notes, 'strings', 0.65, W1_ANSWER, 24);
+  tune(notes, 'flute', 0.45, [[40, 'B4', 2], [42, 'A4', 2], [44, 'F#4', 2], [46, 'E4', 2]]);
+  // The fire: soft, uneven crackles.
+  for (let k = 0; k < 96; k++) if ((k * 11) % 5) notes.push({ at: k * 0.5 + ((k * 13) % 7) / 14, len: 0.05, midi: midi('B6'), inst: 'hat', vel: 0.12 + ((k * 29) % 10) / 45 });
+  return { id: 'cottage1', name: 'Hearth', bpm: 62, beats: 48, scale: W1_SCALE, notes, gain: 2.79 };
+}
+
+/**
+ * The standing stones — mystery. 56 bpm, ten bars (43 s): a drone on B and
+ * its fifth, a choir in open fourths and fifths, the motif's notes falling in
+ * fourths on the flute, single bells. The same five notes, heard from B.
+ */
+function stones1(): Theme {
+  const notes: Note[] = [];
+  const open: [string, string][] = [['B2', 'F#3'], ['E3', 'B3'], ['A2', 'E3'], ['F#2', 'B2'], ['B2', 'F#3']];
+  open.forEach(([a, b], k) => {
+    const at = k * 8;
+    notes.push({ at, len: 8, midi: midi('B1'), inst: 'bass', vel: 0.55 }, { at, len: 8, midi: midi('F#2'), inst: 'bass', vel: 0.3 });
+    notes.push({ at, len: 8, midi: midi(a), inst: 'choir', vel: 0.6 }, { at, len: 8, midi: midi(b), inst: 'choir', vel: 0.5 });
+    notes.push({ at, len: 8, midi: midi(a) + 12, inst: 'pad', vel: 0.35 });
+  });
+  tune(notes, 'flute', 0.7, [[4, 'B4', 2], [6, 'F#4', 2], [12, 'E5', 1], [13, 'B4', 1], [14, 'A4', 2], [20, 'D5', 3], [23, 'A4', 1], [24, 'E4', 4], [28, 'B4', 2], [30, 'E4', 2], [34, 'F#4', 4]]);
+  tune(notes, 'bell', 0.4, [[0, 'B5', 2], [10, 'F#5', 2], [18, 'E5', 2], [26, 'A5', 2], [36, 'D5', 2]]);
+  return { id: 'stones1', name: 'The standing stones', bpm: 56, beats: 40, scale: W1_SCALE, notes, gain: 2.05 };
+}
+
+/**
+ * Workshop — the yard. 96 bpm, sixteen bars (40 s): a hammer on wood, a light
+ * kick, the plucked string and a bass in eighths; the motif on the
+ * harpsichord, answered on the flute, then a step higher, and the flute home.
+ */
+function yard1(): Theme {
+  const { D, Bm, A, E } = W1;
+  const bars: Chord[] = [D, Bm, A, D, D, E, Bm, A, Bm, D, E, A, D, Bm, E, A];
+  const notes: Note[] = [];
+  bars.forEach((c, bar) => {
+    const at = bar * 4;
+    notes.push(...picked(c, at, 12, 0.8));
+    for (let i = 0; i < 8; i++) notes.push({ at: at + i * 0.5, len: 0.4, midi: midi(c.bass) + (i % 4 === 2 ? 12 : 0), inst: 'bass', vel: i % 2 ? 0.45 : 0.7 });
+    for (const [b, v, n] of [[0, 0.9, 'A5'], [1.5, 0.5, 'E5'], [2, 0.7, 'A5'], [3, 0.8, 'E5'], [3.5, 0.5, 'E5']] as const) notes.push({ at: at + b, len: 0.1, midi: midi(n), inst: 'knock', vel: v });
+    notes.push({ at, len: 0.3, midi: midi('D2'), inst: 'kick', vel: 0.45 }, { at: at + 2, len: 0.3, midi: midi('D2'), inst: 'kick', vel: 0.35 });
+  });
+  tune(notes, 'harpsichord', 0.7, W1_MOTIF);
+  tune(notes, 'flute', 0.75, W1_ANSWER, 16);
+  tune(notes, 'harpsichord', 0.7, W1_MOTIF, 32, 1);
+  tune(notes, 'flute', 0.75, [[0, 'F#5', 1.5], [1.5, 'E5', 0.5], [2, 'A4', 2], [4, 'B4', 1], [5, 'D5', 1], [6, 'F#5', 2], [8, 'E5', 1], [9, 'D5', 1], [10, 'B4', 2], [12, 'A4', 1.5], [13.5, 'B4', 0.5], [14, 'E5', 2]], 48);
+  return { id: 'yard1', name: 'Workshop', bpm: 96, beats: 64, scale: W1_SCALE, notes, gain: 1.7 };
+}
+
+/**
+ * The guardian — World 1's boss. 102 bpm, twenty bars (47 s), in the same
+ * five notes heard from B: a driving bass, string stabs, the motif a step
+ * down on the organ (minor now), a call on the flute and a climb to the end.
+ * The fight's version is the same with drums: a kick, a knock on two and
+ * four, and hats in eighths.
+ */
+function guardian1(fight: boolean): Theme {
+  const Bm = chord('B1', 'B2', 'D3', 'F#3');
+  const A = chord('A1', 'A2', 'B2', 'E3');
+  const E = chord('E2', 'E2', 'A2', 'B2');
+  const Fs = chord('F#1', 'F#2', 'B2', 'E3');
+  const D = chord('D2', 'D3', 'F#3', 'A3');
+  const bars: Chord[] = [Bm, Bm, A, Fs, Bm, Bm, E, Fs, D, A, Bm, Fs, D, A, E, Fs, Bm, A, E, Fs];
+  const notes: Note[] = [];
+  bars.forEach((c, bar) => {
+    const at = bar * 4;
+    [0, 0, 1, 0, -1, 0, -2, -1].forEach((k, i) => notes.push({ at: at + i * 0.5, len: 0.4, midi: step(c.bass, k), inst: 'bass', vel: i % 2 ? 0.55 : 0.85 }));
+    for (const t of c.tones) {
+      notes.push({ at, len: 1.5, midi: midi(t) + 12, inst: 'strings', vel: 0.55 }, { at: at + 2.5, len: 1, midi: midi(t) + 12, inst: 'strings', vel: 0.45 });
+      notes.push({ at, len: 4, midi: midi(t), inst: 'pad', vel: 0.3 });
+    }
+    if (!fight) return;
+    for (const [b, v] of [[0, 0.7], [2, 0.6], [2.75, 0.4]] as const) notes.push({ at: at + b, len: 0.3, midi: midi('B1'), inst: 'kick', vel: v });
+    for (const b of [1, 3]) notes.push({ at: at + b, len: 0.1, midi: midi('F#5'), inst: 'knock', vel: 0.65 });
+    const hats = bar % 4 === 3 ? 16 : 8;
+    for (let i = 0; i < hats; i++) notes.push({ at: at + (i * 4) / hats, len: 0.05, midi: midi('B6'), inst: 'hat', vel: i % 2 ? 0.35 : 0.6 });
+  });
+  for (const from of [16, 48]) {
+    tune(notes, 'organ', 0.75, W1_MOTIF, from, -1);
+    tune(notes, 'harpsichord', 0.45, W1_MOTIF, from, -1, 1);
+  }
+  tune(notes, 'flute', 0.8, [[0, 'B4', 2], [2, 'D5', 1], [3, 'E5', 1], [4, 'F#5', 3], [7, 'E5', 1], [8, 'D5', 2], [10, 'B4', 2], [12, 'A4', 4]], 32);
+  tune(notes, 'organ', 0.75, [[0, 'B4', 2], [2, 'D5', 2], [4, 'E5', 2], [6, 'F#5', 2], [8, 'A5', 2], [10, 'B5', 2], [12, 'F#5', 4]], 64);
+  const id = fight ? 'guardianFight1' : 'guardian1';
+  return { id, name: fight ? 'The guardian, fighting' : 'The guardian', bpm: 102, beats: 80, scale: W1_SCALE, notes, gain: 1.45, ...(fight ? { versionOf: 'guardian1' as const } : {}) };
+}
+
+export const THEMES = {
+  title: title(),
+  prologue: prologue(),
+  overworld: overworld(),
+  world1: world1(),
+  camp1: camp1(),
+  library1: library1(),
+  observatory1: observatory1(),
+  cottage1: cottage1(),
+  stones1: stones1(),
+  yard1: yard1(),
+  guardian1: guardian1(false),
+  guardianFight1: guardian1(true),
+} as const;

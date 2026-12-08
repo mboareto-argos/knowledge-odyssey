@@ -1,6 +1,9 @@
 import { expect, test as base, type Page } from '@playwright/test';
 
+import { demoJournal, type DemoScenario } from '../src/app/demo';
 import { EFFECTS_RATE } from '../src/audio/effects';
+import { JOURNEY } from '../src/content/journey';
+import { KEYS, writeSave } from '../src/persistence/save';
 import { MUSIC_RATE } from '../src/audio/music';
 import { loopSeconds, THEMES } from '../src/audio/score';
 import { EFFECT_IDS, effectSeconds, SFX } from '../src/audio/sfx';
@@ -72,6 +75,15 @@ export async function passTitle(page: Page) {
   await expect(o).toBeHidden();
 }
 
+/** Start with a saved journey: a demo's progress, saved as the player's own (the demo bar is in development only). */
+export async function seedSave(page: Page, scenario: DemoScenario) {
+  const items = new Map<string, string>();
+  const store = { getItem: (k: string) => items.get(k) ?? null, setItem: (k: string, v: string) => void items.set(k, v), removeItem: (k: string) => void items.delete(k) };
+  writeSave(store, { name: 'Tester', journal: demoJournal(JOURNEY, scenario) }, new Date('2026-12-01T12:00:00Z'));
+  const save = items.get(KEYS.save)!;
+  await page.addInitScript(([k, v]) => localStorage.getItem(k) ?? localStorage.setItem(k, v), [KEYS.save, save] as const);
+}
+
 /** Load the app and pass its title. */
 export async function enterGame(page: Page, path = '/') {
   await page.goto(path);
@@ -122,15 +134,34 @@ for (const id of EFFECT_IDS) {
   EFFECT_BY_LENGTH[n] = EFFECT_BY_LENGTH[n] ? `${EFFECT_BY_LENGTH[n]}|${id}` : id;
 }
 
-/** The music's themes, known by their loop's length. */
-const THEME_BY_LENGTH: Record<number, string> = {};
-for (const [id, t] of Object.entries(THEMES)) THEME_BY_LENGTH[Math.round(loopSeconds(t) * MUSIC_RATE)] = id;
+/**
+ * The music's themes, known by their loop's length: each theme's is its own,
+ * but a theme's versions (a guardian's fight of its room's) share theirs and
+ * are told apart by loudness, the fight's drums making it the louder.
+ */
+const THEME_BY_LENGTH: Record<number, string[]> = {};
+for (const [id, t] of Object.entries(THEMES)) {
+  const n = Math.round(loopSeconds(t) * MUSIC_RATE);
+  const same = (THEME_BY_LENGTH[n] ??= []);
+  if (same.length && !same.some((o) => THEMES[o as keyof typeof THEMES].versionOf === id || t.versionOf === o)) throw new Error(`Themes ${same[0]} and ${id} loop for as long: give one another tempo, or the smoke tests cannot tell them apart`);
+  same.push(id);
+}
 
 /** A stand-in AudioContext that counts what it is asked to do: the tests need no speakers. */
 export async function fakeAudio(page: Page): Promise<() => Promise<AudioLog>> {
   await page.addInitScript(({ rate, names, themes }) => {
     const log = { made: 0, starts: 0, stops: 0, voices: 0, cuts: 0, ducks: 0, effects: [] as string[], music: [] as string[] };
     (window as unknown as { __audio: typeof log }).__audio = log;
+    /** The loudness of each loop rendered, by length: of two versions that loop for as long, the quieter is the first (the room), the louder the next (the fight). */
+    const rendered: Record<number, number[]> = {};
+    const theme = (b: { length: number; loudness: number }) => {
+      const ids = themes[b.length];
+      if (!ids) return `? ${b.length}`;
+      if (ids.length === 1) return ids[0]!;
+      const levels = [...new Set(rendered[b.length])].sort((x, y) => x - y);
+      // Until both versions were rendered, the one there is cannot be told apart.
+      return levels.length === ids.length ? ids[levels.indexOf(b.loudness)]! : ids.join('|');
+    };
     const param = () => ({ value: 1, setValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {}, setTargetAtTime: (v: number) => v < 0.05 && v > 0 && log.ducks++ });
     class FakeContext {
       state = 'running';
@@ -156,17 +187,23 @@ export async function fakeAudio(page: Page): Promise<() => Promise<AudioLog>> {
         return { threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), connect() {} };
       }
       createBuffer(_c: number, length: number, sampleRate: number) {
-        return { length, sampleRate, copyToChannel() {} };
+        const b = { length, sampleRate, loudness: 0, copyToChannel(x: Float32Array) {
+          let e = 0;
+          for (let i = 0; i < x.length; i += 7) e += x[i]! * x[i]!;
+          b.loudness = e;
+          (rendered[length] ??= []).push(e);
+        } };
+        return b;
       }
       createBufferSource() {
         // Music loops; a narrated line was decoded from a file; an effect was rendered at the effects' rate.
         const s = {
-          buffer: null as null | { length: number; sampleRate?: number; decoded?: boolean },
+          buffer: null as null | { length: number; sampleRate?: number; decoded?: boolean; loudness?: number },
           loop: false,
           onended: null,
           playbackRate: param(),
           connect() {},
-          start: () => (s.loop ? (log.starts++, log.music.push(themes[s.buffer!.length] ?? `? ${s.buffer!.length}`)) : s.buffer?.decoded ? log.voices++ : s.buffer?.sampleRate === rate && log.effects.push(names[s.buffer.length] ?? `? ${s.buffer.length}`)),
+          start: () => (s.loop ? (log.starts++, log.music.push(theme(s.buffer as { length: number; loudness: number }))) : s.buffer?.decoded ? log.voices++ : s.buffer?.sampleRate === rate && log.effects.push(names[s.buffer.length] ?? `? ${s.buffer.length}`)),
           stop: () => (s.loop ? log.stops++ : log.cuts++),
         };
         return s;

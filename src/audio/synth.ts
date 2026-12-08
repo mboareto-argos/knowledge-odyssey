@@ -41,16 +41,39 @@ const bright = (p: number) => {
   for (let k = 1; k <= 7; k++) s += Math.sin(TAU * k * p) / k * (k % 2 ? 1 : 0.6);
   return s * 0.6;
 };
+/** Each harmonic's weight for a sung "ah" at a pitch, worked out once per pitch: they do not change along a note. */
+const AH_WEIGHTS = new Map<number, Float64Array>();
+const ahWeights = (f: number) => {
+  let w = AH_WEIGHTS.get(f);
+  if (!w) {
+    w = new Float64Array(11);
+    for (let k = 1; k <= 10; k++) {
+      const h = k * f;
+      w[k] = Math.exp(-(((h - 700) / 260) ** 2)) + 0.7 * Math.exp(-(((h - 1150) / 320) ** 2)) + 0.25 / k;
+    }
+    AH_WEIGHTS.set(f, w);
+  }
+  return w;
+};
 /** Harmonics weighted towards a sung "ah" (formants near 700 and 1150 Hz): a soft choir. */
 const ah = (p: number, f: number) => {
-  let s = 0;
-  for (let k = 1; k <= 10; k++) {
-    const h = k * f;
-    const w = Math.exp(-(((h - 700) / 260) ** 2)) + 0.7 * Math.exp(-(((h - 1150) / 320) ** 2)) + 0.25 / k;
-    s += w * (Math.sin(TAU * k * p * FLAT) + Math.sin(TAU * k * p * SHARP));
-  }
-  return s * 0.35;
+  const w = ahWeights(f);
+  return (harmonics(TAU * p * FLAT, w) + harmonics(TAU * p * SHARP, w)) * 0.35;
 };
+/** Σ w[k]·sin(k·x) for k = 1…10, by the recurrence sin(kx) = 2cos(x)·sin((k−1)x) − sin((k−2)x): two calls to the maths library instead of ten. */
+function harmonics(x: number, w: Float64Array): number {
+  const c2 = 2 * Math.cos(x);
+  let prev = 0;
+  let cur = Math.sin(x);
+  let s = w[1]! * cur;
+  for (let k = 2; k <= 10; k++) {
+    const next = c2 * cur - prev;
+    prev = cur;
+    cur = next;
+    s += w[k]! * cur;
+  }
+  return s;
+}
 /** A small generator of noise from a seed, so a plucked note sounds the same every time it is rendered. */
 function noise(seed: number): () => number {
   let x = seed >>> 0 || 1;
@@ -95,6 +118,21 @@ export function pluck(f: number, rate: number, n: number, keep: number, bright: 
   return y;
 }
 
+/** Deterministic white noise at time `t` (s): the same sample for the same instant, on every render. */
+const hiss = (t: number) => {
+  let x = Math.round(t * 44100) * 0x9e3779b1;
+  x ^= x >>> 15;
+  x = Math.imul(x, 0x85ebca6b);
+  x ^= x >>> 13;
+  return ((x >>> 0) / 0xffffffff) * 2 - 1;
+};
+/** A kick drum: a sine whose pitch falls fast from four times the note to the note itself. */
+const KICK_FALL = 0.035;
+const kick = (p: number, f: number) => {
+  const t = p / f;
+  return Math.sin(TAU * (f * t + 3 * f * KICK_FALL * (1 - Math.exp(-t / KICK_FALL))));
+};
+
 /** How a locked world's motif is heard: from afar, muffled. */
 export const DIM = { gain: 0.38, lowpass: 650 };
 
@@ -118,6 +156,10 @@ export const VOICES: Readonly<Record<Instrument, Voice>> = {
   // Four drawbars: a small organ.
   // A nylon string, plucked: the camp's guitar and the harps.
   pluck: { attack: 0.002, decay: 0, sustain: 1, release: 0.25, level: 0.22, lowpass: 4000, wave: () => 0, pluck: { keep: 0.996, bright: 0.45 } },
+  // Percussion: a kick, a closed hat (a short burst of noise) and a wooden knock.
+  kick: { attack: 0.001, decay: 0.32, sustain: 0, release: 0.05, level: 0.3, lowpass: 900, wave: kick },
+  hat: { attack: 0.001, decay: 0.06, sustain: 0, release: 0.03, level: 0.07, wave: (p, f) => hiss(p / f) },
+  knock: { attack: 0.001, decay: 0.09, sustain: 0, release: 0.03, level: 0.13, lowpass: 6000, wave: (p, f) => Math.sin(TAU * p) + 0.5 * Math.sin(TAU * 2.4 * p) + 0.3 * hiss(p / f) },
   organ: { attack: 0.03, decay: 0.1, sustain: 1, release: 0.18, level: 0.065, lowpass: 3000, wave: (p) => Math.sin(TAU * p) + 0.5 * Math.sin(TAU * 2 * p) + 0.3 * Math.sin(TAU * 3 * p) + 0.18 * Math.sin(TAU * 4 * p) },
 };
 

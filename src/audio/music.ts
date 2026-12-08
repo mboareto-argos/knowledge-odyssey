@@ -33,8 +33,12 @@ export function trackTheme(id: TrackId): Theme {
   return overworldWith([...id.slice('overworld:'.length)].map(Number));
 }
 
-/** Versions of one theme (the overworld's, by open worlds): one follows the other at the same point of the loop. */
-const family = (id: TrackId) => id.split(':')[0]!;
+/**
+ * Versions of one theme follow each other at the same point of the loop: the
+ * overworld's, by open worlds, and a theme's own versions (a guardian's fight
+ * of its room's).
+ */
+export const family = (id: TrackId): string => (id in THEMES ? (THEMES[id as ThemeId].versionOf ?? id) : id.split(':')[0]!);
 
 /** Sample rate of the rendered loops: plenty for these voices, and half the work of 44.1 kHz. */
 export const MUSIC_RATE = 22050;
@@ -275,11 +279,12 @@ export class MusicPlayer {
     this.playing = { id: want, source, gain, startedAt: now - offset, duration };
     this.ahead.delete(want);
     // Only the loops in use stay rendered (about 4 MB a minute of music): this one, the one just left (the map
-    // under a room, the room just walked out of) unless it was only another version of this one, and any
-    // rendered ahead and not yet played.
+    // under a room, the room just walked out of, the room under its fight) unless it was an older version of the
+    // overworld's, and any rendered ahead and not yet played.
     const keep = new Set<TrackId>([want, ...this.ahead]);
     if (this.wanted) keep.add(this.wanted);
-    if (old && family(old.id) !== family(want)) keep.add(old.id);
+    // A version of the overworld's left behind never comes back (worlds do not close); a room's does (the fight ends).
+    if (old && (family(old.id) !== family(want) || family(want) !== 'overworld')) keep.add(old.id);
     for (const id of this.buffers.keys()) if (!keep.has(id)) this.buffers.delete(id);
     for (const [id, l] of this.left) if (now - l.at >= RESUME_WITHIN) this.left.delete(id);
   }
