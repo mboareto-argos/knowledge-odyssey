@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 
 import { JOURNEY } from '../content/journey';
 import { fold } from '../domain/journal';
+import { effects } from '../audio/effects';
 import { exportFileName, parseSave, serialize, type ParsedSave } from '../persistence/save';
 import { useApp, type SaveStatus } from './store';
 
@@ -108,6 +109,7 @@ export function SaveDialog({ onClose }: { onClose(): void }) {
   const exportNow = () => {
     if (!real) return;
     setDone(`Exported ${downloadSave(real)}.`);
+    effects.play('save');
   };
 
   const pick = async (f: File | undefined) => {
@@ -185,6 +187,7 @@ export function SaveDialog({ onClose }: { onClose(): void }) {
                 className="small-primary"
                 onClick={() => {
                   s.replaceProgress(pending.save);
+                  effects.play('save');
                   setPending(null);
                   setDone('Progress imported.');
                 }}

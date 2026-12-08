@@ -13,6 +13,8 @@ import { Opening } from './opening/Opening';
 import { Tour } from './opening/Tour';
 import { Panel } from './Panel';
 import { SaveNotice } from './SaveMenu';
+import { useGameSound } from './gameSound';
+import { SoundBoard } from './SoundControls';
 import { useApp } from './store';
 
 export function App() {
@@ -21,6 +23,7 @@ export function App() {
   const opening = useApp((s) => s.opening !== null);
   const touring = useApp((s) => s.tour !== null);
   useMapOnlyKey();
+  useGameSound();
   // Overlays (panel, toasts, notices) sit just below the HUD and world strip, whose height changes with the screen.
   useLayoutEffect(() => {
     const el = root.current!;
@@ -86,6 +89,7 @@ function DemoBar() {
       <button type="button" onClick={complete} title="Switch to a demo copy and record placeholder evidence for the current place. Your real progress is not touched.">
         Complete current place
       </button>
+      <SoundBoard />
       {(demo || JOURNEY.demo) && <span className="muted">{demo ? 'Demo · not saved' : 'Quest texts are demo content'}</span>}
     </section>
   );

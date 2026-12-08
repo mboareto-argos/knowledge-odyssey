@@ -11,7 +11,7 @@ import { interiorOf } from '../content/interiors';
 import { nodeState, worldUnlocked, type Progress } from '../domain/progress';
 import type { PanelSide } from '../engine/focus';
 import type { SaveData } from '../persistence/save';
-import type { Sound } from '../audio/sound';
+import { SOUND_DEFAULT, toggleMute, type SoundPrefs } from '../audio/sound';
 import { hasProgress, openingNext, TITLE, type Opening, type OpeningAction, type Tour, type ToursSeen } from './opening/flow';
 import { demoCompleteCurrent, demoJournal, type DemoScenario, type DemoState } from './demo';
 
@@ -26,6 +26,13 @@ export type ViewId = 'overworld' | string;
 export interface Feedback {
   readonly id: number;
   readonly outcome: Outcome;
+}
+
+/** A command just run, for the sound (ADR 0032): what it was and what came of it (null: refused). */
+export interface Cue {
+  readonly id: number;
+  readonly command: Command['type'];
+  readonly outcome: Outcome | null;
 }
 
 /**
@@ -90,9 +97,13 @@ interface AppState {
   /** Map-only view: the top bar and world strip are hidden, a HUD sits on the map. Saved as a preference. */
   readonly mapOnly: boolean;
   setMapOnly(on: boolean): void;
-  /** Music and voice, the voice alone, or muted (ADR 0031). Saved as a preference. */
-  readonly sound: Sound;
-  setSound(s: Sound): void;
+  /** Music, effects and voice on or off, the volume, and the mute (ADR 0032). Saved as a preference. */
+  readonly sound: SoundPrefs;
+  setSound(s: Partial<SoundPrefs>): void;
+  /** M and the mute button. */
+  toggleMute(): void;
+  /** The last command run, for its sound. */
+  readonly cue: Cue | null;
   /** The opening over the map (title, prologue, name, guide), or null once the map has taken over. Shown on every launch. */
   readonly opening: Opening | null;
   /** The prologue has been seen on this device: a preference, kept apart from the save. */
@@ -146,6 +157,7 @@ interface AppState {
 }
 
 let feedbackId = 0;
+let cueId = 0;
 let revealId = 0;
 
 /** The reveals an item plays: one per place gear opens, or the next world for a relic (none after the last). */
@@ -183,8 +195,9 @@ export const useApp = create<AppState>((set, get) => {
         progress: r.ledger.progress,
         feedback: show ? [...get().feedback, { id: ++feedbackId, outcome: r.outcome }] : get().feedback,
         reveals: reveals.length ? [...get().reveals, ...reveals] : get().reveals,
+        cue: { id: ++cueId, command: cmd.type, outcome: r.outcome },
       });
-    }
+    } else set({ cue: { id: ++cueId, command: cmd.type, outcome: null } });
     return r;
   };
 
@@ -209,8 +222,10 @@ export const useApp = create<AppState>((set, get) => {
     setArriving: (id) => set({ arriving: id }),
     mapOnly: false,
     setMapOnly: (on) => set({ mapOnly: on }),
-    sound: 'on',
-    setSound: (s) => set({ sound: s }),
+    sound: SOUND_DEFAULT,
+    setSound: (s) => set({ sound: { ...get().sound, ...s } }),
+    toggleMute: () => set({ sound: toggleMute(get().sound) }),
+    cue: null,
     opening: TITLE,
     prologueSeen: false,
     setPrologueSeen: (seen) => set({ prologueSeen: seen }),

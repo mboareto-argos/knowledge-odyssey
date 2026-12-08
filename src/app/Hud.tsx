@@ -6,6 +6,7 @@ import { worldUnlocked } from '../domain/progress';
 import { MapOnlyButton } from './MapHud';
 import { MenuButton } from './PlayerMenu';
 import { SaveMenu } from './SaveMenu';
+import { MuteButton } from './SoundControls';
 import { useApp } from './store';
 import { hud } from './viewModel';
 
@@ -110,6 +111,7 @@ export function Hud() {
         <MenuButton />
         <SaveMenu />
         <MapOnlyButton />
+        <MuteButton />
       </div>
     </header>
   );

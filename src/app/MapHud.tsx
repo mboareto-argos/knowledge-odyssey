@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react';
 import { JOURNEY } from '../content/journey';
 import { ItemIcon, Glyph } from './PixelArt';
 import { MenuButton } from './PlayerMenu';
+import { MuteButton } from './SoundControls';
 import { useApp } from './store';
 import { hud, inventory, quickItems } from './viewModel';
 
@@ -68,6 +69,7 @@ export function MapHud() {
       <div className="hud-corner">
         <MenuButton />
         <MapOnlyButton />
+        <MuteButton />
       </div>
       <nav className="hotbar" aria-label="Items">
         {items.length ? (

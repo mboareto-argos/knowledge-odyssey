@@ -20,6 +20,8 @@ export interface HeroPose {
 export const WALK_SPEED = 0.06;
 export const CELEBRATE_MS = 1400;
 export const VICTORY_MS = 2600;
+/** A footstep every this many milliseconds of walking (for its sound). */
+export const STEP_MS = 280;
 
 export function facingOf(dx: number, dy: number, fallback: Facing = 'down'): Facing {
   if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) return fallback;
@@ -37,6 +39,10 @@ export class HeroController {
   private arrived: (() => void) | undefined;
   /** Moved by keys: walking with no route, until halted. */
   private steering = false;
+  /** Walking time since the last footstep. */
+  private stride = 0;
+  /** Called on each footstep while walking (its sound). */
+  onStep: (() => void) | undefined;
 
   constructor(at: Pt, private readonly speed = WALK_SPEED) {
     this.x = at.x;
@@ -92,6 +98,13 @@ export class HeroController {
 
   update(dt: number): void {
     this.t += dt;
+    if (this.mode === 'walk') {
+      this.stride += dt;
+      if (this.stride >= STEP_MS) {
+        this.stride %= STEP_MS;
+        this.onStep?.();
+      }
+    }
     if (this.mode === 'walk' && this.steering) return;
     if (this.mode === 'walk') {
       let budget = dt * this.speed;
@@ -130,6 +143,8 @@ export class HeroController {
   }
 
   private set(mode: HeroMode) {
+    // The first footstep comes soon after setting off.
+    if (mode === 'walk' && this.mode !== 'walk') this.stride = STEP_MS * 0.6;
     this.mode = mode;
     this.t = 0;
   }

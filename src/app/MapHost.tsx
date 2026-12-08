@@ -9,6 +9,8 @@ import { canVisit, nodeStates, worldUnlocked, type Progress } from '../domain/pr
 import { NO_INSETS, panelSide, type Insets } from '../engine/focus';
 import { CELEBRATE_MS } from '../engine/hero';
 import { createMapView, type MapController } from '../engine/mapView';
+import { effects } from '../audio/effects';
+import { floorOf } from './gameSound';
 import { createSceneCache } from './sceneCache';
 import { useApp } from './store';
 import { heroStop } from './viewModel';
@@ -89,8 +91,12 @@ export function MapHost() {
         if (n?.kind === 'boss' && !interiorOf(id)) openBossFight(id);
       },
       onArrive: (id) => {
-        if (useApp.getState().arriving === id) setArriving(null);
+        if (useApp.getState().arriving === id) {
+          setArriving(null);
+          effects.play('arrive');
+        }
       },
+      onStep: () => effects.step(floorOf(null)),
       onBack: backToOverworld,
     });
     mapPoint.current = (id) => {
@@ -213,6 +219,7 @@ export function MapHost() {
       fired = true;
       const finish = () => useApp.getState().finishReveal(reveal.id);
       if (!item) return finish();
+      effects.play('reveal');
       void m.reveal({ icon: itemIcon(item.look), to: reveal.target, tone: item.kind }).then(finish);
     }, 450);
     return () => {

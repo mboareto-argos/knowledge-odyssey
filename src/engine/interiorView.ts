@@ -40,6 +40,8 @@ export interface InteriorOptions {
   readonly onUse: (id: string) => void;
   readonly onNear: (id: string | null) => void;
   readonly onLeave: () => void;
+  /** A footstep of the explorer's (its sound). */
+  readonly onStep?: () => void;
   /** The place's state the room's art is drawn for, at first (none: the default). */
   readonly state?: RoomState;
 }
@@ -102,6 +104,7 @@ export function createInteriorView(host: HTMLElement, d: Interior, sheet: Charac
   const ctl = new HeroController(d.spawn, SPEED);
   ctl.steer(d.spawn, 'up');
   ctl.halt();
+  ctl.onStep = () => o.onStep?.();
 
   // Fit: the largest whole scale that shows the room in what the HUD leaves, never below 2×; when the room does not fit, the camera follows.
   let scale = 2;

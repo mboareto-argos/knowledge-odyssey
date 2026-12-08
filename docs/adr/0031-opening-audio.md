@@ -1,6 +1,6 @@
 # ADR 0031 — Music and narration in the opening
 
-Status: accepted · implemented (stages 1–3: music, narration, review) · 2026-12-07
+Status: accepted · implemented (stages 1–3: music, narration, review) · 2026-12-07 · the three-state sound button and setting were replaced by the mute button and the menu's switches (ADR 0032)
 
 ## Context
 

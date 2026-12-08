@@ -7,6 +7,9 @@ import { studyKit } from '../../content/studyKits';
 import { wornGear } from '../../domain/items';
 import { coverage } from '../../engine/interiorCamera';
 import { createInteriorView, type InteriorView } from '../../engine/interiorView';
+import { effects } from '../../audio/effects';
+import { floorOf } from '../gameSound';
+import { MuteButton } from '../SoundControls';
 import { Glyph } from '../PixelArt';
 import { useApp } from '../store';
 import { nodePanel, type NodePanel } from '../viewModel';
@@ -110,11 +113,13 @@ function Room({ def }: { def: InteriorDef }) {
         return ['Enter', 'Space'].includes(e.code) && ['BUTTON', 'A', 'SUMMARY'].includes(t.tagName);
       },
       onUse: (id) => {
+        effects.play('point');
         setOpen(id);
         dispatch({ type: 'visit', id });
       },
       onNear: setNear,
       onLeave: () => exitRef.current(),
+      onStep: () => effects.step(floorOf(def.place)),
     });
     view.current = v;
     return () => v.destroy();
@@ -212,6 +217,7 @@ function Room({ def }: { def: InteriorDef }) {
               <span aria-hidden="true">↩</span>
             </button>
             {eye}
+            <MuteButton />
           </div>
         </>
       ) : (
@@ -224,6 +230,7 @@ function Room({ def }: { def: InteriorDef }) {
           </div>
           {progress}
           {eye}
+          <MuteButton />
           <button type="button" className="ghost leave" onClick={exit}>
             <span aria-hidden="true">↩</span> <span className="leave-label">Back to the map</span>
           </button>

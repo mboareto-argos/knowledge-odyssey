@@ -2,11 +2,16 @@ import { THEMES, type Theme } from './score';
 import { renderThemeAsync } from './synth';
 
 /**
- * Plays the opening's music (docs/proposals/opening-audio.md, ADR 0031):
- * one theme at a time on a loop, cross-faded when the theme changes and faded
- * out when the music stops. Nothing sounds before `unlock()`, which the app
- * calls on the player's first click or key, as browsers require; and the
- * context is suspended while the page is hidden.
+ * The game's one audio context and its mix (ADR 0031, ADR 0032), and the
+ * music: one theme at a time on a loop, cross-faded when the theme changes
+ * and faded out when the music stops. Nothing sounds before `unlock()`, which
+ * the app calls on the player's first click or key, as browsers require; and
+ * the context is suspended while the page is hidden.
+ *
+ * The mix: three buses into one volume, then the speakers.
+ *   music   −18 dB, dipped under the narrator's voice (−28 dB) and under fanfares (−24 dB)
+ *   effects −12 dB, through a limiter so several at once never clip
+ *   voice     0 dB
  */
 export type ThemeId = keyof typeof THEMES;
 
@@ -16,6 +21,10 @@ const RATE = 22050;
 export const MUSIC_GAIN = Math.pow(10, -18 / 20);
 /** The music's level while the narrator speaks (−28 dB). */
 export const DUCKED_GAIN = Math.pow(10, -28 / 20);
+/** The music's level under a fanfare (−24 dB: about 6 dB down). */
+export const FANFARE_GAIN = Math.pow(10, -24 / 20);
+/** The effects' level (−12 dB). */
+export const EFFECTS_GAIN = Math.pow(10, -12 / 20);
 const CROSSFADE = 1.5;
 /** How quickly the music dips under the voice and comes back (time constant, s). */
 const DUCK_TIME = 0.12;
@@ -28,7 +37,15 @@ interface Playing {
 
 export class MusicPlayer {
   private ctx: AudioContext | null = null;
+  /** The music bus. */
   private master: GainNode | null = null;
+  /** The overall volume, after the three buses. */
+  private out: GainNode | null = null;
+  private buses: { effects: GainNode; voice: GainNode } | null = null;
+  /** The volume asked for (0–1), kept until the context exists. */
+  private volume = 1;
+  /** The music is dipped under the narrator's voice. */
+  private ducked = false;
   private buffers = new Map<ThemeId, Promise<AudioBuffer>>();
   private playing: Playing | null = null;
   /** The theme that should be heard, or null for silence. */
@@ -90,11 +107,36 @@ export class MusicPlayer {
 
   /** Dip the music under the narrator's voice, or bring it back. */
   duck(under: boolean): void {
+    this.ducked = under;
     if (!this.ctx || !this.master) return;
     const g = this.master.gain;
     const now = this.ctx.currentTime;
     g.cancelScheduledValues(now);
     g.setTargetAtTime(under ? DUCKED_GAIN : MUSIC_GAIN, now, DUCK_TIME);
+  }
+
+  /** Dip the music about 6 dB for a fanfare of `seconds`, then bring it back (not while the narrator speaks). */
+  dip(seconds: number): void {
+    if (!this.ctx || !this.master || this.ducked) return;
+    const g = this.master.gain;
+    const now = this.ctx.currentTime;
+    g.cancelScheduledValues(now);
+    g.setTargetAtTime(FANFARE_GAIN, now, 0.04);
+    g.setTargetAtTime(MUSIC_GAIN, now + seconds, 0.35);
+  }
+
+  /** The overall volume, 0–1 (0 while muted). */
+  setVolume(v: number): void {
+    this.volume = Math.min(1, Math.max(0, v));
+    if (!this.ctx || !this.out) return;
+    const now = this.ctx.currentTime;
+    this.out.gain.cancelScheduledValues(now);
+    this.out.gain.setTargetAtTime(this.volume, now, 0.03);
+  }
+
+  /** The effects or voice bus to play into, once the context exists (after the first gesture). */
+  bus(kind: 'effects' | 'voice'): AudioNode | null {
+    return this.audio() ? this.buses![kind] : null;
   }
 
   /** What is playing now (for tests and checks). */
@@ -110,9 +152,29 @@ export class MusicPlayer {
         this.missing = true;
         return null;
       }
-      this.master = this.ctx.createGain();
-      this.master.gain.value = MUSIC_GAIN;
-      this.master.connect(this.ctx.destination);
+      const ctx = this.ctx;
+      this.out = ctx.createGain();
+      this.out.gain.value = this.volume;
+      this.out.connect(ctx.destination);
+      this.master = ctx.createGain();
+      this.master.gain.value = this.ducked ? DUCKED_GAIN : MUSIC_GAIN;
+      this.master.connect(this.out);
+      const effects = ctx.createGain();
+      effects.gain.value = EFFECTS_GAIN;
+      // A limiter: a fast, hard compressor just under full scale.
+      const limiter = typeof ctx.createDynamicsCompressor === 'function' ? ctx.createDynamicsCompressor() : null;
+      if (limiter) {
+        limiter.threshold.value = -3;
+        limiter.knee.value = 0;
+        limiter.ratio.value = 20;
+        limiter.attack.value = 0.002;
+        limiter.release.value = 0.1;
+        effects.connect(limiter);
+        limiter.connect(this.out);
+      } else effects.connect(this.out);
+      const voice = ctx.createGain();
+      voice.connect(this.out);
+      this.buses = { effects, voice };
     }
     return this.ctx;
   }

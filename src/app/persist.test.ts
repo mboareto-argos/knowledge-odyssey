@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { SOUND_DEFAULT } from '../audio/sound';
 import { EMPTY_JOURNAL } from '../domain/journal';
 import { KEYS, parseSave, serialize } from '../persistence/save';
 import { MemoryStore } from '../persistence/memoryStore';
@@ -58,7 +59,7 @@ describe('persistence', () => {
     const s = new MemoryStore();
     disconnect = connectPersistence(s);
     useApp.getState().setMapOnly(true);
-    expect(JSON.parse(s.getItem(KEYS.prefs)!)).toEqual({ mapOnly: true, prologueSeen: false, tourMap: false, tourRoom: false, sound: 'on' });
+    expect(JSON.parse(s.getItem(KEYS.prefs)!)).toEqual({ mapOnly: true, prologueSeen: false, tourMap: false, tourRoom: false, sound: SOUND_DEFAULT });
     expect(s.getItem(KEYS.save)).toBeNull();
     disconnect();
     useApp.setState(initial, true);
@@ -76,7 +77,7 @@ describe('persistence', () => {
     disconnect = connectPersistence(s);
     useApp.getState().openingDo('replay');
     useApp.getState().openingDo('prologueDone');
-    expect(JSON.parse(s.getItem(KEYS.prefs)!)).toEqual({ mapOnly: false, prologueSeen: true, tourMap: false, tourRoom: false, sound: 'on' });
+    expect(JSON.parse(s.getItem(KEYS.prefs)!)).toEqual({ mapOnly: false, prologueSeen: true, tourMap: false, tourRoom: false, sound: SOUND_DEFAULT });
     expect(s.getItem(KEYS.save)).toBeNull();
     disconnect();
     useApp.setState(initial, true);
@@ -89,18 +90,26 @@ describe('persistence', () => {
     disconnect = connectPersistence(s);
     expect(useApp.getState().toursSeen).toEqual({ map: true, room: false });
     // The sound setting is a preference too; a value it does not know is left at the default.
-    useApp.getState().setSound('voice');
-    expect(JSON.parse(s.getItem(KEYS.prefs)!)).toMatchObject({ sound: 'voice' });
+    useApp.getState().setSound({ effects: false, volume: 0.6 });
+    useApp.getState().toggleMute();
+    const kept = { ...SOUND_DEFAULT, effects: false, volume: 0.6, muted: true };
+    expect(JSON.parse(s.getItem(KEYS.prefs)!)).toMatchObject({ sound: kept });
     expect(s.getItem(KEYS.save)).toBeNull();
     disconnect();
     useApp.setState(initial, true);
     disconnect = connectPersistence(s);
-    expect(useApp.getState().sound).toBe('voice');
+    expect(useApp.getState().sound).toEqual(kept);
     disconnect();
     useApp.setState(initial, true);
     s.setItem(KEYS.prefs, JSON.stringify({ sound: 'loud' }));
     disconnect = connectPersistence(s);
-    expect(useApp.getState().sound).toBe('on');
+    expect(useApp.getState().sound).toEqual(SOUND_DEFAULT);
+    // The opening's old setting is migrated: Voice only keeps the voice alone.
+    disconnect();
+    useApp.setState(initial, true);
+    s.setItem(KEYS.prefs, JSON.stringify({ sound: 'voice' }));
+    disconnect = connectPersistence(s);
+    expect(useApp.getState().sound).toEqual({ ...SOUND_DEFAULT, music: false, effects: false });
     // Every launch opens on the title, whatever was seen before.
     expect(useApp.getState().opening).toEqual({ step: 'title' });
   });

@@ -4,7 +4,7 @@ import { GUIDE } from '../../../content/opening';
 import { PALETTE, RAMPS } from '../../palette';
 import { CHRONICLER_H, CHRONICLER_LOOP, CHRONICLER_POSES, CHRONICLER_W, chronicler, chroniclerAt } from './chronicler';
 import { GUIDE_ICON, GUIDE_ICONS, guideIcon, SOUND_ICONS, soundIcon } from './icons';
-import { SOUNDS } from '../../../audio/sound';
+import { SOUND_DEFAULT, soundState } from '../../../audio/sound';
 import { SCENE_H, SCENE_W } from './scenery';
 import { TITLE_FRAMES, titleVista, worldLight } from './title';
 import { coverScale } from '../../../app/opening/OpeningArt';
@@ -78,8 +78,9 @@ describe('the guide’s icons', () => {
 });
 
 describe('the sound button’s icons', () => {
-  it('has one per sound setting, 16 × 16, in the palette, each different', () => {
-    expect(SOUND_ICONS).toEqual([...SOUNDS]);
+  it('has one per state of the mute button, 16 × 16, in the palette, each different', () => {
+    const states = [SOUND_DEFAULT, { ...SOUND_DEFAULT, music: false }, { ...SOUND_DEFAULT, muted: true }].map(soundState);
+    expect(SOUND_ICONS).toEqual(states);
     const icons = SOUND_ICONS.map(soundIcon);
     for (const i of icons) {
       expect([i.width, i.height]).toEqual([GUIDE_ICON, GUIDE_ICON]);

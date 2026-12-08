@@ -65,7 +65,7 @@ export class Narrator {
     const buf = await this.buffer(ctx, id);
     if (!buf || turn !== this.turn) return false;
     const gain = ctx.createGain();
-    gain.connect(ctx.destination);
+    gain.connect(this.player.bus('voice') ?? ctx.destination);
     const source = ctx.createBufferSource();
     source.buffer = buf;
     source.connect(gain);
