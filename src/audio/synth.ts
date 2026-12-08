@@ -2,7 +2,7 @@ import type { Instrument, Note, Theme } from './score';
 import { loopSeconds } from './score';
 
 /**
- * A small software synthesizer for the opening's music: it renders a theme's
+ * A small software synthesizer for the game's music: it renders a theme's
  * loop into samples, the same in the browser (played from an AudioBuffer) and
  * in Node (written to a preview file). Pure and deterministic.
  *
@@ -32,6 +32,25 @@ const square = (p: number, duty: number) => ((p % 1) < duty ? 1 : -1);
 const cents = (c: number) => Math.pow(2, c / 1200);
 const FLAT = cents(-6);
 const SHARP = cents(6);
+const saw = (p: number) => 2 * (p % 1) - 1;
+/** A few harmonics, each 1/k, odd ones fuller: a plucked string's brightness without aliasing. */
+const bright = (p: number) => {
+  let s = 0;
+  for (let k = 1; k <= 7; k++) s += Math.sin(TAU * k * p) / k * (k % 2 ? 1 : 0.6);
+  return s * 0.6;
+};
+/** Harmonics weighted towards a sung "ah" (formants near 700 and 1150 Hz): a soft choir. */
+const ah = (p: number, f: number) => {
+  let s = 0;
+  for (let k = 1; k <= 10; k++) {
+    const h = k * f;
+    const w = Math.exp(-(((h - 700) / 260) ** 2)) + 0.7 * Math.exp(-(((h - 1150) / 320) ** 2)) + 0.25 / k;
+    s += w * (Math.sin(TAU * k * p * FLAT) + Math.sin(TAU * k * p * SHARP));
+  }
+  return s * 0.35;
+};
+/** How a locked world's motif is heard: from afar, muffled. */
+export const DIM = { gain: 0.38, lowpass: 650 };
 
 export const VOICES: Readonly<Record<Instrument, Voice>> = {
   // Two triangles a few cents apart: a slow, breathing pad.
@@ -42,6 +61,16 @@ export const VOICES: Readonly<Record<Instrument, Voice>> = {
   bass: { attack: 0.02, decay: 0.6, sustain: 0.7, release: 0.35, level: 0.16, wave: (p) => Math.sin(TAU * p) + 0.18 * Math.sin(TAU * 2 * p) },
   // A sine and a quiet inharmonic partial, dying away: a small bell.
   bell: { attack: 0.003, decay: 1.8, sustain: 0, release: 1.2, level: 0.14, wave: (p) => Math.sin(TAU * p) + 0.25 * Math.sin(TAU * 2.76 * p) + 0.08 * Math.sin(TAU * 5.4 * p) },
+  // A sine with a little of its octave and twelfth, breathing in: a wooden flute.
+  flute: { attack: 0.07, decay: 0.3, sustain: 0.75, release: 0.22, level: 0.12, lowpass: 3200, wave: (p) => Math.sin(TAU * p) + 0.12 * Math.sin(TAU * 2 * p) + 0.06 * Math.sin(TAU * 3 * p) },
+  // Bright harmonics dying away quickly: a harpsichord.
+  harpsichord: { attack: 0.002, decay: 0.7, sustain: 0, release: 0.18, level: 0.15, lowpass: 5000, wave: bright },
+  // Two saws a few cents apart under a low-pass, slow to swell: a string section.
+  strings: { attack: 0.55, decay: 0.9, sustain: 0.85, release: 1, level: 0.17, lowpass: 1700, wave: (p) => 0.5 * (saw(p * FLAT) + saw(p * SHARP)) },
+  // Formant-weighted harmonics: voices singing "ah".
+  choir: { attack: 0.8, decay: 1, sustain: 0.85, release: 1.5, level: 0.075, lowpass: 2600, wave: (p, f) => ah(p, f) },
+  // Four drawbars: a small organ.
+  organ: { attack: 0.03, decay: 0.1, sustain: 1, release: 0.18, level: 0.065, lowpass: 3000, wave: (p) => Math.sin(TAU * p) + 0.5 * Math.sin(TAU * 2 * p) + 0.3 * Math.sin(TAU * 3 * p) + 0.18 * Math.sin(TAU * 4 * p) },
 };
 
 /** The echo that gives the music a room: a delay that feeds back on itself. */
@@ -66,14 +95,19 @@ function renderNote(out: Float32Array, n: Note, rate: number, spb: number): void
   const held = n.len * spb;
   const total = Math.ceil((held + v.release) * rate);
   const period = out.length;
-  // One-pole low-pass, run over the note alone.
-  const a = v.lowpass ? 1 - Math.exp((-TAU * v.lowpass) / rate) : 1;
+  // One-pole low-pass, run over the note alone; a note heard from afar goes through a second, darker one.
+  const cut = n.dim ? Math.min(v.lowpass ?? Infinity, DIM.lowpass) : v.lowpass;
+  const a = cut ? 1 - Math.exp((-TAU * cut) / rate) : 1;
+  const b = n.dim ? 1 - Math.exp((-TAU * DIM.lowpass) / rate) : 1;
+  const vel = n.vel * (n.dim ? DIM.gain : 1);
   let y = 0;
+  let z = 0;
   for (let i = 0; i < total; i++) {
     const t = i / rate;
-    const x = v.wave(f * t, f) * envelope(v, t, held) * v.level * n.vel;
+    const x = v.wave(f * t, f) * envelope(v, t, held) * v.level * vel;
     y += a * (x - y);
-    out[(start + i) % period]! += y;
+    z += b * (y - z);
+    out[(start + i) % period]! += z;
   }
 }
 
@@ -106,9 +140,11 @@ export function* renderSteps(theme: Theme, rate: number, peak = 0.9): Generator<
     yield;
   }
   const out = echo(dry, rate);
+  // A theme with a fixed gain keeps its level whatever is dimmed in it; the others peak at `peak`.
   let max = 0;
-  for (const s of out) max = Math.max(max, Math.abs(s));
-  if (max > 0) for (let i = 0; i < out.length; i++) out[i]! *= peak / max;
+  if (theme.gain === undefined) for (const s of out) max = Math.max(max, Math.abs(s));
+  const g = theme.gain ?? (max > 0 ? peak / max : 0);
+  for (let i = 0; i < out.length; i++) out[i]! *= g;
   return out;
 }
 

@@ -1,4 +1,4 @@
-import { THEMES, type Theme } from './score';
+import { overworldWith, THEMES, type Theme } from './score';
 import { renderThemeAsync } from './synth';
 
 /**
@@ -15,6 +15,27 @@ import { renderThemeAsync } from './synth';
  */
 export type ThemeId = keyof typeof THEMES;
 
+/**
+ * What can be played: a theme, or the overworld's theme as heard with some
+ * worlds open ("overworld:12" — Worlds 1 and 2 open, the others from afar).
+ */
+export type TrackId = ThemeId | `overworld:${string}`;
+
+/** The overworld's track for these open worlds (every world open: the theme itself). */
+export function overworldTrack(open: readonly number[]): TrackId {
+  const worlds = [...new Set(open)].filter((w) => w >= 1 && w <= 6).sort();
+  return worlds.length === 6 ? 'overworld' : `overworld:${worlds.join('')}`;
+}
+
+/** The score behind a track. */
+export function trackTheme(id: TrackId): Theme {
+  if (id in THEMES) return THEMES[id as ThemeId];
+  return overworldWith([...id.slice('overworld:'.length)].map(Number));
+}
+
+/** Versions of one theme (the overworld's, by open worlds): one follows the other at the same point of the loop. */
+const family = (id: TrackId) => id.split(':')[0]!;
+
 /** Sample rate of the rendered loops: plenty for these voices, and half the work of 44.1 kHz. */
 const RATE = 22050;
 /** The music's level under everything else (−18 dB). */
@@ -30,9 +51,12 @@ const CROSSFADE = 1.5;
 const DUCK_TIME = 0.12;
 
 interface Playing {
-  readonly id: ThemeId;
+  readonly id: TrackId;
   readonly source: AudioBufferSourceNode;
   readonly gain: GainNode;
+  /** When the loop's start would have played (context time), to follow it at the same point. */
+  readonly startedAt: number;
+  readonly duration: number;
 }
 
 export class MusicPlayer {
@@ -46,10 +70,10 @@ export class MusicPlayer {
   private volume = 1;
   /** The music is dipped under the narrator's voice. */
   private ducked = false;
-  private buffers = new Map<ThemeId, Promise<AudioBuffer>>();
+  private buffers = new Map<TrackId, Promise<AudioBuffer>>();
   private playing: Playing | null = null;
   /** The theme that should be heard, or null for silence. */
-  private wanted: ThemeId | null = null;
+  private wanted: TrackId | null = null;
   private unlocked = false;
   /** Web Audio was tried and is not there. */
   private missing = false;
@@ -78,11 +102,17 @@ export class MusicPlayer {
     return this.unlocked && !this.missing;
   }
 
-  /** Which theme should play (null: fade to silence). Before the first gesture it is only remembered. */
-  want(id: ThemeId | null): void {
+  /** Which track should play (null: fade to silence). Before the first gesture it is only remembered. */
+  want(id: TrackId | null): void {
     if (id === this.wanted) return;
     this.wanted = id;
     void this.sync();
+  }
+
+  /** Start rendering a track that will be wanted soon (after the first gesture), so it starts without a wait. */
+  preload(id: TrackId): void {
+    const ctx = this.audio();
+    if (ctx) void this.buffer(ctx, id);
   }
 
   /** The page was hidden or shown again: the music waits while no one can hear it. */
@@ -140,7 +170,7 @@ export class MusicPlayer {
   }
 
   /** What is playing now (for tests and checks). */
-  get current(): ThemeId | null {
+  get current(): TrackId | null {
     return this.playing?.id ?? null;
   }
 
@@ -179,10 +209,10 @@ export class MusicPlayer {
     return this.ctx;
   }
 
-  private buffer(ctx: AudioContext, id: ThemeId): Promise<AudioBuffer> {
+  private buffer(ctx: AudioContext, id: TrackId): Promise<AudioBuffer> {
     let b = this.buffers.get(id);
     if (!b) {
-      const theme: Theme = THEMES[id];
+      const theme: Theme = trackTheme(id);
       b = renderThemeAsync(theme, RATE).then((samples) => {
         const buf = ctx.createBuffer(1, samples.length, RATE);
         buf.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
@@ -206,6 +236,8 @@ export class MusicPlayer {
     if (want !== this.wanted || want === (this.playing?.id ?? null)) return;
     const now = ctx.currentTime;
     const old = this.playing;
+    // Another version of the same theme takes over where the loop is, so the music carries on.
+    const offset = old && buf && family(old.id) === family(want!) ? (((now - old.startedAt) % old.duration) + old.duration) % old.duration : 0;
     if (old) {
       old.gain.gain.cancelScheduledValues(now);
       old.gain.gain.setValueAtTime(old.gain.gain.value, now);
@@ -222,8 +254,12 @@ export class MusicPlayer {
     source.buffer = buf;
     source.loop = true;
     source.connect(gain);
-    source.start(now);
-    this.playing = { id: want, source, gain };
+    source.start(now, offset);
+    const duration = buf.length / RATE;
+    this.playing = { id: want, source, gain, startedAt: now - offset, duration };
+    // A version of the overworld's taking over frees the others (the opening's two short loops stay, and so
+    // does a version rendered ahead while the opening plays).
+    if (family(want) === 'overworld') for (const id of this.buffers.keys()) if (id !== want && id !== this.wanted && family(id) === 'overworld') this.buffers.delete(id);
   }
 }
 

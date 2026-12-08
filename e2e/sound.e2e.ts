@@ -60,14 +60,19 @@ test.describe('the game’s sound', () => {
     expect(await since(n)).toEqual([]);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('knowledge-odyssey:prefs')!).sound)).toMatchObject({ effects: false, muted: false });
 
-    // The mute button and M: everything off and back, the switches kept.
+    // The map has its music, "The six worlds"; the mute button and M turn everything off and back, the switches kept.
+    await expect.poll(async () => (await audio()).starts, { timeout: 15_000 }).toBeGreaterThanOrEqual(1);
+    const playing = await audio();
+    expect(playing.starts - playing.stops).toBe(1);
     const mute = page.locator('.hud').getByRole('button', { name: /^Sound:/ });
     await expect(mute).toHaveAccessibleName(/Sound on/);
     await mute.click();
     await expect(mute).toHaveAccessibleName(/Muted/);
+    await expect.poll(async () => (await audio()).stops).toBe(playing.stops + 1);
     await mapCanvas(page).focus();
     await page.keyboard.press('m');
     await expect(mute).toHaveAccessibleName(/Sound on/);
+    await expect.poll(async () => (await audio()).starts, { timeout: 15_000 }).toBe(playing.starts + 1);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('knowledge-odyssey:prefs')!).sound)).toMatchObject({ effects: false, muted: false });
   });
 });

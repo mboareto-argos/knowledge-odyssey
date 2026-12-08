@@ -119,7 +119,7 @@ test('with reduced motion the prologue’s lines are whole at once', async ({ pa
 test.describe('the opening’s sound', () => {
   test.use({ sound: 'on' });
 
-  test('waits for a gesture, follows the steps, cycles the sound button and fades into the map', async ({ page }) => {
+  test('waits for a gesture, follows the steps, mutes with the button and M, and cross-fades into the map’s music', async ({ page }) => {
     const audio = await fakeAudio(page);
     await page.goto('/');
     const o = page.getByRole('dialog');
@@ -166,8 +166,9 @@ test.describe('the opening’s sound', () => {
     await typedOut();
     await o.getByRole('button', { name: 'Begin the journey' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    // Into the map, the music fades out.
+    // Into the map, the journal's theme cross-fades into the overworld's, "The six worlds" (ADR 0032).
     await expect.poll(async () => (await audio()).stops).toBe(5);
+    await expect.poll(async () => (await audio()).starts, { timeout: 15_000 }).toBe(6);
     expect((await audio()).made).toBe(1);
   });
 

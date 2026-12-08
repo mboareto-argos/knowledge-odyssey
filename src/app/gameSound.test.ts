@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { EffectId } from '../audio/sfx';
-import { cuesFor, floorOf } from './gameSound';
+import { cuesFor, floorOf, musicTrack } from './gameSound';
 import { useApp } from './store';
 
 const EVIDENCE = 'Recalled the plan for all six worlds and set up a notebook with numpy.';
@@ -52,5 +52,25 @@ describe('the sounds of the game’s changes', () => {
 
   it('walks on earth on the map and on each room’s floor', () => {
     expect([floorOf(null), floorOf('w1-library'), floorOf('w1-guardian'), floorOf('w1-camp'), floorOf('w9-new')]).toEqual(['dirt', 'wood', 'stone', 'dirt', 'stone']);
+  });
+});
+
+describe('the music', () => {
+  it('plays the opening’s theme for its step, then the overworld’s as heard with the worlds open; none with music off', () => {
+    const s = () => useApp.getState();
+    expect(musicTrack(s())).toBe('title');
+    useApp.setState({ opening: { step: 'prologue', replay: false } });
+    expect(musicTrack(s())).toBe('prologue');
+    useApp.setState({ opening: null });
+    // A new journey: only World 01 is open.
+    expect(musicTrack(s())).toBe('overworld:1');
+    s().loadDemo('midJourney');
+    expect(musicTrack(s())).toMatch(/^overworld(:1\d*)?$/);
+    expect(musicTrack(s())).not.toBe('overworld:1');
+    s().setSound({ music: false });
+    expect(musicTrack(s())).toBeNull();
+    s().setSound({ music: true });
+    s().toggleMute();
+    expect(musicTrack(s())).toBeNull();
   });
 });

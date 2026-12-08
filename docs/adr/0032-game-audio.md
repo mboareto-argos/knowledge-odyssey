@@ -1,6 +1,6 @@
 # ADR 0032 — Sound effects, the mix and the sound controls
 
-Status: accepted · stage 1 implemented (effects, mix, controls) · 2026-12-07
+Status: accepted · stages 1–2 implemented (effects, mix, controls; the overworld's music) · 2026-12-08
 
 ## Context
 
@@ -83,6 +83,40 @@ Fanfares are *complete*, *levelUp*, *mastery*, *worldOpen* and *bossWin*.
 - **The demo bar's sound board** (development only) has a button per effect,
   played past the limits and even with *Effects* off (muted, it stays silent).
 
+### The overworld's music (stage 2)
+
+- **"The six worlds"** (`THEMES.overworld` in `src/audio/score.ts`): 72 bpm,
+  six phrases of three bars, 60 s in all, one per world in its key and timbre —
+  D major pentatonic (flute over a plucked figure), E dorian (bells), G
+  mixolydian (harpsichord over strings), A minor (flute and organ), C minor (a
+  pulsing bass, arpeggio and harpsichord), B lydian (choir and bells); B major
+  turns to D major as the loop begins again. Each phrase is a `Section` with
+  its own scale, which the tests check every note against. Approved by ear
+  from `docs/proposals/game-audio-overworld.m4a` (`npx tsx scripts/overworld-preview.ts <out.wav>`).
+- **New voices** in the synthesizer: flute, harpsichord, strings, a choir
+  (harmonics weighted towards the formants of "ah") and a small organ. No
+  noise, so no real percussion yet: World 5 pulses with its bass.
+- **Locked worlds from afar.** The chords are always heard; each motif note
+  carries its world. `overworldWith(open)` marks a locked world's notes `dim`,
+  and the synthesizer plays them through a 650 Hz low-pass, 8 dB down. The
+  theme has a fixed gain (it would otherwise be turned up when motifs are
+  dimmed), set so the whole theme peaks near 0.85; the phrases are within
+  about 2 dB of each other.
+- **Tracks.** The player plays a `TrackId`: a theme, or `overworld:12` (Worlds
+  1 and 2 open). When a world opens, the new version takes over where the
+  loop is, cross-faded, so the music carries on with the new motif in it.
+  Only the overworld's version playing is kept (about 5 MB at 22 kHz); a
+  version rendered ahead stays until another takes over.
+- **One director** (`musicTrack` in `src/app/gameSound.ts`): the opening's
+  theme for its step, then "The six worlds" as heard with the worlds open in
+  the progress shown (a demo's included); none with Music off or muted. The
+  opening's own music hook is gone. Until each world has its own theme
+  (stages 3–5), "The six worlds" also plays on the worlds' maps, in the rooms
+  and under the boss fight.
+- **No wait at the map.** On the first gesture over the opening, the map's
+  version starts rendering (about half a second to a second and a half), so
+  Continue cross-fades straight into it.
+
 ### Testing
 
 - Unit: every effect renders to its length, at its peak, below full scale,
@@ -90,11 +124,18 @@ Fanfares are *complete*, *levelUp*, *mastery*, *worldOpen* and *bossWin*.
   the player's limits, the tick giving way and the fanfare dip on a stand-in
   context; the mix's levels and limiter; the hero's footsteps; the store's
   cues; the preference's migration, mute and persistence.
+- Unit (stage 2): each phrase in its world's scale, the loop's length and
+  seam, the fixed gain; a locked world's phrase quieter but its chords still
+  there, World 1's unchanged, never louder; track names and scores; a new
+  version taking over at the loop's point and freeing the old, a preloaded one
+  kept under the title; the director's track for the opening, the map, a demo,
+  Music off and mute.
 - Smoke (`e2e/sound.e2e.ts`): with a stand-in AudioContext that names each
   effect by its rendered length, a locked world is refused, maps are travelled
   between, a room's doors and footsteps are heard, the menu opens with its
-  sound, *Effects* off silences the effects, and the mute button and M mute
-  and unmute with the switches kept. Other smoke tests stay muted (the
+  sound, *Effects* off silences the effects, the map's music plays, and the
+  mute button and M stop it and bring it back with the switches kept. The
+  opening's smoke test now ends with the journal's theme cross-fading into the map's. Other smoke tests stay muted (the
   fixture stores the old *off*, which also covers the migration).
 
 ## Consequences
@@ -103,8 +144,8 @@ Fanfares are *complete*, *levelUp*, *mastery*, *worldOpen* and *bossWin*.
   is still on screen.
 - Effects cost no download; rendering one takes a few milliseconds the first
   time it is wanted.
-- The mix is in place for the music of stages 2–5: the overworld's theme, each
-  world's and each room's will play into the music bus, cross-faded like the
-  opening's.
+- The music no longer stops at the map: the opening hands over to "The six
+  worlds", and opening a world is heard in it. Each world's and each room's
+  themes (stages 3–5) will take over from it on their maps and in their rooms.
 - The preference's old three-state form is still read, so a device that last
   ran the opening's first version keeps its choice.
