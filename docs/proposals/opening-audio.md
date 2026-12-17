@@ -1,6 +1,6 @@
 # Proposta — Música e narração no título e no prólogo
 
-Status: **aprovada** · 2026-12-07 · com as recomendações do §8 (música gerada, som ligado após o primeiro gesto, pergunta do nome narrada, tom de ouvido, PR separado) · implementada (etapas 1–3, ADR 0031)
+Status: **aprovada** · 2026-12-07 · com as recomendações do §8 (música gerada, som ligado após o primeiro gesto, pergunta do nome narrada, tom de ouvido, PR separado) · implementada (etapas 1–3, ADR 0031) · **a narração foi retirada em 2026-12-17** por decisão do usuário: a abertura fica só com música e efeitos (ADR 0032)
 Referências: ADR 0030 (abertura), ADR 0012 (preferências fora do save), ADR 0026 (Pages e PWA), ADR 0023 (smoke tests).
 
 Os textos que aparecem no jogo estão em inglês, como a interface. O resto está em português.

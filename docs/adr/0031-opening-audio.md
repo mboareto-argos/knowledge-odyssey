@@ -1,6 +1,6 @@
 # ADR 0031 — Music and narration in the opening
 
-Status: accepted · implemented (stages 1–3: music, narration, review) · 2026-12-07 · the three-state sound button and setting were replaced by the mute button and the menu's switches (ADR 0032)
+Status: accepted · implemented (stages 1–3: music, narration, review) · 2026-12-07 · the three-state sound button and setting were replaced by the mute button and the menu's switches (ADR 0032) · **the narration (stage 2) was removed on 2026-12-17**: the game keeps its music, effects and ambience, without a voice (ADR 0032, *The narration removed*); the stage-2 sections below are kept as history
 
 ## Context
 

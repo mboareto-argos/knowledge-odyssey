@@ -129,7 +129,7 @@ export async function openFirstRoom(page: Page) {
   return room;
 }
 
-/** What the stand-in AudioContext was asked to do: music loops, narrated lines and effects, started and stopped. */
+/** What the stand-in AudioContext was asked to do: music loops and effects, started and stopped, and any sound decoded from a file or music dipped low (there should be none). */
 export interface AudioLog {
   made: number;
   starts: number;
@@ -212,7 +212,7 @@ export async function fakeAudio(page: Page): Promise<() => Promise<AudioLog>> {
         return b;
       }
       createBufferSource() {
-        // Music loops; a narrated line was decoded from a file; an effect was rendered at the effects' rate.
+        // Music loops; a sound decoded from a file (none now); an effect was rendered at the effects' rate.
         const s = {
           buffer: null as null | { length: number; sampleRate?: number; decoded?: boolean; loudness?: number },
           loop: false,

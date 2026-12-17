@@ -11,7 +11,7 @@ import { useApp } from './store';
 /**
  * The mute button (ADR 0032), on the opening, the map's bar and the rooms:
  * silences everything, or brings back what was on. M does the same anywhere.
- * The music, effects and voice switches and the volume are in the menu.
+ * The music and effects switches and the volume are in the menu.
  */
 export function MuteButton({ className = 'hud-btn', label = false }: { className?: string; label?: boolean }) {
   const sound = useApp((s) => s.sound);
@@ -37,7 +37,7 @@ export function MuteButton({ className = 'hud-btn', label = false }: { className
   );
 }
 
-/** The menu's Sound section: music, effects and voice on or off, and the volume over all of them. */
+/** The menu's Sound section: music and effects on or off, and the volume over both. */
 export function SoundSettings() {
   const sound = useApp((s) => s.sound);
   const set = useApp((s) => s.setSound);

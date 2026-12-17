@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-import { narrator } from '../../audio/narrator';
-import { voiceOn } from '../../audio/sound';
 import { JOURNEY } from '../../content/journey';
-import { NAME_QUESTION_ID, prologueId } from '../../content/narration';
 import { NAME_AFTER, NAME_QUESTION, PROLOGUE, TAGLINE, written } from '../../content/opening';
 import { PLAYER_DEFAULTS } from '../../content/player';
 import { downloadSave, RESET_WORD, SaveDialog } from '../SaveMenu';
@@ -161,7 +158,7 @@ function Confirm() {
 /** The prologue's panels; a new journey stops before the last, which follows the name. */
 function Prologue({ replay }: { replay: boolean }) {
   const go = useApp((s) => s.openingDo);
-  const lines = useMemo(() => PROLOGUE.slice(0, replay ? PROLOGUE.length : NAME_AFTER).map((p, i) => ({ scene: i, text: p.text, n: i + 1, voice: prologueId(i) })), [replay]);
+  const lines = useMemo(() => PROLOGUE.slice(0, replay ? PROLOGUE.length : NAME_AFTER).map((p, i) => ({ scene: i, text: p.text, n: i + 1 })), [replay]);
   return <ProloguePlayer lines={lines} last={replay ? 'Back to the title' : 'Continue'} onDone={() => go('prologueDone')} />;
 }
 
@@ -169,13 +166,6 @@ function NameStep() {
   const rename = useApp((s) => s.rename);
   const go = useApp((s) => s.openingDo);
   const [name, setName] = useState('');
-  const speaking = useApp((s) => voiceOn(s.sound));
-  // The Chronicler asks the question aloud (ADR 0031); muted, it stops.
-  useEffect(() => {
-    if (!speaking) return;
-    void narrator.say(NAME_QUESTION_ID);
-    return () => narrator.stop();
-  }, [speaking]);
   return (
     <Card kicker="The Chronicler" title={NAME_QUESTION}>
       <ChroniclerSprite scale={3} className="chronicler-portrait" />
@@ -218,7 +208,7 @@ function Written() {
   const lines = useMemo(
     () => [
       { scene: NAME_AFTER - 1, text: written(name, level.title, level.level) },
-      ...PROLOGUE.slice(NAME_AFTER).map((p, i) => ({ scene: NAME_AFTER + i, text: p.text, n: NAME_AFTER + i + 1, voice: prologueId(NAME_AFTER + i) })),
+      ...PROLOGUE.slice(NAME_AFTER).map((p, i) => ({ scene: NAME_AFTER + i, text: p.text, n: NAME_AFTER + i + 1 })),
     ],
     [name, level.title, level.level],
   );

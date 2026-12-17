@@ -104,12 +104,18 @@ describe('persistence', () => {
     s.setItem(KEYS.prefs, JSON.stringify({ sound: 'loud' }));
     disconnect = connectPersistence(s);
     expect(useApp.getState().sound).toEqual(SOUND_DEFAULT);
-    // The opening's old setting is migrated: Voice only keeps the voice alone.
+    // The opening's old setting is migrated: Voice only (the narrator without music) turns the music off.
     disconnect();
     useApp.setState(initial, true);
     s.setItem(KEYS.prefs, JSON.stringify({ sound: 'voice' }));
     disconnect = connectPersistence(s);
-    expect(useApp.getState().sound).toEqual({ ...SOUND_DEFAULT, music: false, effects: false });
+    expect(useApp.getState().sound).toEqual({ ...SOUND_DEFAULT, music: false });
+    // A preference saved with the narrator's switch loads without it.
+    disconnect();
+    useApp.setState(initial, true);
+    s.setItem(KEYS.prefs, JSON.stringify({ sound: { music: true, effects: false, voice: true, volume: 0.5, muted: false } }));
+    disconnect = connectPersistence(s);
+    expect(useApp.getState().sound).toEqual({ music: true, effects: false, volume: 0.5, muted: false });
     // Every launch opens on the title, whatever was seen before.
     expect(useApp.getState().opening).toEqual({ step: 'title' });
   });

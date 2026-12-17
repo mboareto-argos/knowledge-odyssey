@@ -97,7 +97,7 @@ interface AppState {
   /** Map-only view: the top bar and world strip are hidden, a HUD sits on the map. Saved as a preference. */
   readonly mapOnly: boolean;
   setMapOnly(on: boolean): void;
-  /** Music, effects and voice on or off, the volume, and the mute (ADR 0032). Saved as a preference. */
+  /** Music and effects on or off, the volume, and the mute (ADR 0032). Saved as a preference. */
   readonly sound: SoundPrefs;
   setSound(s: Partial<SoundPrefs>): void;
   /** M and the mute button. */

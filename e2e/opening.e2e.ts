@@ -141,7 +141,7 @@ test.describe('the opening’s sound', () => {
     await page.keyboard.press('m');
     await expect(sound).toHaveAccessibleName(/Sound on/);
     await expect.poll(async () => (await audio()).starts).toBe(2);
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('knowledge-odyssey:prefs')!).sound)).toEqual({ music: true, effects: true, voice: true, volume: 1, muted: false });
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('knowledge-odyssey:prefs')!).sound)).toEqual({ music: true, effects: true, volume: 1, muted: false });
 
     // The prologue has its own theme; the name returns to the title's.
     await o.getByRole('button', { name: 'New journey' }).click();
@@ -160,7 +160,7 @@ test.describe('the opening’s sound', () => {
     await expect.poll(async () => (await audio()).starts).toBe(5);
     const typedOut = async () => expect(o.locator('.prologue-line .typed')).toHaveText((await o.locator('.prologue .sr').textContent())!, { timeout: 10_000 });
     await typedOut();
-    // The last panel is spoken, and typed at the voice's pace: a tap completes it.
+    // The last panel is typed out: a tap completes it.
     await o.locator('.prologue').click();
     await o.locator('.prologue').click();
     await typedOut();
@@ -172,43 +172,24 @@ test.describe('the opening’s sound', () => {
     expect((await audio()).made).toBe(1);
   });
 
-  test('the Chronicler speaks each panel and the name question, the typing in step, Next cutting him short', async ({ page }) => {
+  test('the prologue is read, not spoken: no line is fetched or played, the music is never dipped, the typing keeps its own pace', async ({ page }) => {
     const audio = await fakeAudio(page);
+    const fetched: string[] = [];
+    page.on('request', (r) => /\.(opus|ogg|mp3|m4a|wav)$/i.test(new URL(r.url()).pathname) && fetched.push(r.url()));
     await page.goto('/');
     const o = page.getByRole('dialog');
     await o.getByRole('button', { name: 'New journey' }).click();
-    // The first panel is spoken, with the music dipped under the voice.
-    await expect.poll(async () => (await audio()).voices, { timeout: 10_000 }).toBe(1);
-    expect((await audio()).ducks).toBeGreaterThan(0);
     const typed = o.locator('.prologue-line .typed');
     const whole = (await o.locator('.prologue .sr').textContent())!;
-    // On its own the line types at about 35 letters a second; once the voice has started, at the Chronicler's
-    // pace (59 letters in 8 s): over a second, far fewer letters, and the line is not done.
-    const before = (await typed.textContent())!.length;
-    await page.waitForTimeout(1000);
-    const after = (await typed.textContent())!.length;
-    expect(after - before).toBeLessThan(20);
-    expect(after).toBeLessThan(whole.length);
-    // Next completes the line and cuts the voice.
+    // About 35 letters a second: a whole panel in a few seconds.
+    await expect(typed).toHaveText(whole, { timeout: 10_000 });
     const next = o.getByRole('button', { name: 'Next' });
     await next.click();
-    await expect(typed).toHaveText(whole);
-    expect((await audio()).cuts).toBe(1);
     await next.click();
-    await expect.poll(async () => (await audio()).voices).toBe(2);
-
-    await next.click();
-    await next.click();
-    await expect.poll(async () => (await audio()).voices).toBe(3);
-
-    // The name question is asked aloud; muted, it stops.
     await o.getByRole('button', { name: 'Skip' }).click();
     await expect(o.getByRole('textbox')).toBeVisible();
-    await expect.poll(async () => (await audio()).voices).toBe(4);
-    const cuts = (await audio()).cuts;
-    const sound = o.getByRole('button', { name: /^Sound:/ });
-    await sound.click();
-    await expect(sound).toHaveAccessibleName(/Muted/);
-    await expect.poll(async () => (await audio()).cuts).toBe(cuts + 1);
+    const log = await audio();
+    expect([log.voices, log.ducks]).toEqual([0, 0]);
+    expect(fetched).toEqual([]);
   });
 });

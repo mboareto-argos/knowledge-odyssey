@@ -143,7 +143,7 @@ function title(): Theme {
 
 /**
  * The journal — the prologue. D minor at 60 bpm, eight bars (32 s): a pad and
- * a bell on each bar, no drums, no arpeggio, room for the narrator's voice.
+ * a bell on each bar, no drums, no arpeggio: quiet under the Chronicler's pages.
  */
 function prologue(): Theme {
   const bars: Chord[] = [

@@ -46,6 +46,8 @@ test.describe('the game’s sound', () => {
     const menu = page.getByRole('dialog');
     await expect.poll(() => since(n)).toContain('open');
     await menu.getByRole('tab', { name: /Guide/ }).click();
+    // Music and effects only: the narration and its Voice switch are gone.
+    await expect(menu.getByRole('switch')).toHaveText(['Music', 'Effects']);
     const effects = menu.getByRole('switch', { name: 'Effects' });
     await expect(effects).toHaveAttribute('aria-checked', 'true');
     await effects.click();
