@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { themeFor } from '../app/opening/Sound';
-import { EFFECTS_GAIN, FANFARE_GAIN, DUCKED_GAIN, family, MUSIC_GAIN, MusicPlayer, overworldTrack, RESUME_WITHIN, trackTheme } from './music';
+import { EFFECTS_GAIN, FANFARE_GAIN, family, MUSIC_GAIN, MusicPlayer, overworldTrack, RESUME_WITHIN, trackTheme } from './music';
 import { loopSeconds, midi, overworldWith, scaleAt, THEMES } from './score';
-import { anyHeard, effectsOn, musicOn, readSound, SOUND_DEFAULT, soundState, toggleMute, voiceOn } from './sound';
+import { anyHeard, effectsOn, musicOn, readSound, SOUND_DEFAULT, soundState, toggleMute } from './sound';
 import { envelope, pluck, renderTheme, VOICES, wav } from './synth';
 import { fakeContext } from './testing';
 
@@ -120,9 +120,10 @@ describe('the synthesizer', () => {
 });
 
 describe('the sound setting', () => {
-  it('migrates the opening’s three states: on → everything, voice → the voice alone, off → muted', () => {
+  it('migrates the opening’s three states (on → everything, voice → music off, off → muted) and drops the old Voice switch', () => {
     expect(readSound('on')).toEqual(SOUND_DEFAULT);
-    expect(readSound('voice')).toEqual({ ...SOUND_DEFAULT, music: false, effects: false });
+    expect(readSound('voice')).toEqual({ ...SOUND_DEFAULT, music: false });
+    expect(readSound({ music: false, effects: true, voice: true, volume: 0.5, muted: false })).toEqual({ music: false, effects: true, volume: 0.5, muted: false });
     expect(readSound('off')).toEqual({ ...SOUND_DEFAULT, muted: true });
     expect(readSound('loud')).toEqual(SOUND_DEFAULT);
     expect(readSound(undefined)).toEqual(SOUND_DEFAULT);
@@ -133,17 +134,17 @@ describe('the sound setting', () => {
 
   it('hears each kind only when it is on, unmuted and with some volume', () => {
     const s = { ...SOUND_DEFAULT, effects: false };
-    expect([musicOn(s), effectsOn(s), voiceOn(s)]).toEqual([true, false, true]);
+    expect([musicOn(s), effectsOn(s)]).toEqual([true, false]);
     expect(anyHeard({ ...s, muted: true })).toBe(false);
     expect(anyHeard({ ...s, volume: 0 })).toBe(false);
-    expect([SOUND_DEFAULT, { ...SOUND_DEFAULT, music: false }, { ...SOUND_DEFAULT, muted: true }].map(soundState)).toEqual(['on', 'voice', 'off']);
+    expect([SOUND_DEFAULT, { ...SOUND_DEFAULT, music: false }, { ...SOUND_DEFAULT, muted: true }].map(soundState)).toEqual(['on', 'on', 'off']);
   });
 
   it('mutes and unmutes without losing the switches; unmuting silence brings everything back', () => {
     const s = { ...SOUND_DEFAULT, music: false, volume: 0.4 };
     expect(toggleMute(s)).toEqual({ ...s, muted: true });
     expect(toggleMute(toggleMute(s))).toEqual(s);
-    expect(toggleMute({ ...SOUND_DEFAULT, music: false, effects: false, voice: false })).toEqual(SOUND_DEFAULT);
+    expect(toggleMute({ ...SOUND_DEFAULT, music: false, effects: false })).toEqual(SOUND_DEFAULT);
     expect(toggleMute({ ...SOUND_DEFAULT, volume: 0 })).toEqual(SOUND_DEFAULT);
   });
 
@@ -171,33 +172,27 @@ describe('the music player', () => {
     expect(p.current).toBe('title');
     expect(made).toBe(1);
     expect(log).toContain('start loop=true at 0 offset 0');
-    // The mix comes first (volume, music, effects, voice); the theme's own gain fades in from silence.
+    // The mix comes first (volume, music, effects); the theme's own gain fades in from silence.
     expect(MUSIC_GAIN).toBeCloseTo(0.126, 3);
-    expect(log).toContain('gain4 set 0@0');
-    expect(log).toContain('gain4 ramp 1@1.5');
+    expect(log).toContain('gain3 set 0@0');
+    expect(log).toContain('gain3 ramp 1@1.5');
 
     ctx.currentTime = 10;
     p.want('prologue');
     await settle(p, 'prologue');
-    expect(log).toContain('gain4 ramp 0@11.5');
+    expect(log).toContain('gain3 ramp 0@11.5');
     expect(log).toContain('stop@11.55');
-    expect(log).toContain('gain5 ramp 1@11.5');
+    expect(log).toContain('gain4 ramp 1@11.5');
 
     p.visible(false);
     p.visible(true);
     await new Promise((ok) => setTimeout(ok, 0));
     expect(log.slice(-2)).toEqual(['suspend', 'resume']);
 
-    // Under the narrator the music dips to −28 dB, and comes back.
-    p.duck(true);
-    p.duck(false);
-    expect(log.slice(-2)).toEqual([`gain1 target ${DUCKED_GAIN.toFixed(4)}@10`, `gain1 target ${MUSIC_GAIN.toFixed(4)}@10`]);
-    expect(20 * Math.log10(DUCKED_GAIN)).toBeCloseTo(-28);
-
     p.want(null);
     await settle(p, null);
     expect(p.current).toBeNull();
-    expect(log).toContain('gain5 ramp 0@11.5');
+    expect(log).toContain('gain4 ramp 0@11.5');
     expect(made).toBe(1);
   }, 30_000);
 
@@ -217,14 +212,13 @@ describe('the music player', () => {
     expect(made).toBe(1);
   });
 
-  it('mixes three buses into one volume: effects at −12 dB through a limiter, the music dipped under fanfares', () => {
+  it('mixes two buses into one volume: effects at −12 dB through a limiter, the music dipped under fanfares', () => {
     const { ctx, log } = fakeContext();
     const p = new MusicPlayer(() => ctx as unknown as AudioContext);
     p.setVolume(0.5);
     expect(p.bus('effects')).toBeNull();
     p.unlock();
     expect(p.bus('effects')).not.toBeNull();
-    expect(p.bus('voice')).not.toBeNull();
     expect(20 * Math.log10(EFFECTS_GAIN)).toBeCloseTo(-12);
     expect(20 * Math.log10(FANFARE_GAIN / MUSIC_GAIN)).toBeCloseTo(-6);
     expect(log).toContain('limiter');
@@ -233,11 +227,6 @@ describe('the music player', () => {
     expect(log.at(-1)).toBe('gain0 target 0.0000@3');
     p.dip(2);
     expect(log.slice(-2)).toEqual([`gain1 target ${FANFARE_GAIN.toFixed(4)}@3`, `gain1 target ${MUSIC_GAIN.toFixed(4)}@5`]);
-    // Not under the narrator: the voice keeps the music down.
-    p.duck(true);
-    const n = log.length;
-    p.dip(2);
-    expect(log.length).toBe(n);
   });
 
   it('names the overworld’s versions by the worlds open, and plays each from its score', () => {

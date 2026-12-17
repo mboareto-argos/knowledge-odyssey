@@ -79,7 +79,7 @@ describe('the guide’s icons', () => {
 
 describe('the sound button’s icons', () => {
   it('has one per state of the mute button, 16 × 16, in the palette, each different', () => {
-    const states = [SOUND_DEFAULT, { ...SOUND_DEFAULT, music: false }, { ...SOUND_DEFAULT, muted: true }].map(soundState);
+    const states = [SOUND_DEFAULT, { ...SOUND_DEFAULT, muted: true }].map(soundState);
     expect(SOUND_ICONS).toEqual(states);
     const icons = SOUND_ICONS.map(soundIcon);
     for (const i of icons) {

@@ -42,7 +42,7 @@ export default defineConfig({
       },
       workbox: {
         // Everything the build makes, the room's chunk included: after the first visit the whole journey opens offline.
-        globPatterns: ['**/*.{js,css,html,png,woff,woff2,opus}'],
+        globPatterns: ['**/*.{js,css,html,png,woff,woff2}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },

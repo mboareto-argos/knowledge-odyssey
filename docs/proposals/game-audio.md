@@ -153,7 +153,7 @@ Hoje existe um único botão de três estados na abertura: *Sound on*, *Voice on
 
 - O save e o `SAVE_VERSION`. Só a preferência de som muda, e com migração.
 - A abertura, que só troca o botão do canto pelo de mudo.
-- A narração: regravar as falas é uma tarefa à parte. Basta trocar os brutos e rodar `scripts/narration.ts`.
+- A narração: ~~regravar as falas é uma tarefa à parte~~. Em 2026-12-17 o usuário decidiu retirar a narração: o jogo fica com música, efeitos e ambientação, e a chave *Voice* saiu do menu (ADR 0032).
 
 ## 5. Testes e verificação
 

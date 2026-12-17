@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 
 import { effectFor, effects, type Surface } from '../audio/effects';
 import { music, overworldTrack, type TrackId } from '../audio/music';
-import { narrator } from '../audio/narrator';
 import type { EffectId } from '../audio/sfx';
 import { effectsOn, musicOn } from '../audio/sound';
 import { JOURNEY } from '../content/journey';
@@ -144,8 +143,6 @@ export function useGameSound(): void {
     const unlockKey = (e: KeyboardEvent) => gestureKey(e) && unlock();
     const onVisible = () => {
       const shown = document.visibilityState !== 'hidden';
-      // Hidden, the voice stops rather than wait: the text would run on without it.
-      if (!shown) narrator.stop();
       music.visible(shown);
     };
     const onKey = (e: KeyboardEvent) => {

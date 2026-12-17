@@ -26,7 +26,7 @@ export function connectPersistence(store: KeyValue | null, opts: { now?: () => D
       if (p.mapOnly === true) app().setMapOnly(true);
       if (p.prologueSeen === true) app().setPrologueSeen(true);
       app().setToursSeen({ map: p.tourMap === true, room: p.tourRoom === true });
-      // The opening's three-state setting is migrated (on → everything, voice → the voice alone, off → muted).
+      // The opening's three-state setting is migrated (on → everything, voice → music off, off → muted).
       if (p.sound !== undefined) app().setSound(readSound(p.sound));
     }
   } catch {

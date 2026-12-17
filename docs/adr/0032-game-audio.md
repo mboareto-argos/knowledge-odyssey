@@ -1,6 +1,6 @@
 # ADR 0032 — Sound effects, the mix and the sound controls
 
-Status: accepted · stages 1–5 implemented (effects, mix, controls; the overworld's music; World 1's theme, its seven rooms and the guardian's fight; World 2's theme, its three rooms and the Titan's fight; World 3's theme and the Devourer's fight; World 4's theme and the Overlord's fight; World 5's theme and the Colossus's fight; World 6's theme and the Final Intelligence's fight) · 2026-12-08
+Status: accepted · the narration and its *Voice* switch removed 2026-12-17 (see *The narration removed*) · stages 1–5 implemented (effects, mix, controls; the overworld's music; World 1's theme, its seven rooms and the guardian's fight; World 2's theme, its three rooms and the Titan's fight; World 3's theme and the Devourer's fight; World 4's theme and the Overlord's fight; World 5's theme and the Colossus's fight; World 6's theme and the Final Intelligence's fight) · 2026-12-08
 
 ## Context
 
@@ -30,13 +30,13 @@ later stages, each with its own preview and approval.
 
 ### The mix
 
-One audio context, owned by the music player, with three buses into one volume:
+One audio context, owned by the music player, with two buses into one volume
+(a third, the narrator's voice, went with the narration):
 
 | Bus | Level | |
 | --- | --- | --- |
-| Music | −18 dB | −28 dB under the narrator; −24 dB (about 6 dB down) under a fanfare |
+| Music | −18 dB | −24 dB (about 6 dB down) under a fanfare |
 | Effects | −12 dB | through a limiter (a hard, fast compressor at −3 dB) so several at once never clip |
-| Voice | 0 dB | the narrator |
 
 Fanfares are *complete*, *levelUp*, *mastery*, *worldOpen* and *bossWin*.
 
@@ -67,17 +67,18 @@ Fanfares are *complete*, *levelUp*, *mastery*, *worldOpen* and *bossWin*.
 
 ### The sound controls
 
-- **The preference** becomes `{ music, effects, voice, volume, muted }`, still
+- **The preference** becomes `{ music, effects, volume, muted }`, still
   kept with the view preferences, apart from the save (`SAVE_VERSION` is
   unchanged). The opening's setting is migrated: *on* → everything, *voice* →
-  the voice alone, *off* → muted. A damaged field keeps its default.
+  music off, *off* → muted; a `voice` switch saved before the narration was
+  removed is ignored. A damaged field keeps its default.
 - **The mute button** sits in the opening's corner (where the three-state
   button was), in the top bar, on the map-only HUD and in the rooms' bar and
   corner. It and **M** (anywhere but a text field) silence everything and
   bring back what was on, the switches kept; unmuting when nothing was on
   turns everything on.
-- **The player menu's Guide tab** has a *Sound* section: *Music*, *Effects*
-  and *Voice* switches (`role="switch"`) and a volume slider, 0–100 %. It sits
+- **The player menu's Guide tab** has a *Sound* section: *Music* and
+  *Effects* switches (`role="switch"`) and a volume slider, 0–100 %. It sits
   with the tours rather than in a tab of its own, which would have needed a
   new tab glyph and room in the tab row on a phone.
 - **The demo bar's sound board** (development only) has a button per effect,
@@ -286,6 +287,26 @@ In B lydian, each a variation of World 6's motif (the one its bells play in
 - The choir is the dearest voice to render: in the browser World 6's map
   starts in about 0.45 s and the fight in about 0.7 s (the others take 0.2–
   0.4 s), still inside the cross-fade's feel.
+
+### The narration removed
+
+On 2026-12-17 the user chose a game with music, effects and ambience and no
+voice: the Chronicler's recorded lines (ADR 0031, stage 2) were not going to
+be re-recorded, so they were taken out rather than kept as they were.
+
+- Gone: `src/audio/narrator.ts`, `src/content/narration.ts` and its manifest,
+  `scripts/narration.ts` and its check, the seven `.opus` files in
+  `public/audio/narration/` (about 0.9 MB off the first visit and the
+  precache, which no longer lists `opus`), the voice bus and the music's dip
+  under it, the *Voice* switch, and the mute button's *voice* icon (it now
+  shows sound or none).
+- The prologue types at its own pace again, 28 ms a letter, as before ADR
+  0031; Next completes a line, then goes on. The Chronicler still writes the
+  journal: he is a character, not a voice.
+- The raw takes in `assets/narration/raw/` stay on the author's machine,
+  outside git (still ignored).
+- A smoke test holds it: through the prologue and the name, no audio file is
+  fetched, nothing is decoded and the music is never dipped.
 
 ### Testing
 

@@ -44,12 +44,7 @@ describe('the typing’s pace', () => {
   it('types a letter every 28 ms on its own', () => {
     expect([lettersAt(100, 0), lettersAt(100, TYPE_MS * 10), lettersAt(100, TYPE_MS * 10 + 5), lettersAt(100, 60_000)]).toEqual([0, 10, 10, 100]);
   });
-
-  it('keeps step with the narrator: half the line at half the voice, the last letter with the last word', () => {
-    expect(lettersAt(120, 4000, 8)).toBe(60);
-    expect(lettersAt(120, 7990, 8)).toBe(119);
-    expect(lettersAt(120, 8000, 8)).toBe(120);
-    expect(lettersAt(120, 20_000, 8)).toBe(120);
-    expect(lettersAt(120, -5, 8)).toBe(0);
+  it('shows nothing before the line begins', () => {
+    expect(lettersAt(100, -5)).toBe(0);
   });
 });
