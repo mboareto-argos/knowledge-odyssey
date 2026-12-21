@@ -99,6 +99,18 @@ export interface Visit {
    * (by index in the data).
    */
   readonly winds: { readonly station: string; readonly guess: Optimiser | null; readonly step: number; readonly rate: number; readonly beta: number };
+  /**
+   * The Merge Loom: station, how many strings have had their bytes revealed,
+   * how many merges are made, how many new words are encoded, and whether the
+   * sentence is trained as running text or within a split.
+   */
+  readonly loom: { readonly station: string; readonly revealed: number; readonly merged: number; readonly encoded: number; readonly split: 'raw' | 'pieces' };
+  /**
+   * The Spore Field: station, the id looked up, the word whose neighbours are
+   * ranked and by which measure, whether the ranking is shown, the analogy
+   * shown (by index in the data) and whether its own words are left out.
+   */
+  readonly spores: { readonly station: string; readonly id: number; readonly word: number; readonly by: 'cosine' | 'dot'; readonly shown: boolean; readonly analogy: number; readonly leaveOut: boolean };
 }
 
 export interface Choice {
@@ -142,6 +154,8 @@ export const newVisit = (): Visit => ({
   flames: { station: 'curves', z: 0, scale: 0, shift: 0, leaky: false },
   roots: { station: 'chain', shown: 1, gate: 'add', guess: null, h: 2 },
   winds: { station: 'valley', guess: null, step: 0, rate: 1, beta: 2 },
+  loom: { station: 'bytes', revealed: 0, merged: 0, encoded: 0, split: 'raw' },
+  spores: { station: 'lookup', id: 2, word: 0, by: 'cosine', shown: false, analogy: 0, leaveOut: false },
 });
 
 export function visitReducer(s: Visit, a: VisitAction): Visit {

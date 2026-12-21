@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { FLAWS } from '../../domain/ledger';
 import type { ShrineData } from '../../domain/activations';
 import type { TreeData } from '../../domain/backprop';
+import type { HutData } from '../../domain/tokens';
 import { GATES, type GroveData } from '../../domain/perceptron';
 import { PROBLEM_KINDS } from '../../domain/reckoning';
 import { ACTIVITY_XP, type ActivityKind } from '../balance';
@@ -497,6 +498,36 @@ const Winds = z.object({
 });
 
 /**
+ * The Merge Loom (ADR 0033): bytes, byte-pair merges on a small corpus, new
+ * words encoded with them, and a sentence trained with and without a split,
+ * all made by scripts/hut-data.ts.
+ */
+const Loom = z.object({
+  data: z.custom<HutData['loom']>((v) => {
+    const d = v as HutData['loom'];
+    return Array.isArray(d?.bytes) && d.bytes.length > 0 && Array.isArray(d.merges) && d.merges.length > 1 && Array.isArray(d.encodings) && d.encodings.length > 0 && Array.isArray(d.sentence?.raw) && d.sentence.raw.length > 1;
+  }, { message: 'loom: bytes, two merges or more, an encoding and a sentence' }),
+  stations: z.array(Station).min(1),
+  text: z.object({ bytes: z.string().min(1), merges: z.string().min(1), encode: z.string().min(1), split: z.string().min(1) }),
+  reference: Link,
+});
+
+/**
+ * The Spore Field (ADR 0033): a toy table of words in named dimensions, their
+ * neighbours by cosine and by dot product, and analogies, made by
+ * scripts/hut-data.ts.
+ */
+const Spores = z.object({
+  data: z.custom<HutData['field']>((v) => {
+    const d = v as HutData['field'];
+    return Array.isArray(d?.words) && d.words.length > 2 && Array.isArray(d.table) && d.table.length === d.words.length && d.table.every((r) => r.length === d.dims.length) && Array.isArray(d.analogies) && d.analogies.length > 0;
+  }, { message: 'spores: a row per word, a value per dimension, and an analogy' }),
+  stations: z.array(Station).min(1),
+  text: z.object({ lookup: z.string().min(1), near: z.string().min(1), analogy: z.string().min(1), fragile: z.string().min(1), names: z.string().min(1) }),
+  reference: Link,
+});
+
+/**
  * The Four Flames (ADR 0028): the four activations, and the samples
  * scripts/shrine-data.ts makes for saturation and dead units.
  */
@@ -567,6 +598,8 @@ export const StudyKitSchema = z
     flames: Flames.optional(),
     roots: Roots.optional(),
     winds: Winds.optional(),
+    loom: Loom.optional(),
+    spores: Spores.optional(),
     embers: Embers.optional(),
     /** Extra rules for this place's lesson prompts (none: the prompts are the shared ones). */
     tutor: z.array(z.string().min(1)).min(1).optional(),

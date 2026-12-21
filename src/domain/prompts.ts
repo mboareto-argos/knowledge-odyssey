@@ -299,6 +299,34 @@ export function threeWindsPrompt(): string {
   ].join('\n');
 }
 
+/** After the Merge Loom: BPE trained by hand, merge by merge, then new words encoded (ADR 0033). */
+export function mergeLoomPrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I have just watched text turn into UTF-8 bytes, trained byte-pair encoding on a small corpus one merge at a time, encoded words it never saw by applying the merges in order, and seen merges cross spaces when nothing splits the text first.',
+    '',
+    'Quiz me, one question at a time. Give me a short word or two in Portuguese or English and ask me how many UTF-8 bytes each takes. Give me a tiny corpus of words with counts and ask me to predict the commonest pair, then to make the first three merges by hand, saying how many tokens each merge saves and how I break a tie. Then give me a word that was not in the corpus and ask me to encode it with my merges, in order, and to decode it back.',
+    'Accept no merge without its count. Never give me the answer before I have tried, and never give me code to copy. Once, ask me why GPT-2 splits the text before merging.',
+    '',
+    'Start with the first question.',
+  ].join('\n');
+}
+
+/** After the Spore Field: an embedding table, nearness by cosine and by dot product, and analogies (ADR 0033). */
+export function sporeFieldPrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I have just picked a token’s row out of an embedding table, compared nearness by cosine and by dot product on a small toy space, and tried two analogies by vector arithmetic, one that worked and one that only worked once the question’s own words were left out.',
+    '',
+    'Quiz me, one question at a time. Give me three or four short vectors and ask me to predict, then compute by hand, which is nearest to a given one by cosine and by dot product, and why the two can disagree. Give me a small table and an id, and ask me which row it picks and how a one-hot vector does the same. Give me an analogy over your vectors and ask me for its answer with and without the question’s words.',
+    'Accept no claim of nearness without a number. Never give me the answer before I have tried. Remind me once that a real embedding’s dimensions have no names, unlike the toy space I used.',
+    '',
+    'Start with the first question.',
+  ].join('\n');
+}
+
 /** A block of a boss's oral, at its English point: three follow-up questions, as an examiner asks them (ADR 0022). */
 export function mockOralPrompt(node: QuestNode, block: { readonly title: string; readonly covers: readonly string[] }, minutes: number): string {
   return [

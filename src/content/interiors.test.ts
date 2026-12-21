@@ -92,6 +92,20 @@ describe('interiors', () => {
     // The trunk closes the north; the trail from the door to the Rootwarden stays open.
     expect(canStand(tree, 160, 70)).toBe(false);
     for (let y = 116; y <= 182; y += 2) expect(canStand(tree, 160, y), `trail at ${y}`).toBe(true);
+    const hut = interiorOf('w2-hut')!;
+    expect(hut.name).toBe("The Hermit's Toadstool");
+    expect([hut.width, hut.height]).toEqual([320, 208]);
+    expect(hut.points).toHaveLength(9);
+    expect(hut.npcs.map((n) => n.id)).toEqual(['word-weaver']);
+    expect(hut.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'explorable', 'explorable', 'kit', 'lesson', 'mentor', 'practice', 'resources']);
+    expect(hut.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['mergeLoom', 'sporeField']);
+    expect(hut.route).toEqual(['spore-satchel', 'merge-loom', 'shelf-of-spools', 'mushroom-desk', 'spore-field', 'pattern-board', 'listening-horn', 'thread-basket']);
+    // The hut is World 02's side place and may come before the tree: its own kit (tiktoken, gensim) comes first on the route (ADR 0033).
+    expect(JOURNEY.nodes.find((n) => n.id === 'w2-hut')!.kind).toBe('side');
+    expect(hut.route![0]).toBe('spore-satchel');
+    // The great loom closes the north; the way from the door to the Word-Weaver stays open.
+    expect(canStand(hut, 160, 66)).toBe(false);
+    for (let y = 98; y <= 190; y += 2) expect(canStand(hut, 160, y), `rug at ${y}`).toBe(true);
     // Three rows of four columns, one row per layer, either side of a clear aisle from the door to the altar.
     for (let y = 76; y <= 182; y += 2) expect(canStand(shrine, 160, y), `aisle at ${y}`).toBe(true);
   });
@@ -162,7 +176,7 @@ describe('interiors', () => {
   });
 
   it('suggest a route through every point but the mentor, once each', () => {
-    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!, interiorOf('w1-stones')!, interiorOf('w1-guardian')!, interiorOf('w2-camp')!, interiorOf('w2-shrine')!, interiorOf('w2-tree')!]) {
+    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!, interiorOf('w1-stones')!, interiorOf('w1-guardian')!, interiorOf('w2-camp')!, interiorOf('w2-shrine')!, interiorOf('w2-tree')!, interiorOf('w2-hut')!]) {
       const others = d.points.filter((p) => p.kind !== 'mentor').map((p) => p.id);
       expect([...d.route!].sort(), d.place).toEqual(others.sort());
     }
@@ -385,6 +399,32 @@ describe('interiors', () => {
     const frames = personFrames('rootwarden');
     for (const f of frames) expect([f.width, f.height]).toEqual([18, 28]);
     // Standing, breathing, blinking and planting the staff: four different pictures, standing first and last.
+    expect(new Set(frames.map((f) => f.data.join())).size).toBe(4);
+    expect(frames[0]!.data.join()).toBe(frames[frames.length - 1]!.data.join());
+  });
+
+  it('the Hermit’s Toadstool moves: the shuttle crosses the great loom, a knot runs down the Merge Loom, spores rise from the field, the candle flickers, and the Word-Weaver has four poses (ADR 0033)', () => {
+    const d = interiorOf('w2-hut')!;
+    const art = interiorArt(d);
+    const animated = art.props.filter((q) => q.frames);
+    expect(animated).toHaveLength(4);
+    for (const q of animated) {
+      const keys = new Set(q.frames!.map((f) => f.data.join()));
+      expect(keys.size, `prop at ${q.x},${q.y}`).toBe(q.frames!.length);
+    }
+    // Three of them stand at their points; the great loom stands behind the Word-Weaver.
+    for (const id of ['merge-loom', 'spore-field', 'mushroom-desk']) {
+      const r = d.points.find((p) => p.id === id)!.box;
+      expect(animated.some((q) => q.x === r.x && q.y === r.y), id).toBe(true);
+    }
+    const loom = animated.find((q) => q.x === 124)!;
+    expect(loom.baseY).toBeLessThan(d.npcs[0]!.at.y);
+    // Lamplight inside the cap: the candle flickers and the room is a step darker.
+    expect(art.flicker).toHaveLength(1);
+    expect(art.grade.ambient).toBe(-1);
+    const frames = personFrames('wordWeaver');
+    for (const f of frames) expect([f.width, f.height]).toEqual([18, 28]);
+    // Standing, breathing, blinking and weaving: four different pictures, standing first and last.
     expect(new Set(frames.map((f) => f.data.join())).size).toBe(4);
     expect(frames[0]!.data.join()).toBe(frames[frames.length - 1]!.data.join());
   });

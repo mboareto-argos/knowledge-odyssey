@@ -60,7 +60,7 @@ describe('evidence in parts', () => {
     expect(evidenceParts(partsTemplate(PARTS), PARTS)).toEqual(Object.fromEntries(PARTS.map((p) => [p, ''])));
   });
 
-  it('come from the place’s checks: five for the project, none for the presentation or elsewhere (but the stones, ADR 0021, the Lantern Grove, ADR 0027, the Perceptron Shrine, ADR 0028, and the Great Neuron Tree, in both required steps, ADR 0029)', () => {
+  it('come from the place’s checks: five for the project, none for the presentation or elsewhere (but the stones, ADR 0021, the Lantern Grove, ADR 0027, the Perceptron Shrine, ADR 0028, the Great Neuron Tree, in both required steps, ADR 0029, and the Hermit’s Toadstool, in its guided step, ADR 0033)', () => {
     expect(partsOf(yard, 'practicalChallenge')).toEqual(PARTS);
     expect(partsOf(yard, 'englishPresentation')).toEqual([]);
     expect(partsOf(J.nodes.find((x) => x.id === 'w2-camp')!, 'activeReview')).toEqual(['Part 1 — World 1 from memory', 'Part 2 — The perceptron rule', 'Part 3 — XOR, and why']);
@@ -68,7 +68,8 @@ describe('evidence in parts', () => {
     const tree = J.nodes.find((x) => x.id === 'w2-tree')!;
     expect(partsOf(tree, 'guidedExercise')).toEqual(['Part 1 — Blame by hand', 'Part 2 — Your own autograd']);
     expect(partsOf(tree, 'independentExercise')).toEqual(['Part 1 — The training loop', 'Part 2 — Three optimisers', 'Part 3 — Initialisation and normalisation']);
-    for (const n of J.nodes.filter((x) => !['w1-yard', 'w1-stones', 'w2-camp', 'w2-shrine', 'w2-tree'].includes(x.id))) expect((n.checks ?? []).some((c) => c.part), n.id).toBe(false);
+    expect(partsOf(J.nodes.find((x) => x.id === 'w2-hut')!, 'guidedExercise')).toEqual(['Part 1 — Your own BPE', 'Part 2 — Against a production tokenizer', 'Part 3 — A space of meaning']);
+    for (const n of J.nodes.filter((x) => !['w1-yard', 'w1-stones', 'w2-camp', 'w2-shrine', 'w2-tree', 'w2-hut'].includes(x.id))) expect((n.checks ?? []).some((c) => c.part), n.id).toBe(false);
   });
 
   it('the schema wants a part on every check of an activity or on none, and no part twice', () => {

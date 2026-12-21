@@ -17,12 +17,12 @@ import { z } from 'zod';
  *   explorable→ one interactive explanation, named by `widget`
  *
  * Coordinates are in the interior's art pixels; points stand where the
- * explorer's feet go to use them. Every World 01 place has one: the library, camp, observatory, cottage, yard, standing stones and the Guardian's gate. World 02 begins with the Lantern Grove (ADR 0027) and the Perceptron Shrine (ADR 0028).
+ * explorer's feet go to use them. Every World 01 place has one: the library, camp, observatory, cottage, yard, standing stones and the Guardian's gate. World 02 begins with the Lantern Grove (ADR 0027), the Perceptron Shrine (ADR 0028), the Great Neuron Tree (ADR 0029) and the Hermit's Toadstool (ADR 0033).
  */
 export const POINT_KINDS = ['mentor', 'resources', 'lesson', 'practice', 'archive', 'english', 'kit', 'explorable'] as const;
 export type PointKind = (typeof POINT_KINDS)[number];
 /** The interactive explanations that exist; one is added when a place needs it. */
-export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate', 'sortingRing', 'lensStone', 'reckoningTablets', 'flawedLedger', 'firstLantern', 'twinLanterns', 'emberReview', 'foldingGlass', 'fourFlames', 'rootsOfBlame', 'threeWinds'] as const;
+export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate', 'sortingRing', 'lensStone', 'reckoningTablets', 'flawedLedger', 'firstLantern', 'twinLanterns', 'emberReview', 'foldingGlass', 'fourFlames', 'rootsOfBlame', 'threeWinds', 'mergeLoom', 'sporeField'] as const;
 export type Widget = (typeof WIDGETS)[number];
 
 const Pt = z.object({ x: z.number(), y: z.number() });
@@ -694,6 +694,67 @@ const TREE: Interior = {
   route: ['potting-bench', 'roots-of-blame', 'hollow-archive', 'bark-desk', 'three-winds', 'ring-stump', 'knothole', 'seed-shelf'],
 };
 
-export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD, STONES, GUARDIAN, GROVE, SHRINE, TREE].map((d) => InteriorSchema.parse(d));
+/**
+ * The Hermit's Toadstool (w2-hut, ADR 0033): the inside of a giant mushroom,
+ * its gills for a ceiling. The Word-Weaver works at a great loom against the
+ * north wall, where threads of letters go in and come out woven into wider
+ * ribbons. The Merge Loom and the Spore Field face each other across the
+ * room; the Spore Satchel, where tiktoken and gensim are set up, is the first
+ * stop after the Word-Weaver.
+ */
+const HUT: Interior = {
+  place: 'w2-hut',
+  name: "The Hermit's Toadstool",
+  art: 'hut',
+  width: 320,
+  height: 208,
+  spawn: { x: 160, y: 190 },
+  exit: { x: 146, y: 197, w: 28, h: 11 },
+  solid: [
+    // The gills to the north, the stem's walls at the sides, and the south either side of the door.
+    { x: 0, y: 0, w: 320, h: 56 },
+    { x: 0, y: 0, w: 10, h: 208 },
+    { x: 310, y: 0, w: 10, h: 208 },
+    { x: 0, y: 198, w: 146, h: 10 },
+    { x: 174, y: 198, w: 146, h: 10 },
+    // The great loom against the north wall, and where the Word-Weaver stands in front of it.
+    { x: 124, y: 56, w: 72, h: 18 },
+    { x: 151, y: 74, w: 18, h: 8 },
+    // Furniture.
+    { x: 14, y: 110, w: 56, h: 14 }, // the Merge Loom's frame
+    { x: 250, y: 108, w: 58, h: 16 }, // the Spore Field's bed of moss
+    { x: 12, y: 172, w: 32, h: 10 }, // the Thread Basket
+    { x: 58, y: 172, w: 44, h: 10 }, // the Spore Satchel's bench
+    { x: 212, y: 172, w: 44, h: 10 }, // the Mushroom Desk
+    { x: 268, y: 172, w: 38, h: 10 }, // the Pattern Board
+  ],
+  npcs: [
+    {
+      id: 'word-weaver',
+      name: 'The Word-Weaver',
+      look: 'wordWeaver',
+      at: { x: 160, y: 82 },
+      greeting: [
+        'Welcome, traveller. Mind the spores. Every word here is woven from smaller threads.',
+        'I count every pair before I tie a knot. The commonest pair always wins.',
+        'A word I have never seen still falls apart into threads I know.',
+      ],
+    },
+  ],
+  points: [
+    { id: 'word-weaver', kind: 'mentor', label: 'The Word-Weaver', hint: 'Your guide here: the steps, your route and a warm-up.', box: { x: 151, y: 54, w: 18, h: 28 }, stand: { x: 160, y: 98 }, npc: 'word-weaver' },
+    { id: 'merge-loom', kind: 'explorable', widget: 'mergeLoom', label: 'The Merge Loom', hint: 'Weave text into tokens, one merge at a time.', box: { x: 14, y: 80, w: 56, h: 44 }, stand: { x: 42, y: 138 } },
+    { id: 'spore-field', kind: 'explorable', widget: 'sporeField', label: 'The Spore Field', hint: 'Every token has its place: near, far, and the analogies between them.', box: { x: 250, y: 88, w: 58, h: 36 }, stand: { x: 279, y: 138 } },
+    { id: 'shelf-of-spools', kind: 'resources', label: 'Shelf of Spools', hint: 'Study materials for this place.', box: { x: 16, y: 8, w: 52, h: 48 }, stand: { x: 42, y: 70 } },
+    { id: 'mushroom-desk', kind: 'lesson', label: 'Mushroom Desk', hint: 'Start a lesson with an AI tutor.', box: { x: 212, y: 156, w: 44, h: 26 }, stand: { x: 234, y: 194 } },
+    { id: 'pattern-board', kind: 'practice', label: 'Pattern Board', hint: 'The exercises of this place, and your evidence.', box: { x: 266, y: 152, w: 40, h: 30 }, stand: { x: 287, y: 194 } },
+    { id: 'listening-horn', kind: 'english', label: 'The Listening Horn', hint: 'This place’s English practice.', box: { x: 252, y: 8, w: 52, h: 48 }, stand: { x: 278, y: 70 } },
+    { id: 'thread-basket', kind: 'archive', label: 'Thread Basket', hint: 'What you have recorded here, and your skills.', box: { x: 12, y: 150, w: 32, h: 32 }, stand: { x: 28, y: 194 } },
+    { id: 'spore-satchel', kind: 'kit', label: 'Spore Satchel', hint: 'Set up tiktoken and the GloVe vectors in your study environment, or check them.', box: { x: 58, y: 156, w: 44, h: 26 }, stand: { x: 80, y: 194 } },
+  ],
+  route: ['spore-satchel', 'merge-loom', 'shelf-of-spools', 'mushroom-desk', 'spore-field', 'pattern-board', 'listening-horn', 'thread-basket'],
+};
+
+export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD, STONES, GUARDIAN, GROVE, SHRINE, TREE, HUT].map((d) => InteriorSchema.parse(d));
 
 export const interiorOf = (place: string): Interior | undefined => INTERIORS.find((d) => d.place === place);

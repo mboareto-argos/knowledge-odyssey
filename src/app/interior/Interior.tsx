@@ -29,7 +29,9 @@ import { FirstLantern } from './FirstLantern';
 import { FlawedLedger } from './FlawedLedger';
 import { FoldingGlass } from './FoldingGlass';
 import { FourFlames } from './FourFlames';
+import { MergeLoom } from './MergeLoom';
 import { RootsOfBlame } from './RootsOfBlame';
+import { SporeField } from './SporeField';
 import { ThreeWinds } from './ThreeWinds';
 import { ReckoningTablets } from './ReckoningTablets';
 import { useRoomOnly } from './roomOnly';
@@ -314,6 +316,8 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       flames: ((next) => dispatch({ type: 'flames', next })) as Update<'flames'>,
       roots: ((next) => dispatch({ type: 'roots', next })) as Update<'roots'>,
       winds: ((next) => dispatch({ type: 'winds', next })) as Update<'winds'>,
+      loom: ((next) => dispatch({ type: 'loom', next })) as Update<'loom'>,
+      spores: ((next) => dispatch({ type: 'spores', next })) as Update<'spores'>,
     }),
     [dispatch],
   );
@@ -356,6 +360,8 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       if (point.widget === 'fourFlames' && kit?.flames) return <FourFlames flames={kit.flames} s={visit.flames} update={up.flames} journal={journal} />;
       if (point.widget === 'rootsOfBlame' && kit?.roots) return <RootsOfBlame roots={kit.roots} s={visit.roots} update={up.roots} journal={journal} />;
       if (point.widget === 'threeWinds' && kit?.winds) return <ThreeWinds winds={kit.winds} s={visit.winds} update={up.winds} journal={journal} />;
+      if (point.widget === 'mergeLoom' && kit?.loom) return <MergeLoom loom={kit.loom} s={visit.loom} update={up.loom} journal={journal} />;
+      if (point.widget === 'sporeField' && kit?.spores) return <SporeField spores={kit.spores} s={visit.spores} update={up.spores} journal={journal} />;
       return <Missing point={point} />;
   }
 }

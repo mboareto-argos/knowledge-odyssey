@@ -1119,3 +1119,14 @@ canvas.pixel { image-rendering: pixelated; image-rendering: crisp-edges; display
 .sound-board summary { font-size: 12px; cursor: pointer; padding: 3px 6px; border: 2px solid var(--edge); background: var(--night); list-style: none; }
 .sound-board-grid { position: absolute; bottom: calc(100% + 6px); left: 0; display: grid; grid-template-columns: repeat(3, auto); gap: 4px; padding: 6px; background: var(--night); border: 2px solid var(--edge); box-shadow: 4px 4px 0 #000; max-height: 60vh; overflow-y: auto; }
 .sound-board-grid button { font-family: var(--mono); font-size: 10px; white-space: nowrap; }
+
+/* The Merge Loom (ADR 0033): tokens as small chips, spaces shown as ␣. */
+.tokens { display: inline-flex; flex-wrap: wrap; gap: 2px; justify-content: flex-end; }
+.token { font-family: ui-monospace, monospace; padding: 0 3px; border: 1px solid var(--edge); background: var(--night); color: var(--bone); white-space: pre; }
+.loom-words td:last-child { text-align: right; }
+.loom-encodings { list-style: none; padding: 0; margin: 4px 0 8px; font-family: ui-monospace, monospace; }
+.loom-encodings li { margin-bottom: 4px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.bytes-cell { white-space: normal; word-break: break-word; }
+.spore-table td.on, .spore-table tr.on th { color: var(--gold); }
+.check-row { display: flex; gap: 6px; align-items: center; margin: 4px 0; }
+.spore-rank { margin: 4px 0 6px; padding-left: 22px; font-family: ui-monospace, monospace; }
