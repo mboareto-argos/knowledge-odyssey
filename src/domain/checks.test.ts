@@ -28,7 +28,7 @@ const mark = (node: string, check: string, level: RubricLevel): Command => ({ ty
 const node = (id: string) => J.nodes.find((n) => n.id === id)!;
 
 describe('check content', () => {
-  it('declares the camp, library, observatory, cottage, yard, stones, Lantern Grove, Perceptron Shrine and Great Neuron Tree checks of the proposals, each on an activity of its place', () => {
+  it('declares the camp, library, observatory, cottage, yard, stones, Lantern Grove, Perceptron Shrine, Great Neuron Tree and Hermit’s Toadstool checks of the proposals, each on an activity of its place', () => {
     expect(node('w1-camp').checks!.map((c) => [c.id, c.activity])).toEqual([
       ['env', 'activeReview'],
       ['framing', 'activeReview'],
@@ -100,7 +100,14 @@ describe('check content', () => {
       ['explain', 'explainWithoutNotes'],
       ['talk', 'englishPractice'],
     ]);
-    expect(J.nodes.filter((n) => n.checks?.length).map((n) => n.id)).toEqual(['w1-camp', 'w1-library', 'w1-observatory', 'w1-cottage', 'w1-stones', 'w1-yard', 'w2-camp', 'w2-shrine', 'w2-tree']);
+    expect(node('w2-hut').checks!.map((c) => [c.id, c.activity])).toEqual([
+      ['bpe', 'guidedExercise'],
+      ['production', 'guidedExercise'],
+      ['embeddings', 'guidedExercise'],
+      ['pipeline', 'activeReview'],
+      ['summary', 'englishPractice'],
+    ]);
+    expect(J.nodes.filter((n) => n.checks?.length).map((n) => n.id)).toEqual(['w1-camp', 'w1-library', 'w1-observatory', 'w1-cottage', 'w1-stones', 'w1-yard', 'w2-camp', 'w2-shrine', 'w2-tree', 'w2-hut']);
   });
 
   it('refuses a check on an activity the place does not have, or the same id twice', () => {
