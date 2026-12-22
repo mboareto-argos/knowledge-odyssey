@@ -119,7 +119,7 @@ liquid, light and architecture (`regions/w1.ts` … `regions/w6.ts`, sprites in
 | World | Light | Ground / liquid | Places (checkpoint · main · main · side · challenge · discovery · boss) | Particles |
 |---|---|---|---|---|
 | W1 Foundations | Morning | Meadow, river, lake, grassy hills | Trailhead Camp · Great Library · Observatory · Cartographer's Cottage · Practice Pavilion · Standing Stones · Gate of the Mathematical Guardian | Butterflies, smoke |
-| W2 Neural Universe | Dusk | Dark forest floor crossed by glowing root "axons"; swamp, waterfall | Lantern Grove · Perceptron Shrine · Great Neuron Tree · Hermit's Toadstool · Trial of Gradients · Moonwell · Many-Layered Hydra | Fireflies, bubbles, motes |
+| W2 Neural Universe | Dusk | Dark forest floor crossed by glowing root "axons"; swamp, waterfall | Lantern Grove · Perceptron Shrine · Great Neuron Tree · Hermit's Toadstool · Trial of Attention · Moonwell · Many-Layered Hydra | Fireflies, bubbles, motes |
 | W3 LLM Frontier | Golden hour | Sandstone flagstones and sand drifts, red mesas, canal with stone quays | Caravan Rest · Scriptorium of Tokens · Tokenizer Mill · Scribe's Stall · Prompt Sphinx · Hidden Archive · Attention Spire | Doves, dust |
 | W4 Agentic Realms | Noon | Tropical islands, reefs and foam, sand causeways, rope bridges | Harbour Camp · Tool Forge · Planner's Lighthouse · Messenger Roost · Relay Tower · Sunken Shrine · Kraken Engine | Gulls |
 | W5 Production Empire | Night | Deck plates, concrete, asphalt, rails; molten channel | Maintenance Post · Foundry · Server Hall · Dispatch Booth · Assembly Line · Scrap Heap · Colossus | Steam, embers, sparks |

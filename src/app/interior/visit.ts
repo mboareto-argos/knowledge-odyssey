@@ -111,6 +111,19 @@ export interface Visit {
    * shown (by index in the data) and whether its own words are left out.
    */
   readonly spores: { readonly station: string; readonly id: number; readonly word: number; readonly by: 'cosine' | 'dot'; readonly shown: boolean; readonly analogy: number; readonly leaveOut: boolean };
+  /**
+   * The Gazing Circle: station, the token that asks, the guess at the stone it
+   * looks at (null: not yet, and its scores stay hidden), and whether the
+   * causal mask is on.
+   */
+  readonly circle: { readonly station: string; readonly token: number; readonly guess: number | null; readonly mask: boolean };
+  /**
+   * The Four Totems: station, the token compared across the heads, the guess at
+   * whether a new order changes the output (null: not yet), whether positions
+   * are added, the configuration shown (by index in the data) and how many of
+   * its shapes are revealed.
+   */
+  readonly totems: { readonly station: string; readonly token: number; readonly guess: 'same' | 'different' | null; readonly positions: boolean; readonly config: number; readonly shapes: number };
 }
 
 export interface Choice {
@@ -156,6 +169,8 @@ export const newVisit = (): Visit => ({
   winds: { station: 'valley', guess: null, step: 0, rate: 1, beta: 2 },
   loom: { station: 'bytes', revealed: 0, merged: 0, encoded: 0, split: 'raw' },
   spores: { station: 'lookup', id: 2, word: 0, by: 'cosine', shown: false, analogy: 0, leaveOut: false },
+  circle: { station: 'scores', token: 3, guess: null, mask: true },
+  totems: { station: 'heads', token: 3, guess: null, positions: false, config: 0, shapes: 1 },
 });
 
 export function visitReducer(s: Visit, a: VisitAction): Visit {

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { FLAWS } from '../../domain/ledger';
 import type { ShrineData } from '../../domain/activations';
 import type { TreeData } from '../../domain/backprop';
+import type { TrialData } from '../../domain/attention';
 import type { HutData } from '../../domain/tokens';
 import { GATES, type GroveData } from '../../domain/perceptron';
 import { PROBLEM_KINDS } from '../../domain/reckoning';
@@ -337,6 +338,8 @@ const Datasets = z.object({
  */
 const Guardian = z.object({
   boss: z.string(),
+  /** The list's heading, after the boss: “Ready for the Guardian?”, “Ready for the Titan?”. */
+  title: z.string().min(1),
   intro: z.string().min(1),
   /** The fixed line: the list adds no requirement and no XP. */
   note: z.string().min(1),
@@ -527,6 +530,36 @@ const Spores = z.object({
   reference: Link,
 });
 
+/** What both of the Trial's widgets need of their data: a key, a value and a query for every token. */
+const isTrialData = (v: unknown): v is TrialData => {
+  const d = v as TrialData;
+  const n = d?.tokens?.length;
+  return n > 1 && d.k?.length === n && d.v?.length === n && Array.isArray(d.heads) && d.heads.length > 0 && d.heads.every((h) => h.q.length === n) && Array.isArray(d.scale?.rows) && Array.isArray(d.order?.cases) && Array.isArray(d.configs);
+};
+
+/**
+ * The Gazing Circle (ADR 0034): one head over four tokens — scores, the scale,
+ * the causal mask and the mix, all made by scripts/trial-data.ts.
+ */
+const Circle = z.object({
+  data: z.custom<TrialData>(isTrialData, { message: 'circle: a key, a value and a query per token, and the scale’s table' }),
+  stations: z.array(Station).min(1),
+  text: z.object({ names: z.string().min(1), scores: z.string().min(1), scale: z.string().min(1), mask: z.string().min(1), mix: z.string().min(1) }),
+  reference: Link,
+});
+
+/**
+ * The Four Totems (ADR 0034): two heads side by side, the same words in two
+ * orders, and the shapes and parameters of two small GPTs, made by
+ * scripts/trial-data.ts.
+ */
+const Totems = z.object({
+  data: z.custom<TrialData>((v) => isTrialData(v) && v.heads.length > 1 && v.order.cases.length > 1 && v.configs.length > 0, { message: 'totems: two heads, two orders and a configuration' }),
+  stations: z.array(Station).min(1),
+  text: z.object({ heads: z.string().min(1), order: z.string().min(1), mask: z.string().min(1), shapes: z.string().min(1) }),
+  reference: Link,
+});
+
 /**
  * The Four Flames (ADR 0028): the four activations, and the samples
  * scripts/shrine-data.ts makes for saturation and dead units.
@@ -600,6 +633,8 @@ export const StudyKitSchema = z
     winds: Winds.optional(),
     loom: Loom.optional(),
     spores: Spores.optional(),
+    circle: Circle.optional(),
+    totems: Totems.optional(),
     embers: Embers.optional(),
     /** Extra rules for this place's lesson prompts (none: the prompts are the shared ones). */
     tutor: z.array(z.string().min(1)).min(1).optional(),
