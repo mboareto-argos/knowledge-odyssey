@@ -22,7 +22,7 @@ import { z } from 'zod';
 export const POINT_KINDS = ['mentor', 'resources', 'lesson', 'practice', 'archive', 'english', 'kit', 'explorable'] as const;
 export type PointKind = (typeof POINT_KINDS)[number];
 /** The interactive explanations that exist; one is added when a place needs it. */
-export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate', 'sortingRing', 'lensStone', 'reckoningTablets', 'flawedLedger', 'firstLantern', 'twinLanterns', 'emberReview', 'foldingGlass', 'fourFlames', 'rootsOfBlame', 'threeWinds', 'mergeLoom', 'sporeField'] as const;
+export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate', 'sortingRing', 'lensStone', 'reckoningTablets', 'flawedLedger', 'firstLantern', 'twinLanterns', 'emberReview', 'foldingGlass', 'fourFlames', 'rootsOfBlame', 'threeWinds', 'mergeLoom', 'sporeField', 'gazingCircle', 'fourTotems'] as const;
 export type Widget = (typeof WIDGETS)[number];
 
 const Pt = z.object({ x: z.number(), y: z.number() });
@@ -755,6 +755,67 @@ const HUT: Interior = {
   route: ['spore-satchel', 'merge-loom', 'shelf-of-spools', 'mushroom-desk', 'spore-field', 'pattern-board', 'listening-horn', 'thread-basket'],
 };
 
-export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD, STONES, GUARDIAN, GROVE, SHRINE, TREE, HUT].map((d) => InteriorSchema.parse(d));
+/**
+ * The Trial of Attention (ADR 0034, docs/proposals/w2-trial-adaptive.md §6):
+ * World 02's challenge, the owls' dais of the map, at night in a clearing of
+ * the neuron forest. The treeline closes the north; the stone dais with its
+ * rune circle (the Gazing Circle) fills the middle, and the four owl totems
+ * stand in an arc on the east side, facing it. The Owl Arbiter stands north
+ * of the dais; the south trail is the way out.
+ */
+const TRIAL: Interior = {
+  place: 'w2-trial',
+  name: 'The Trial of Attention',
+  art: 'trial',
+  width: 352,
+  height: 208,
+  spawn: { x: 176, y: 188 },
+  exit: { x: 160, y: 197, w: 32, h: 11 },
+  solid: [
+    // The treeline to the north, the forest's edge at the sides, and the south either side of the trail.
+    { x: 0, y: 0, w: 352, h: 54 },
+    { x: 0, y: 0, w: 10, h: 208 },
+    { x: 342, y: 0, w: 10, h: 208 },
+    { x: 0, y: 198, w: 160, h: 10 },
+    { x: 192, y: 198, w: 160, h: 10 },
+    // Where the Owl Arbiter stands, and the dais, an ellipse of stone in two slabs.
+    { x: 166, y: 76, w: 20, h: 8 },
+    { x: 136, y: 106, w: 80, h: 38 },
+    { x: 126, y: 114, w: 100, h: 22 },
+    // Furniture.
+    { x: 254, y: 108, w: 60, h: 18 }, // the Four Totems
+    { x: 38, y: 112, w: 32, h: 14 }, // the Torch Brazier
+    { x: 24, y: 166, w: 36, h: 14 }, // the Lantern Lectern
+    { x: 86, y: 164, w: 52, h: 14 }, // the Proving Slab
+    { x: 280, y: 166, w: 34, h: 14 }, // the Herald's Rostrum
+  ],
+  npcs: [
+    {
+      id: 'owl-arbiter',
+      name: 'The Owl Arbiter',
+      look: 'owlArbiter',
+      at: { x: 176, y: 82 },
+      greeting: [
+        'Welcome to the dais. Here every word must ask, and every word must answer.',
+        'Show me the weights before you show me the words.',
+        'An owl that sees the future is a cheat. Mask it.',
+      ],
+    },
+  ],
+  points: [
+    { id: 'owl-arbiter', kind: 'mentor', label: 'The Owl Arbiter', hint: 'Your judge here: the steps, your route and a warm-up.', box: { x: 167, y: 54, w: 18, h: 28 }, stand: { x: 176, y: 94 }, npc: 'owl-arbiter' },
+    { id: 'gazing-circle', kind: 'explorable', widget: 'gazingCircle', label: 'The Gazing Circle', hint: 'One head over four stones: scores, the scale, the mask and the mix.', box: { x: 126, y: 100, w: 100, h: 44 }, stand: { x: 176, y: 158 } },
+    { id: 'four-totems', kind: 'explorable', widget: 'fourTotems', label: 'The Four Totems', hint: 'Many heads, the order of the stones, and the shapes of it all.', box: { x: 254, y: 78, w: 60, h: 48 }, stand: { x: 284, y: 140 } },
+    { id: 'scroll-cairn', kind: 'resources', label: 'Scroll Cairn', hint: 'Study materials for this place.', box: { x: 16, y: 8, w: 52, h: 44 }, stand: { x: 42, y: 68 } },
+    { id: 'lantern-lectern', kind: 'lesson', label: 'Lantern Lectern', hint: 'Start a lesson with an AI tutor.', box: { x: 24, y: 144, w: 36, h: 36 }, stand: { x: 42, y: 190 } },
+    { id: 'proving-slab', kind: 'practice', label: 'Proving Slab', hint: 'The project of this place, and your evidence.', box: { x: 86, y: 150, w: 52, h: 28 }, stand: { x: 112, y: 188 } },
+    { id: 'heralds-rostrum', kind: 'english', label: 'Herald’s Rostrum', hint: 'Present your project in English.', box: { x: 280, y: 144, w: 34, h: 36 }, stand: { x: 297, y: 190 } },
+    { id: 'feather-ledger', kind: 'archive', label: 'Feather Ledger', hint: 'What you have recorded here, and your skills.', box: { x: 284, y: 8, w: 48, h: 44 }, stand: { x: 308, y: 68 } },
+    { id: 'torch-brazier', kind: 'kit', label: 'Torch Brazier', hint: 'Check PyTorch and fetch the corpus in your study environment.', box: { x: 38, y: 90, w: 32, h: 36 }, stand: { x: 54, y: 140 } },
+  ],
+  route: ['torch-brazier', 'gazing-circle', 'scroll-cairn', 'lantern-lectern', 'four-totems', 'proving-slab', 'heralds-rostrum', 'feather-ledger'],
+};
+
+export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD, STONES, GUARDIAN, GROVE, SHRINE, TREE, HUT, TRIAL].map((d) => InteriorSchema.parse(d));
 
 export const interiorOf = (place: string): Interior | undefined => INTERIORS.find((d) => d.place === place);

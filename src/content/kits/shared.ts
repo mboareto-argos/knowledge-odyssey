@@ -21,6 +21,8 @@ export const yard = (activity: ActivityKind): Source => ({ kind: 'evidence', nod
 export const yardCheck = (check: string): Source => ({ kind: 'check', node: 'w1-yard', check });
 export const groveCheck = (check: string): Source => ({ kind: 'check', node: 'w2-camp', check });
 export const shrineCheck = (check: string): Source => ({ kind: 'check', node: 'w2-shrine', check });
+export const treeCheck = (check: string): Source => ({ kind: 'check', node: 'w2-tree', check });
+export const hutCheck = (check: string): Source => ({ kind: 'check', node: 'w2-hut', check });
 /** The Guardian defeated: World 01 is behind the learner (ADR 0027). */
 export const guardianDefeated: Source = { kind: 'evidence', node: 'w1-guardian', activity: 'bossPassed' };
 /** A check the Guardian's list reads, by its room's short name. */
@@ -40,6 +42,9 @@ export const ML_BRONZE = { skill: 'machine-learning', level: 'bronze' } as const
 export const ML_SILVER = { skill: 'machine-learning', level: 'silver' } as const;
 export const SPEAKING_BRONZE = { skill: 'speaking', level: 'bronze' } as const;
 export const NN_BRONZE = { skill: 'neural-networks', level: 'bronze' } as const;
+export const NN_SILVER = { skill: 'neural-networks', level: 'silver' } as const;
+export const BP_SILVER = { skill: 'backpropagation', level: 'silver' } as const;
+export const EMB_SILVER = { skill: 'embeddings', level: 'silver' } as const;
 export const READING_BRONZE = { skill: 'technical-reading', level: 'bronze' } as const;
 
 // ─── Shared data ───────────────────────────────────────────────────────────

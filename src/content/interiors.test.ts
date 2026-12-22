@@ -106,6 +106,21 @@ describe('interiors', () => {
     // The great loom closes the north; the way from the door to the Word-Weaver stays open.
     expect(canStand(hut, 160, 66)).toBe(false);
     for (let y = 98; y <= 190; y += 2) expect(canStand(hut, 160, y), `rug at ${y}`).toBe(true);
+    const trial = interiorOf('w2-trial')!;
+    expect(trial.name).toBe('The Trial of Attention');
+    expect([trial.width, trial.height]).toEqual([352, 208]);
+    expect(trial.points).toHaveLength(9);
+    expect(trial.npcs.map((n) => n.id)).toEqual(['owl-arbiter']);
+    expect(trial.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'explorable', 'explorable', 'kit', 'lesson', 'mentor', 'practice', 'resources']);
+    expect(trial.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['fourTotems', 'gazingCircle']);
+    expect(trial.route).toEqual(['torch-brazier', 'gazing-circle', 'scroll-cairn', 'lantern-lectern', 'four-totems', 'proving-slab', 'heralds-rostrum', 'feather-ledger']);
+    // World 02's challenge, like the yard in World 01; its kit point (a check and the corpus) comes first on the route (ADR 0034).
+    expect(JOURNEY.nodes.find((n) => n.id === 'w2-trial')!.kind).toBe('challenge');
+    expect(trial.route![0]).toBe('torch-brazier');
+    // The dais fills the middle; the trail from the door reaches the Gazing Circle, and the way round the dais reaches the Owl Arbiter.
+    expect(canStand(trial, 176, 124)).toBe(false);
+    for (let y = 158; y <= 188; y += 2) expect(canStand(trial, 176, y), `trail at ${y}`).toBe(true);
+    for (let y = 94; y <= 158; y += 2) expect(canStand(trial, 112, y), `west of the dais at ${y}`).toBe(true);
     // Three rows of four columns, one row per layer, either side of a clear aisle from the door to the altar.
     for (let y = 76; y <= 182; y += 2) expect(canStand(shrine, 160, y), `aisle at ${y}`).toBe(true);
   });
@@ -176,7 +191,7 @@ describe('interiors', () => {
   });
 
   it('suggest a route through every point but the mentor, once each', () => {
-    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!, interiorOf('w1-stones')!, interiorOf('w1-guardian')!, interiorOf('w2-camp')!, interiorOf('w2-shrine')!, interiorOf('w2-tree')!, interiorOf('w2-hut')!]) {
+    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!, interiorOf('w1-stones')!, interiorOf('w1-guardian')!, interiorOf('w2-camp')!, interiorOf('w2-shrine')!, interiorOf('w2-tree')!, interiorOf('w2-hut')!, interiorOf('w2-trial')!]) {
       const others = d.points.filter((p) => p.kind !== 'mentor').map((p) => p.id);
       expect([...d.route!].sort(), d.place).toEqual(others.sort());
     }
@@ -401,6 +416,31 @@ describe('interiors', () => {
     // Standing, breathing, blinking and planting the staff: four different pictures, standing first and last.
     expect(new Set(frames.map((f) => f.data.join())).size).toBe(4);
     expect(frames[0]!.data.join()).toBe(frames[frames.length - 1]!.data.join());
+  });
+
+  it('the Trial of Attention moves: the stones ask in turn, the totems open their eyes, the brazier burns, the banner stirs, and the Owl Arbiter has four poses (ADR 0034)', () => {
+    const d = interiorOf('w2-trial')!;
+    const art = interiorArt(d);
+    const animated = art.props.filter((q) => q.frames);
+    expect(animated).toHaveLength(4);
+    for (const q of animated) {
+      const keys = new Set(q.frames!.map((f) => f.data.join()));
+      expect(keys.size, `prop at ${q.x},${q.y}`).toBe(q.frames!.length);
+    }
+    // The totems, the brazier and the rostrum are drawn at their points' boxes; the dais starts above its own, for the threads.
+    const box = (id: string) => d.points.find((p) => p.id === id)!.box;
+    for (const id of ['four-totems', 'torch-brazier', 'heralds-rostrum', 'lantern-lectern', 'proving-slab']) expect(art.props.some((q) => q.x === box(id).x && q.y === box(id).y), id).toBe(true);
+    const dais = animated.find((q) => q.x === box('gazing-circle').x)!;
+    expect(dais.y + dais.buf.height).toBe(box('gazing-circle').y + box('gazing-circle').h);
+    // Three frames for each of the four tokens, and one owl awake at a time.
+    expect(dais.frames).toHaveLength(12);
+    expect(animated.find((q) => q.x === box('four-totems').x)!.frames).toHaveLength(4);
+    expect(art.flicker).toHaveLength(1);
+    expect(art.grade.ambient).toBe(-1);
+    const poses = personFrames('owlArbiter');
+    expect(new Set(poses.map((f) => f.data.join())).size).toBe(4);
+    for (const f of poses) expect([f.width, f.height]).toEqual([18, 28]);
+    expect(poses[0]!.data).toEqual(poses.at(-1)!.data);
   });
 
   it('the Hermit’s Toadstool moves: the shuttle crosses the great loom, a knot runs down the Merge Loom, spores rise from the field, the candle flickers, and the Word-Weaver has four poses (ADR 0033)', () => {

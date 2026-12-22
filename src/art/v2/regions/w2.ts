@@ -151,7 +151,7 @@ export function buildW2Region(states: NodeStates = {}): RegionScene {
   if (node({ id: 'w2-hut', kind: 'side', state: 'available', label: "The Hermit's Toadstool" }, (lit) => W.mushroomHut(lit), 40, 238)) {
     lights.push({ x: 66, y: 216, radius: 24, intensity: 0.45, color: WARM });
   }
-  node({ id: 'w2-trial', kind: 'challenge', state: 'locked', label: 'The Trial of Gradients' }, (lit) => W.trialDais(lit), 540, 330);
+  node({ id: 'w2-trial', kind: 'challenge', state: 'locked', label: 'The Trial of Attention' }, (lit) => W.trialDais(lit), 540, 330);
   node({ id: 'w2-well', kind: 'discovery', state: 'locked', label: 'The Moonwell' }, (lit) => W.moonwell(lit), 640, 444);
   node({ id: 'w2-hydra', kind: 'boss', state: 'locked', label: 'Lair of the Many-Layered Hydra' }, (lit) => W.hydraLair(lit), 632, 126);
 

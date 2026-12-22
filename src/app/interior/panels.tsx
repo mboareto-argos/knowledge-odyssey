@@ -193,7 +193,7 @@ function DatasetList({ data }: { data: DatasetsKit }) {
   );
 }
 
-/** “Ready for the Guardian?”: where the checks behind each boss criterion stand (ADR 0020). Read only. */
+/** “Ready for the Guardian?” (or the Titan): where the checks behind each boss criterion stand (ADR 0020). Read only. */
 function GuardianList({ def, onGo }: { def: InteriorDef; onGo(id: string): void }) {
   const ledger = useApp((s) => s.ledger);
   const map = studyKit(def.place)?.guardian;
@@ -208,7 +208,7 @@ function GuardianList({ def, onGo }: { def: InteriorDef; onGo(id: string): void 
   };
   return (
     <>
-      <h3>Ready for the Guardian?</h3>
+      <h3>{map.title}</h3>
       <p className="muted small">{map.intro}</p>
       <ul className="guardian-list">
         {list.map((c) => {

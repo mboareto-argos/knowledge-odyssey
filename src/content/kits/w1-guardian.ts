@@ -11,6 +11,7 @@ import { at, CALC_SILVER, CC_BY, cottage, cottageCheck, LA_SILVER, library, libr
  */
 export const W1_GUARDIAN: GuardianMap = {
   boss: 'w1-guardian',
+  title: 'Ready for the Guardian?',
   intro: 'What your checks across World 01 say about each of the Guardian’s criteria.',
   note: 'This list adds no requirement and no XP; the Guardian is scored by its own rubric.',
   criteria: [

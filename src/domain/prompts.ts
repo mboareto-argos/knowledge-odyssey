@@ -327,6 +327,34 @@ export function sporeFieldPrompt(): string {
   ].join('\n');
 }
 
+/** After the Gazing Circle: one head of attention, stone by stone — scores, the scale, the mask and the mix (ADR 0034). */
+export function gazingCirclePrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I have just computed one head of self-attention by hand over four tokens: the scores as dot products of queries and keys, the scale by √d, the softmax, a causal mask, and the output as the weighted sum of the values.',
+    '',
+    'Quiz me, one question at a time. Give me three or four tokens with short queries, keys and values of your own, and ask me first for the shape of QKᵀ, then to predict which token a given one attends to most, then to compute its scores, its weights with and without the scale, and its output. Then add a causal mask and ask me which weights become zero and why the mask goes before the softmax, not after.',
+    'Accept no weight without its numbers, and check that every row of weights sums to 1. Never give me the answer before I have tried, and never give me code to copy.',
+    '',
+    'Start with the first question.',
+  ].join('\n');
+}
+
+/** After the Four Totems: many heads, the order of the tokens, and the shapes (ADR 0034). */
+export function fourTotemsPrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I have just compared two attention heads that look for different things, seen that attention without positions gives a token the same output whichever order the tokens come in, and followed the shapes of multi-head attention from (B, T, C) to (B, h, T, d) and back.',
+    '',
+    'Quiz me, one question at a time. Give me a batch size, a context length, a width and a number of heads, and ask me for the shape of the input, the queries after the reshape and transpose, the scores and the output, and for the parameter count of the layer. Then give me a short sequence and its reversal, and ask me what attention without positions gives each token in both, and what adding positions changes.',
+    'Accept no shape without its reason, and no parameter count without the sum written out. Never give me the answer before I have tried, and never give me code to copy.',
+    '',
+    'Start with the first question.',
+  ].join('\n');
+}
+
 /** A block of a boss's oral, at its English point: three follow-up questions, as an examiner asks them (ADR 0022). */
 export function mockOralPrompt(node: QuestNode, block: { readonly title: string; readonly covers: readonly string[] }, minutes: number): string {
   return [
