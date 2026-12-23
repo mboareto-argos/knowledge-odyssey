@@ -115,7 +115,14 @@ describe('check content', () => {
       ['reading', 'practicalChallenge'],
       ['presentation', 'englishPresentation'],
     ]);
-    expect(J.nodes.filter((n) => n.checks?.length).map((n) => n.id)).toEqual(['w1-camp', 'w1-library', 'w1-observatory', 'w1-cottage', 'w1-stones', 'w1-yard', 'w2-camp', 'w2-shrine', 'w2-tree', 'w2-hut', 'w2-trial']);
+    expect(node('w2-well').checks!.map((c) => [c.id, c.activity])).toEqual([
+      ['base', 'activeReview'],
+      ['adapt', 'activeReview'],
+      ['kept-lost', 'activeReview'],
+      ['two-phases', 'explainWithoutNotes'],
+      ['paper', 'englishPractice'],
+    ]);
+    expect(J.nodes.filter((n) => n.checks?.length).map((n) => n.id)).toEqual(['w1-camp', 'w1-library', 'w1-observatory', 'w1-cottage', 'w1-stones', 'w1-yard', 'w2-camp', 'w2-shrine', 'w2-tree', 'w2-hut', 'w2-well', 'w2-trial']);
   });
 
   it('refuses a check on an activity the place does not have, or the same id twice', () => {

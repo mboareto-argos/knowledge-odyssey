@@ -17,12 +17,12 @@ import { z } from 'zod';
  *   explorable→ one interactive explanation, named by `widget`
  *
  * Coordinates are in the interior's art pixels; points stand where the
- * explorer's feet go to use them. Every World 01 place has one: the library, camp, observatory, cottage, yard, standing stones and the Guardian's gate. World 02 begins with the Lantern Grove (ADR 0027), the Perceptron Shrine (ADR 0028), the Great Neuron Tree (ADR 0029) and the Hermit's Toadstool (ADR 0033).
+ * explorer's feet go to use them. Every World 01 place has one: the library, camp, observatory, cottage, yard, standing stones and the Guardian's gate. World 02 begins with the Lantern Grove (ADR 0027), the Perceptron Shrine (ADR 0028), the Great Neuron Tree (ADR 0029), the Hermit's Toadstool (ADR 0033), the Trial of Attention (ADR 0034) and the Moonwell (ADR 0035).
  */
 export const POINT_KINDS = ['mentor', 'resources', 'lesson', 'practice', 'archive', 'english', 'kit', 'explorable'] as const;
 export type PointKind = (typeof POINT_KINDS)[number];
 /** The interactive explanations that exist; one is added when a place needs it. */
-export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate', 'sortingRing', 'lensStone', 'reckoningTablets', 'flawedLedger', 'firstLantern', 'twinLanterns', 'emberReview', 'foldingGlass', 'fourFlames', 'rootsOfBlame', 'threeWinds', 'mergeLoom', 'sporeField', 'gazingCircle', 'fourTotems'] as const;
+export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate', 'sortingRing', 'lensStone', 'reckoningTablets', 'flawedLedger', 'firstLantern', 'twinLanterns', 'emberReview', 'foldingGlass', 'fourFlames', 'rootsOfBlame', 'threeWinds', 'mergeLoom', 'sporeField', 'gazingCircle', 'fourTotems', 'moonPool', 'silverCup'] as const;
 export type Widget = (typeof WIDGETS)[number];
 
 const Pt = z.object({ x: z.number(), y: z.number() });
@@ -816,6 +816,66 @@ const TRIAL: Interior = {
   route: ['torch-brazier', 'gazing-circle', 'scroll-cairn', 'lantern-lectern', 'four-totems', 'proving-slab', 'heralds-rostrum', 'feather-ledger'],
 };
 
-export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD, STONES, GUARDIAN, GROVE, SHRINE, TREE, HUT, TRIAL].map((d) => InteriorSchema.parse(d));
+/**
+ * The Moonwell (w2-well, ADR 0035, docs/proposals/w2-well-adaptive.md §6):
+ * World 02's discovery, a small glade closed in by pines. The well of the map
+ * stands against the north under its crescent arch and lights the glade from
+ * below; the Well Keeper waits at its west side, by the rope, and the Silver
+ * Cup stands on its own plinth to the east. The south trail is the way out.
+ */
+const WELL: Interior = {
+  place: 'w2-well',
+  name: 'The Moonwell',
+  art: 'well',
+  width: 320,
+  height: 208,
+  spawn: { x: 160, y: 188 },
+  exit: { x: 144, y: 197, w: 32, h: 11 },
+  solid: [
+    // The pines to the north and at the sides, and the south either side of the trail.
+    { x: 0, y: 0, w: 320, h: 54 },
+    { x: 0, y: 0, w: 10, h: 208 },
+    { x: 310, y: 0, w: 10, h: 208 },
+    { x: 0, y: 198, w: 144, h: 10 },
+    { x: 176, y: 198, w: 144, h: 10 },
+    // The basin, an ellipse of stone in two slabs, and where the Well Keeper stands beside it.
+    { x: 126, y: 54, w: 68, h: 50 },
+    { x: 116, y: 62, w: 88, h: 34 },
+    { x: 88, y: 96, w: 18, h: 8 },
+    // Furniture.
+    { x: 24, y: 112, w: 40, h: 14 }, // the Bucket Winch
+    { x: 236, y: 112, w: 36, h: 14 }, // the Silver Cup's plinth
+    { x: 52, y: 164, w: 48, h: 14 }, // the Rope Desk
+    { x: 192, y: 164, w: 48, h: 14 }, // the Mooring Slab
+    { x: 262, y: 166, w: 32, h: 14 }, // the Echo Stone
+  ],
+  npcs: [
+    {
+      id: 'well-keeper',
+      name: 'The Well Keeper',
+      look: 'wellKeeper',
+      at: { x: 97, y: 102 },
+      greeting: [
+        'Nobody labelled the ocean. The next word was always there.',
+        'Everyone looks at the new water. I also measure the old.',
+        'Better than what? Start one from nothing, then tell me.',
+      ],
+    },
+  ],
+  points: [
+    { id: 'well-keeper', kind: 'mentor', label: 'The Well Keeper', hint: 'Your guide here: the steps, your route and a warm-up.', box: { x: 88, y: 74, w: 18, h: 28 }, stand: { x: 97, y: 116 }, npc: 'well-keeper' },
+    { id: 'moon-pool', kind: 'explorable', widget: 'moonPool', label: 'The Moon Pool', hint: 'Pretraining: how a model learns from plain text, and what more of it changes.', box: { x: 116, y: 54, w: 88, h: 50 }, stand: { x: 160, y: 118 } },
+    { id: 'silver-cup', kind: 'explorable', widget: 'silverCup', label: 'The Silver Cup', hint: 'Fine-tuning: a second text poured into a trained model, and what it costs.', box: { x: 236, y: 82, w: 36, h: 44 }, stand: { x: 254, y: 140 } },
+    { id: 'tide-shelf', kind: 'resources', label: 'Tide Shelf', hint: 'Study materials for this place.', box: { x: 16, y: 8, w: 52, h: 44 }, stand: { x: 42, y: 68 } },
+    { id: 'rope-desk', kind: 'lesson', label: 'Rope Desk', hint: 'Start a lesson with an AI tutor.', box: { x: 52, y: 150, w: 48, h: 28 }, stand: { x: 76, y: 190 } },
+    { id: 'mooring-slab', kind: 'practice', label: 'Mooring Slab', hint: 'The exercises of this place, and your evidence.', box: { x: 192, y: 150, w: 48, h: 28 }, stand: { x: 216, y: 190 } },
+    { id: 'echo-stone', kind: 'english', label: 'Echo Stone', hint: 'This place’s English practice.', box: { x: 262, y: 142, w: 32, h: 38 }, stand: { x: 278, y: 191 } },
+    { id: 'drift-bottles', kind: 'archive', label: 'Drift Bottles', hint: 'What you have recorded here, and your skills.', box: { x: 252, y: 8, w: 52, h: 44 }, stand: { x: 278, y: 68 } },
+    { id: 'bucket-winch', kind: 'kit', label: 'Bucket Winch', hint: 'Check PyTorch and fetch the two texts in your study environment.', box: { x: 24, y: 86, w: 40, h: 40 }, stand: { x: 44, y: 140 } },
+  ],
+  route: ['moon-pool', 'silver-cup', 'bucket-winch', 'tide-shelf', 'rope-desk', 'mooring-slab', 'echo-stone', 'drift-bottles'],
+};
+
+export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD, STONES, GUARDIAN, GROVE, SHRINE, TREE, HUT, TRIAL, WELL].map((d) => InteriorSchema.parse(d));
 
 export const interiorOf = (place: string): Interior | undefined => INTERIORS.find((d) => d.place === place);

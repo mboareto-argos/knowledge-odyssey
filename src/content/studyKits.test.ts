@@ -41,6 +41,8 @@ describe('study kits', () => {
         if (p.widget === 'sporeField') expect(kit?.spores, `${room.place}/${p.id}`).toBeDefined();
         if (p.widget === 'gazingCircle') expect(kit?.circle, `${room.place}/${p.id}`).toBeDefined();
         if (p.widget === 'fourTotems') expect(kit?.totems, `${room.place}/${p.id}`).toBeDefined();
+        if (p.widget === 'moonPool') expect(kit?.pool, `${room.place}/${p.id}`).toBeDefined();
+        if (p.widget === 'silverCup') expect(kit?.cup, `${room.place}/${p.id}`).toBeDefined();
       }
     }
     for (const id of Object.keys(STUDY_KITS)) expect(JOURNEY.nodes.some((n) => n.id === id)).toBe(true);
@@ -114,8 +116,8 @@ describe('the observatory kit and node (ADR 0017)', () => {
     for (const u of kit.units!) expect(obs.steps.some((s) => s.activity === u.step), u.id).toBe(true);
   });
 
-  it('a warm-up speaks for one skill, except the yard’s, whose questions cover both of its skills (ADR 0020), and the stones’, whose bronze warm-up skims only the unit on scale (ADR 0021); the Guardian’s skims only how it judges (ADR 0022); the Lantern Grove’s Gold warm-up skims only one line that decides (ADR 0027), the shrine’s only the unit on batches (ADR 0028), the tree’s only the unit on gates (ADR 0029), the hut’s only the unit on near and far (ADR 0033), and the trial’s only the unit on tokens in (ADR 0034)', () => {
-    const SKILLS: Record<string, string[]> = { 'w1-library': ['linear-algebra'], 'w1-observatory': ['calculus'], 'w1-cottage': ['probability'], 'w1-yard': ['linear-algebra', 'calculus'], 'w1-stones': ['linear-algebra', 'probability'], 'w1-guardian': ['machine-learning'], 'w2-camp': ['linear-algebra'], 'w2-shrine': ['linear-algebra'], 'w2-tree': ['calculus'], 'w2-hut': ['linear-algebra'], 'w2-trial': ['embeddings'] };
+  it('a warm-up speaks for one skill, except the yard’s, whose questions cover both of its skills (ADR 0020), and the stones’, whose bronze warm-up skims only the unit on scale (ADR 0021); the Guardian’s skims only how it judges (ADR 0022); the Lantern Grove’s Gold warm-up skims only one line that decides (ADR 0027), the shrine’s only the unit on batches (ADR 0028), the tree’s only the unit on gates (ADR 0029), the hut’s only the unit on near and far (ADR 0033), the trial’s only the unit on tokens in (ADR 0034), and the well’s only where the labels come from (ADR 0035)', () => {
+    const SKILLS: Record<string, string[]> = { 'w1-library': ['linear-algebra'], 'w1-observatory': ['calculus'], 'w1-cottage': ['probability'], 'w1-yard': ['linear-algebra', 'calculus'], 'w1-stones': ['linear-algebra', 'probability'], 'w1-guardian': ['machine-learning'], 'w2-camp': ['linear-algebra'], 'w2-shrine': ['linear-algebra'], 'w2-tree': ['calculus'], 'w2-hut': ['linear-algebra'], 'w2-trial': ['embeddings'], 'w2-well': ['transformers'] };
     for (const [id, kit] of Object.entries(STUDY_KITS)) {
       if (!kit.warmup) continue;
       const skills = [...new Set(kit.units!.flatMap((u) => (u.skimWith ? [u.skimWith.skill] : [])))];

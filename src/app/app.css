@@ -878,6 +878,11 @@ canvas.pixel { image-rendering: pixelated; image-rendering: crisp-edges; display
 .loop-plot .validation-dot { fill: none; stroke: var(--rose); stroke-width: 1.5; }
 .loop-plot .train-line { stroke: var(--neon); stroke-width: 1.5; }
 .loop-plot .val-line { stroke: var(--rose); stroke-width: 1.5; }
+/* The Moonwell's waters (ADR 0035): the trained start, a fresh one, and the old text; each its own dash as well as colour. */
+.loop-plot .water { fill: none; stroke-width: 2; }
+.loop-plot .water.tuned { stroke: var(--neon); }
+.loop-plot .water.scratch { stroke: var(--gold); stroke-dasharray: 5 3; }
+.loop-plot .water.old { stroke: var(--rose); stroke-dasharray: 2 2.5; }
 .loop-plot .degree-mark { stroke: var(--gold); stroke-width: 1; stroke-dasharray: 3 3; }
 /* The Standing Stones (ADR 0021): pebbles in their group's colour, markers as diamonds. */
 .stones-plot .pebble { fill: #8f8aa3; stroke: var(--ink); stroke-width: 1; }

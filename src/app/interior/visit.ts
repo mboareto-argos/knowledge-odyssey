@@ -124,6 +124,18 @@ export interface Visit {
    * its shapes are revealed.
    */
   readonly totems: { readonly station: string; readonly token: number; readonly guess: 'same' | 'different' | null; readonly positions: boolean; readonly config: number; readonly shapes: number };
+  /**
+   * The Moon Pool: station, the letter that comes before (by index in the
+   * data), the guess at the one after it, and the guess at the well with the
+   * lowest training loss (null: not yet, and the answers stay hidden).
+   */
+  readonly pool: { readonly station: string; readonly letter: number; readonly guess: string | null; readonly well: number | null };
+  /**
+   * The Silver Cup: station, how many points of the pour are shown, the cup
+   * compared (by index in the data), the guess at the loss that rises (null:
+   * not yet), and the share of old text mixed in (by index).
+   */
+  readonly cup: { readonly station: string; readonly poured: number; readonly size: number; readonly guess: 'fresh' | 'old' | 'neither' | null; readonly share: number };
 }
 
 export interface Choice {
@@ -171,6 +183,8 @@ export const newVisit = (): Visit => ({
   spores: { station: 'lookup', id: 2, word: 0, by: 'cosine', shown: false, analogy: 0, leaveOut: false },
   circle: { station: 'scores', token: 3, guess: null, mask: true },
   totems: { station: 'heads', token: 3, guess: null, positions: false, config: 0, shapes: 1 },
+  pool: { station: 'next', letter: 0, guess: null, well: null },
+  cup: { station: 'pour', poured: 1, size: 0, guess: null, share: 0 },
 });
 
 export function visitReducer(s: Visit, a: VisitAction): Visit {

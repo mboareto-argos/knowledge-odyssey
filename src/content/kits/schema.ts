@@ -3,6 +3,7 @@ import { FLAWS } from '../../domain/ledger';
 import type { ShrineData } from '../../domain/activations';
 import type { TreeData } from '../../domain/backprop';
 import type { TrialData } from '../../domain/attention';
+import type { WellData } from '../../domain/bigram';
 import type { HutData } from '../../domain/tokens';
 import { GATES, type GroveData } from '../../domain/perceptron';
 import { PROBLEM_KINDS } from '../../domain/reckoning';
@@ -560,6 +561,34 @@ const Totems = z.object({
   reference: Link,
 });
 
+/** What both of the Moonwell's widgets need of their data: depths to compare, and cups poured step by step from both starts. */
+const isWellData = (v: unknown): v is WellData => {
+  const d = v as WellData;
+  return d?.next?.length > 0 && d.next.every((x) => x.options.includes(x.top[0]!.letter)) && d.depth?.rows?.length > 1 && d.cups?.length > 1 && d.cups.every((c) => c.tuned.length > 1 && c.scratch.length === c.tuned.length) && d.mixed?.rows?.length > 1;
+};
+
+/**
+ * The Moon Pool (ADR 0035): the next letter as the label, and what more text
+ * changes, on a letter-pair model made by scripts/well-data.ts.
+ */
+const Pool = z.object({
+  data: z.custom<WellData>(isWellData, { message: 'pool: letters to guess, and at least two depths' }),
+  stations: z.array(Station).min(1),
+  text: z.object({ toy: z.string().min(1), next: z.string().min(1), depth: z.string().min(1), perplexity: z.string().min(1) }),
+  reference: Link,
+});
+
+/**
+ * The Silver Cup (ADR 0035): the same model poured into from a second text,
+ * against a fresh start, from cups of several sizes, and what it forgets.
+ */
+const Cup = z.object({
+  data: z.custom<WellData>(isWellData, { message: 'cup: at least two cups, each poured from both starts, and a table of mixtures' }),
+  stations: z.array(Station).min(1),
+  text: z.object({ pour: z.string().min(1), size: z.string().min(1), forget: z.string().min(1), mix: z.string().min(1) }),
+  reference: Link,
+});
+
 /**
  * The Four Flames (ADR 0028): the four activations, and the samples
  * scripts/shrine-data.ts makes for saturation and dead units.
@@ -635,6 +664,8 @@ export const StudyKitSchema = z
     spores: Spores.optional(),
     circle: Circle.optional(),
     totems: Totems.optional(),
+    pool: Pool.optional(),
+    cup: Cup.optional(),
     embers: Embers.optional(),
     /** Extra rules for this place's lesson prompts (none: the prompts are the shared ones). */
     tutor: z.array(z.string().min(1)).min(1).optional(),

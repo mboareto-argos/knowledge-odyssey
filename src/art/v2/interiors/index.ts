@@ -11,11 +11,12 @@ import { buildShrine, shrinekeeperFrames } from './shrine';
 import { buildTree, rootwardenFrames } from './tree';
 import { buildTrial, owlArbiterFrames } from './trial';
 import { buildStones, stoneReaderFrames } from './stones';
+import { buildWell, wellKeeperFrames } from './well';
 import { buildYard, yardMasterFrames } from './yard';
 
 /** Art for interiors and their people, by the keys interiors.ts uses. */
-const ROOMS: Readonly<Record<string, (d: Interior, s: RoomState) => InteriorArt>> = { library: buildLibrary, camp: buildCamp, observatory: buildObservatory, cottage: buildCottage, yard: buildYard, stones: buildStones, guardian: buildGuardian, grove: buildGrove, shrine: buildShrine, tree: buildTree, hut: buildHut, trial: buildTrial };
-const PEOPLE: Readonly<Record<string, () => PixelBuffer[]>> = { scholar: scholarFrames, guide: guideFrames, astronomer: astronomerFrames, cartographer: cartographerFrames, yardMaster: yardMasterFrames, stoneReader: stoneReaderFrames, guardian: guardianFrames, guardianBowed: guardianBowedFrames, lamplighter: lamplighterFrames, shrinekeeper: shrinekeeperFrames, rootwarden: rootwardenFrames, wordWeaver: wordWeaverFrames, owlArbiter: owlArbiterFrames };
+const ROOMS: Readonly<Record<string, (d: Interior, s: RoomState) => InteriorArt>> = { library: buildLibrary, camp: buildCamp, observatory: buildObservatory, cottage: buildCottage, yard: buildYard, stones: buildStones, guardian: buildGuardian, grove: buildGrove, shrine: buildShrine, tree: buildTree, hut: buildHut, trial: buildTrial, well: buildWell };
+const PEOPLE: Readonly<Record<string, () => PixelBuffer[]>> = { scholar: scholarFrames, guide: guideFrames, astronomer: astronomerFrames, cartographer: cartographerFrames, yardMaster: yardMasterFrames, stoneReader: stoneReaderFrames, guardian: guardianFrames, guardianBowed: guardianBowedFrames, lamplighter: lamplighterFrames, shrinekeeper: shrinekeeperFrames, rootwarden: rootwardenFrames, wordWeaver: wordWeaverFrames, owlArbiter: owlArbiterFrames, wellKeeper: wellKeeperFrames };
 
 export const hasInteriorArt = (key: string) => key in ROOMS;
 export const hasPersonArt = (key: string) => key in PEOPLE;
