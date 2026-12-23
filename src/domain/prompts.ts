@@ -355,6 +355,34 @@ export function fourTotemsPrompt(): string {
   ].join('\n');
 }
 
+/** After the Moon Pool: next-letter prediction, and what more text changes (ADR 0035). */
+export function moonPoolPrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I have just looked at pretraining on the smallest language model there is, a table that predicts the next letter from the one before: where its labels come from, and how its training and validation losses move as it reads more text.',
+    '',
+    'Quiz me, one question at a time. Give me a short word and ask me to write out its input and label pairs. Then give me two models of the same size, one trained on a hundred letters and one on a million, and ask me to predict which has the lower training loss, which has the lower validation loss, and why the two answers differ. Then ask me to turn a loss into a perplexity and say what it means.',
+    'Accept no loss from me without asking which text it was measured on. Never give me the answer before I have tried, and never give me code to copy.',
+    '',
+    'Start with the first question.',
+  ].join('\n');
+}
+
+/** After the Silver Cup: fine-tuning against a fresh start, and forgetting (ADR 0035). */
+export function silverCupPrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I have just compared fine-tuning a trained model on a small text with training the same model from scratch on it, seen the advantage shrink as the steps and the text grow, and watched the loss on the old text rise while the new one fell.',
+    '',
+    'Quiz me, one question at a time. Describe a case: how much text the base was trained on, how much new text there is and how far it is from the old. Ask me to predict both validation losses, on the new text and on the old, as fine-tuning goes on, and where I would stop. Then change one thing (the learning rate, the number of steps, or some old text mixed back in) and ask me what moves. Then ask me for a case where training from scratch would be better.',
+    'Accept no claim that fine-tuning helped without a comparison with a fresh start, and always ask me about both texts. Never give me the answer before I have tried, and never give me code to copy.',
+    '',
+    'Start with the first question.',
+  ].join('\n');
+}
+
 /** A block of a boss's oral, at its English point: three follow-up questions, as an examiner asks them (ADR 0022). */
 export function mockOralPrompt(node: QuestNode, block: { readonly title: string; readonly covers: readonly string[] }, minutes: number): string {
   return [

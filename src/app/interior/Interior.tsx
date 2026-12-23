@@ -31,6 +31,8 @@ import { FoldingGlass } from './FoldingGlass';
 import { FourFlames } from './FourFlames';
 import { FourTotems } from './FourTotems';
 import { GazingCircle } from './GazingCircle';
+import { MoonPool } from './MoonPool';
+import { SilverCup } from './SilverCup';
 import { MergeLoom } from './MergeLoom';
 import { RootsOfBlame } from './RootsOfBlame';
 import { SporeField } from './SporeField';
@@ -322,6 +324,8 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       spores: ((next) => dispatch({ type: 'spores', next })) as Update<'spores'>,
       circle: ((next) => dispatch({ type: 'circle', next })) as Update<'circle'>,
       totems: ((next) => dispatch({ type: 'totems', next })) as Update<'totems'>,
+      pool: ((next) => dispatch({ type: 'pool', next })) as Update<'pool'>,
+      cup: ((next) => dispatch({ type: 'cup', next })) as Update<'cup'>,
     }),
     [dispatch],
   );
@@ -368,6 +372,8 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       if (point.widget === 'sporeField' && kit?.spores) return <SporeField spores={kit.spores} s={visit.spores} update={up.spores} journal={journal} />;
       if (point.widget === 'gazingCircle' && kit?.circle) return <GazingCircle circle={kit.circle} s={visit.circle} update={up.circle} journal={journal} />;
       if (point.widget === 'fourTotems' && kit?.totems) return <FourTotems totems={kit.totems} s={visit.totems} update={up.totems} journal={journal} />;
+      if (point.widget === 'moonPool' && kit?.pool) return <MoonPool pool={kit.pool} s={visit.pool} update={up.pool} journal={journal} />;
+      if (point.widget === 'silverCup' && kit?.cup) return <SilverCup cup={kit.cup} s={visit.cup} update={up.cup} journal={journal} />;
       return <Missing point={point} />;
   }
 }

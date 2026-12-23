@@ -121,6 +121,19 @@ describe('interiors', () => {
     expect(canStand(trial, 176, 124)).toBe(false);
     for (let y = 158; y <= 188; y += 2) expect(canStand(trial, 176, y), `trail at ${y}`).toBe(true);
     for (let y = 94; y <= 158; y += 2) expect(canStand(trial, 112, y), `west of the dais at ${y}`).toBe(true);
+    const well = interiorOf('w2-well')!;
+    expect(well.name).toBe('The Moonwell');
+    expect([well.width, well.height]).toEqual([320, 208]);
+    expect(well.points).toHaveLength(9);
+    expect(well.npcs.map((n) => n.id)).toEqual(['well-keeper']);
+    expect(well.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'explorable', 'explorable', 'kit', 'lesson', 'mentor', 'practice', 'resources']);
+    expect(well.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['moonPool', 'silverCup']);
+    // World 02's discovery: nothing to install, so the route opens with the two waters and the kit comes before the study (ADR 0035).
+    expect(JOURNEY.nodes.find((n) => n.id === 'w2-well')!.kind).toBe('discovery');
+    expect(well.route).toEqual(['moon-pool', 'silver-cup', 'bucket-winch', 'tide-shelf', 'rope-desk', 'mooring-slab', 'echo-stone', 'drift-bottles']);
+    // The basin closes the north of the glade; the trail from the door reaches it.
+    expect(canStand(well, 160, 80)).toBe(false);
+    for (let y = 118; y <= 188; y += 2) expect(canStand(well, 160, y), `glade at ${y}`).toBe(true);
     // Three rows of four columns, one row per layer, either side of a clear aisle from the door to the altar.
     for (let y = 76; y <= 182; y += 2) expect(canStand(shrine, 160, y), `aisle at ${y}`).toBe(true);
   });
@@ -191,7 +204,7 @@ describe('interiors', () => {
   });
 
   it('suggest a route through every point but the mentor, once each', () => {
-    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!, interiorOf('w1-stones')!, interiorOf('w1-guardian')!, interiorOf('w2-camp')!, interiorOf('w2-shrine')!, interiorOf('w2-tree')!, interiorOf('w2-hut')!, interiorOf('w2-trial')!]) {
+    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!, interiorOf('w1-stones')!, interiorOf('w1-guardian')!, interiorOf('w2-camp')!, interiorOf('w2-shrine')!, interiorOf('w2-tree')!, interiorOf('w2-hut')!, interiorOf('w2-trial')!, interiorOf('w2-well')!]) {
       const others = d.points.filter((p) => p.kind !== 'mentor').map((p) => p.id);
       expect([...d.route!].sort(), d.place).toEqual(others.sort());
     }
@@ -441,6 +454,24 @@ describe('interiors', () => {
     expect(new Set(poses.map((f) => f.data.join())).size).toBe(4);
     for (const f of poses) expect([f.width, f.height]).toEqual([18, 28]);
     expect(poses[0]!.data).toEqual(poses.at(-1)!.data);
+  });
+
+  it('the Moonwell moves: letters rise through the water, the cup drips, the bottles glint, the Echo Stone rings, and the Well Keeper has four poses (ADR 0035)', () => {
+    const d = interiorOf('w2-well')!;
+    const art = interiorArt(d);
+    const box = (id: string) => d.points.find((p) => p.id === id)!.box;
+    const moving = art.props.filter((p) => p.frames);
+    expect(moving.map((p) => p.frames!.length)).toEqual([16, 8, 6, 6]);
+    for (const p of moving) expect(new Set(p.frames!.map((f) => f.data.join())).size).toBe(p.frames!.length);
+    // The well's buffer rises over its box for the arch; the others fill theirs.
+    const [well, ...rest] = moving;
+    expect([well!.x, well!.buf.width]).toEqual([box('moon-pool').x, box('moon-pool').w]);
+    expect(well!.y).toBeLessThan(box('moon-pool').y);
+    ['silver-cup', 'drift-bottles', 'echo-stone'].forEach((id, i) => expect([rest[i]!.x, rest[i]!.y, rest[i]!.buf.width, rest[i]!.buf.height]).toEqual([box(id).x, box(id).y, box(id).w, box(id).h]));
+    const poses = personFrames('wellKeeper');
+    expect(new Set(poses.map((f) => f.data.join())).size).toBe(4);
+    expect(poses.every((f) => f.width === 18 && f.height === 28)).toBe(true);
+    expect(poses.at(-1)!.data.join()).toBe(poses[0]!.data.join());
   });
 
   it('the Hermit’s Toadstool moves: the shuttle crosses the great loom, a knot runs down the Merge Loom, spores rise from the field, the candle flickers, and the Word-Weaver has four poses (ADR 0033)', () => {

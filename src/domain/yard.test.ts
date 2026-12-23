@@ -70,7 +70,8 @@ describe('evidence in parts', () => {
     expect(partsOf(tree, 'independentExercise')).toEqual(['Part 1 — The training loop', 'Part 2 — Three optimisers', 'Part 3 — Initialisation and normalisation']);
     expect(partsOf(J.nodes.find((x) => x.id === 'w2-hut')!, 'guidedExercise')).toEqual(['Part 1 — Your own BPE', 'Part 2 — Against a production tokenizer', 'Part 3 — A space of meaning']);
     expect(partsOf(J.nodes.find((x) => x.id === 'w2-trial')!, 'practicalChallenge')).toEqual(['Part 1 — Attention by hand', 'Part 2 — Heads and the mask', 'Part 3 — The block', 'Part 4 — A character-level mini-GPT', 'Part 5 — Reading and breaking it']);
-    for (const n of J.nodes.filter((x) => !['w1-yard', 'w1-stones', 'w2-camp', 'w2-shrine', 'w2-tree', 'w2-hut', 'w2-trial'].includes(x.id))) expect((n.checks ?? []).some((c) => c.part), n.id).toBe(false);
+    expect(partsOf(J.nodes.find((x) => x.id === 'w2-well')!, 'activeReview')).toEqual(['Part 1 — The base', 'Part 2 — The second water', 'Part 3 — What was kept, what was lost']);
+    for (const n of J.nodes.filter((x) => !['w1-yard', 'w1-stones', 'w2-camp', 'w2-shrine', 'w2-tree', 'w2-hut', 'w2-trial', 'w2-well'].includes(x.id))) expect((n.checks ?? []).some((c) => c.part), n.id).toBe(false);
   });
 
   it('the schema wants a part on every check of an activity or on none, and no part twice', () => {

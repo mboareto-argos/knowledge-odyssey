@@ -23,6 +23,7 @@ export const groveCheck = (check: string): Source => ({ kind: 'check', node: 'w2
 export const shrineCheck = (check: string): Source => ({ kind: 'check', node: 'w2-shrine', check });
 export const treeCheck = (check: string): Source => ({ kind: 'check', node: 'w2-tree', check });
 export const hutCheck = (check: string): Source => ({ kind: 'check', node: 'w2-hut', check });
+export const trialCheck = (check: string): Source => ({ kind: 'check', node: 'w2-trial', check });
 /** The Guardian defeated: World 01 is behind the learner (ADR 0027). */
 export const guardianDefeated: Source = { kind: 'evidence', node: 'w1-guardian', activity: 'bossPassed' };
 /** A check the Guardian's list reads, by its room's short name. */
@@ -45,6 +46,7 @@ export const NN_BRONZE = { skill: 'neural-networks', level: 'bronze' } as const;
 export const NN_SILVER = { skill: 'neural-networks', level: 'silver' } as const;
 export const BP_SILVER = { skill: 'backpropagation', level: 'silver' } as const;
 export const EMB_SILVER = { skill: 'embeddings', level: 'silver' } as const;
+export const TF_SILVER = { skill: 'transformers', level: 'silver' } as const;
 export const READING_BRONZE = { skill: 'technical-reading', level: 'bronze' } as const;
 
 // ─── Shared data ───────────────────────────────────────────────────────────
