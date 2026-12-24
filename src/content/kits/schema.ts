@@ -6,7 +6,7 @@ import type { TrialData } from '../../domain/attention';
 import type { WellData } from '../../domain/bigram';
 import type { HutData } from '../../domain/tokens';
 import { GATES, type GroveData } from '../../domain/perceptron';
-import { PROBLEM_KINDS } from '../../domain/reckoning';
+import type { DuelData } from '../../domain/duels';
 import { ACTIVITY_XP, type ActivityKind } from '../balance';
 import { ResourceSchema } from '../schema';
 import { SKILL_LEVELS } from '../skills';
@@ -365,28 +365,68 @@ export type GuardianMap = z.infer<typeof Guardian>;
 const Oral = z.object({
   intro: z.string().min(1),
   minutes: z.number().int().positive(),
+  /** What the whole talk explains, for the examiner's connecting question (“how a model learns” when left out). */
+  whole: z.string().min(1).optional(),
   blocks: z.array(z.object({ id: slug, title: z.string().min(1), oneLine: z.string().min(1), covers: z.array(z.string().min(1)).min(1) })).min(1),
 });
 export type Oral = z.infer<typeof Oral>;
 
 /**
- * The Reckoning Tablets (ADR 0022): fixed lists of problems drawn once by
- * scripts/guardian-data.ts, one of each kind, with the answer, the decimals
- * asked for and the classic slips; and, per kind, where it was taught.
+ * What a boss's lesson point asks for beyond the shared examiner (ADR 0036):
+ * how the learner opens the defence, and the exercise for the analyse
+ * criterion. Left out, both are the Guardian's: a project on a dataset, and a
+ * flawed evaluation.
+ */
+const Examiner = z.object({
+  /** The defence, in the learner's words: what is defended and how it is questioned. */
+  defend: z.string().min(1),
+  /** The line under “Face the examiner”. */
+  hint: z.string().min(1),
+  critique: z.enum(['evaluation', 'comparison']),
+});
+
+/**
+ * A block written from memory and the proof that it works (ADR 0036): the
+ * contract its tests expect, the tests' code, and what broken blocks do to
+ * each test, measured. The block itself is never shown.
+ */
+const Proof = z.object({
+  title: z.string().min(1),
+  intro: z.string().min(1),
+  contract: z.array(z.string().min(1)).min(1),
+  file: z.string().min(1),
+  code: z.string().min(1),
+  expected: z.string().min(1),
+  tests: z.array(z.object({ name: z.string().min(1), text: z.string().min(1) })).min(1),
+  broken: z.array(z.object({ defect: z.string().min(1), /** The outputs before a changed token stay the same. */ blind: z.boolean(), /** The largest difference from the reference. */ gap: z.number().positive(), /** The training loss at step 300. */ loss: z.number().positive() })).min(1),
+  lesson: z.string().min(1),
+  checked: z.string().min(1),
+});
+export type Proof = z.infer<typeof Proof>;
+
+/**
+ * The Reckoning Tablets (ADR 0022): fixed lists of problems drawn once by a
+ * script, one of each kind, with the answer, the decimals asked for and the
+ * classic slips; and, per kind, where it was taught. The Titan's hollow has
+ * its own, the Shed Scales (ADR 0036).
  */
 const Tablets = z.object({
+  /** The panel's title and the evidence line's name (none: Reckoning Tablets). */
+  title: z.string().min(1).optional(),
+  /** What the tutor's fresh problems are about (none: the mathematics behind machine learning). */
+  subject: z.string().min(1).optional(),
   lists: z
     .array(
       z.object({
         id: z.string().min(1),
         label: z.string().min(1),
         hard: z.boolean(),
-        problems: z.array(z.object({ id: slugLike(), kind: z.enum(PROBLEM_KINDS), text: z.string().min(1), answer: z.number(), decimals: z.number().int().min(0).max(6), slips: z.array(z.object({ value: z.number(), note: z.string().min(1) })).readonly() })).min(1).readonly(),
+        problems: z.array(z.object({ id: slugLike(), kind: z.string().min(1), text: z.string().min(1), answer: z.number(), decimals: z.number().int().min(0).max(6), slips: z.array(z.object({ value: z.number(), note: z.string().min(1) })).readonly() })).min(1).readonly(),
       }),
     )
     .min(1)
     .readonly(),
-  kinds: z.array(z.object({ kind: z.enum(PROBLEM_KINDS), label: z.string().min(1), taught: z.string().min(1) })).length(PROBLEM_KINDS.length),
+  kinds: z.array(z.object({ kind: z.string().min(1), label: z.string().min(1), taught: z.string().min(1) })).min(1),
   /** The suggested time for a list; the clock never stops anything. */
   minutes: z.number().int().positive(),
   text: z.object({ intro: z.string().min(1), paper: z.string().min(1), done: z.string().min(1), evidence: z.string().min(1) }),
@@ -590,6 +630,36 @@ const Cup = z.object({
 });
 
 /**
+ * The Duelling Heads (ADR 0036): pairs of architectures trained offline by
+ * scripts/titan_duels.py. A duel has one round or more (the same pair under
+ * another condition), and claims to judge from its results alone.
+ */
+export const VERDICTS = ['supported', 'not supported', 'contradicted'] as const;
+export type Verdict = (typeof VERDICTS)[number];
+const Duels = z
+  .object({
+    data: z.custom<DuelData>((v) => Object.keys((v as DuelData)?.variants ?? {}).length > 1, { message: 'duels: at least two trained variants' }),
+    intro: z.string().min(1),
+    duels: z
+      .array(
+        z.object({
+          id: slugLike(),
+          label: z.string().min(1),
+          question: z.string().min(1),
+          rounds: z.array(z.object({ id: slugLike(), label: z.string().min(1), a: z.object({ name: z.string().min(1), variant: z.string().min(1) }), b: z.object({ name: z.string().min(1), variant: z.string().min(1) }), note: z.string().min(1) })).min(1),
+          claims: z.array(z.object({ text: z.string().min(1), verdict: z.enum(VERDICTS), why: z.string().min(1) })).length(3),
+          reference: Link.optional(),
+        }),
+      )
+      .min(1),
+    reference: Link,
+  })
+  .superRefine((d, ctx) => {
+    for (const x of d.duels) for (const r of x.rounds) for (const v of [r.a.variant, r.b.variant]) if (!(v in d.data.variants)) ctx.addIssue({ code: 'custom', message: `duels: ${x.id} names ${v}, which was not trained` });
+  });
+export type Duels = z.infer<typeof Duels>;
+
+/**
  * The Four Flames (ADR 0028): the four activations, and the samples
  * scripts/shrine-data.ts makes for saturation and dead units.
  */
@@ -652,6 +722,8 @@ export const StudyKitSchema = z
     datasets: Datasets.optional(),
     guardian: Guardian.optional(),
     oral: Oral.optional(),
+    examiner: Examiner.optional(),
+    proof: Proof.optional(),
     tablets: Tablets.optional(),
     ledger: Ledger.optional(),
     lantern: Lantern.optional(),
@@ -666,6 +738,7 @@ export const StudyKitSchema = z
     totems: Totems.optional(),
     pool: Pool.optional(),
     cup: Cup.optional(),
+    duels: Duels.optional(),
     embers: Embers.optional(),
     /** Extra rules for this place's lesson prompts (none: the prompts are the shared ones). */
     tutor: z.array(z.string().min(1)).min(1).optional(),
@@ -701,8 +774,8 @@ export const StudyKitSchema = z
     }
     if (k.lens && k.lens.rings.points.length !== k.lens.rings.labels.length) ctx.addIssue({ code: 'custom', message: 'lens: rings and labels differ in length' });
     if (k.tablets) {
-      const kinds = new Set(k.tablets.kinds.map((x) => x.kind));
-      if (kinds.size !== PROBLEM_KINDS.length) ctx.addIssue({ code: 'custom', message: 'tablets: a kind is missing where it was taught' });
+      const kinds = k.tablets.kinds.map((x) => x.kind).sort().join();
+      if (k.tablets.lists.some((l) => l.problems.map((p) => p.kind).sort().join() !== kinds)) ctx.addIssue({ code: 'custom', message: 'tablets: each list must ask each kind once, and each kind must say where it was taught' });
     }
     if (k.ledger) {
       for (const r of k.ledger.reports) {

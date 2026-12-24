@@ -32,6 +32,7 @@ import { FourFlames } from './FourFlames';
 import { FourTotems } from './FourTotems';
 import { GazingCircle } from './GazingCircle';
 import { MoonPool } from './MoonPool';
+import { DuellingHeads } from './DuellingHeads';
 import { SilverCup } from './SilverCup';
 import { MergeLoom } from './MergeLoom';
 import { RootsOfBlame } from './RootsOfBlame';
@@ -326,6 +327,7 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       totems: ((next) => dispatch({ type: 'totems', next })) as Update<'totems'>,
       pool: ((next) => dispatch({ type: 'pool', next })) as Update<'pool'>,
       cup: ((next) => dispatch({ type: 'cup', next })) as Update<'cup'>,
+      duels: ((next) => dispatch({ type: 'duels', next })) as Update<'duels'>,
     }),
     [dispatch],
   );
@@ -373,6 +375,7 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       if (point.widget === 'gazingCircle' && kit?.circle) return <GazingCircle circle={kit.circle} s={visit.circle} update={up.circle} journal={journal} />;
       if (point.widget === 'fourTotems' && kit?.totems) return <FourTotems totems={kit.totems} s={visit.totems} update={up.totems} journal={journal} />;
       if (point.widget === 'moonPool' && kit?.pool) return <MoonPool pool={kit.pool} s={visit.pool} update={up.pool} journal={journal} />;
+      if (point.widget === 'duellingHeads' && kit?.duels) return <DuellingHeads duels={kit.duels} s={visit.duels} update={up.duels} journal={journal} />;
       if (point.widget === 'silverCup' && kit?.cup) return <SilverCup cup={kit.cup} s={visit.cup} update={up.cup} journal={journal} />;
       return <Missing point={point} />;
   }

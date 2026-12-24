@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { AssistantId } from '../../content/assistants';
 import type { Tablets } from '../../content/studyKits';
 import { tabletsPrompt } from '../../domain/prompts';
-import { evidenceLine, markList, parseAnswer, type ProblemKind } from '../../domain/reckoning';
+import { evidenceLine, markList, parseAnswer } from '../../domain/reckoning';
 import { AssistantPicker, assistantOf, CopyButton, PromptBox } from './shared';
 import type { Update, Visit } from './visit';
 
@@ -38,12 +38,12 @@ export function ReckoningTablets({ tablets, s, update, journal }: { tablets: Tab
     return () => clearInterval(t);
   }, [running]);
 
-  const label = (k: ProblemKind) => tablets.kinds.find((x) => x.kind === k)!.label;
-  const taught = (k: ProblemKind) => tablets.kinds.find((x) => x.kind === k)!.taught;
+  const label = (k: string) => tablets.kinds.find((x) => x.kind === k)!.label;
+  const taught = (k: string) => tablets.kinds.find((x) => x.kind === k)!.taught;
   const marked = useMemo(() => (s.checkedAfter === null ? null : markList(list, s.answers)), [list, s.answers, s.checkedAfter]);
   const missedKinds = marked ? marked.missed.map((m) => label(m.problem.kind)) : [];
   const missedKey = missedKinds.join('|');
-  const prompt = useMemo(() => tabletsPrompt(missedKey ? missedKey.split('|') : []), [missedKey]);
+  const prompt = useMemo(() => tabletsPrompt(missedKey ? missedKey.split('|') : [], tablets.subject ? { subject: tablets.subject, kinds: tablets.kinds.map((k) => k.label) } : undefined), [missedKey, tablets]);
   const elapsed = s.checkedAfter ?? (s.started === null ? 0 : now - s.started);
   const limit = tablets.minutes * 60000;
   const answered = list.problems.filter((p) => (s.answers[p.id] ?? '').trim()).length;
@@ -52,7 +52,7 @@ export function ReckoningTablets({ tablets, s, update, journal }: { tablets: Tab
 
   return (
     <>
-      <h2 id="ipanel-title">Reckoning Tablets</h2>
+      <h2 id="ipanel-title">{tablets.title ?? 'Reckoning Tablets'}</h2>
       <ol className="loop-stations" aria-label="The lists">
         {tablets.lists.map((l) => (
           <li key={l.id}>
@@ -155,8 +155,8 @@ export function ReckoningTablets({ tablets, s, update, journal }: { tablets: Tab
   );
 }
 
-function Result({ list, marked, ms, label, tablets, again }: { list: Tablets['lists'][number]; marked: ReturnType<typeof markList>; ms: number; label(k: ProblemKind): string; tablets: Tablets; again(): void }) {
-  const line = evidenceLine(list, marked, ms, label);
+function Result({ list, marked, ms, label, tablets, again }: { list: Tablets['lists'][number]; marked: ReturnType<typeof markList>; ms: number; label(k: string): string; tablets: Tablets; again(): void }) {
+  const line = evidenceLine(list, marked, ms, label, tablets.title);
   return (
     <div className="tablet-result" aria-live="polite">
       <p>

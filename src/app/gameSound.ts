@@ -39,11 +39,15 @@ const ROOM_THEME: Readonly<Record<string, TrackId>> = {
   'w2-camp': 'camp2',
   'w2-shrine': 'shrine2',
   'w2-tree': 'tree2',
+  'w2-hut': 'hut2',
+  'w2-trial': 'trial2',
+  'w2-well': 'well2',
+  'w2-hydra': 'titan2',
 };
-/** A boss's fight, wherever it is opened: its room's theme with drums (the guardian's), or its own (the Titan has no room). */
+/** A boss's fight, wherever it is opened: its room's theme with drums (the guardian's, the Titan's), or its own (a boss with no room yet). */
 const FIGHT_THEME: Readonly<Record<string, TrackId>> = { 'w1-guardian': 'guardianFight1', 'w2-hydra': 'hydra2', 'w3-spire': 'devourer3', 'w4-kraken': 'overlord4', 'w5-colossus': 'colossus5', 'w6-singularity': 'singularity6' };
-/** What a track may turn into at any moment, rendered ahead so the change is instant: a guardian's room, its fight. */
-export const NEXT_TRACK: Readonly<Partial<Record<TrackId, TrackId>>> = { guardian1: 'guardianFight1' };
+/** What a track may turn into at any moment, rendered ahead so the change is instant: a boss's room, its fight. */
+export const NEXT_TRACK: Readonly<Partial<Record<TrackId, TrackId>>> = { guardian1: 'guardianFight1', titan2: 'hydra2' };
 
 /**
  * The music that should play (null: none): the opening's theme for its step;
@@ -81,6 +85,10 @@ const ROOM_FLOOR: Readonly<Record<string, Surface>> = {
   'w2-camp': 'dirt',
   'w2-shrine': 'stone',
   'w2-tree': 'wood',
+  'w2-hut': 'dirt',
+  'w2-trial': 'stone',
+  'w2-well': 'dirt',
+  'w2-hydra': 'dirt',
 };
 export const floorOf = (room: string | null): Surface => (room ? (ROOM_FLOOR[room] ?? 'stone') : 'dirt');
 

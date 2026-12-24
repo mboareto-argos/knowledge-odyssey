@@ -50,6 +50,10 @@ export type ThemeName =
   | 'camp2'
   | 'shrine2'
   | 'tree2'
+  | 'hut2'
+  | 'trial2'
+  | 'well2'
+  | 'titan2'
   | 'hydra2'
   | 'world3'
   | 'devourer3'
@@ -672,16 +676,141 @@ function tree2(): Theme {
   return { id: 'tree2', name: 'The great tree', bpm: 72, beats: 56, scale: W2_SCALE, notes, gain: 2.15 };
 }
 
+/** The Titan's chords, asleep and in the fight. */
+const HYDRA_BARS: readonly Chord[] = [W2.Em, W2.Em, W2.D, W2.A, W2.Em, W2.Em, W2.G, W2.A, W2.Bm, W2.A, W2.G, W2.Fm, W2.Bm, W2.A, W2.G, W2.A, W2.Em, W2.D, W2.G, W2.A, W2.Em, W2.D, W2.A, W2.A];
+
+/**
+ * Word by word — the Token Weaver's Hut. A slow waltz at 92 bpm, twenty-four
+ * bars of three (47 s), close and small: the plucked string by the fire, and
+ * a music box that has the motif one bright word at a time; the string
+ * answers, and the box joins it for the last lines.
+ */
+function hut2(): Theme {
+  const { Em, A, D, G, Bm } = W2;
+  const bars: Chord[] = [Em, G, D, Em, Em, A, D, Em, G, D, Em, A, G, Bm, A, Em, Em, A, D, Em, G, D, A, A];
+  const notes: Note[] = [];
+  /** The music box: a bell an octave up, quick, with the comb's own octave ringing under it. */
+  const box = (at: number, n: number, len: number, vel: number) => notes.push({ at, len: Math.min(len, 1), midi: n + 12, inst: 'bell', vel: vel * 0.62 }, { at, len: 0.3, midi: n, inst: 'harpsichord', vel: vel * 0.3 });
+  bars.forEach((c, bar) => {
+    const at = bar * 3;
+    const [r, a, b, e] = [midi(c.bass) + 12, ...c.tones.map((t) => midi(t) + 12)] as [number, number, number, number];
+    for (const [t, n, v] of [[0, r, 0.95], [1, a, 0.5], [1.5, b, 0.4], [2, e, 0.5], [2.5, b, 0.35]] as const) notes.push({ at: at + t, len: 0.9, midi: n, inst: 'pluck', vel: v });
+    notes.push({ at, len: 2.6, midi: midi(c.bass), inst: 'bass', vel: 0.42 });
+    if (bar >= 8) for (const t of c.tones) notes.push({ at, len: 3, midi: midi(t), inst: 'pad', vel: 0.34 });
+    // The box winds on between the tunes, two notes a bar.
+    if (bar >= 12 && bar < 16) box(at + 0.5, a, 0.5, 0.5), box(at + 1.5, e, 0.5, 0.42);
+  });
+  for (const [at, n, len] of W2_MOTIF) box(12 + at, midi(n), len, 1);
+  tune(notes, 'pluck', 1, W2_ANSWER, 24, 0, -1);
+  for (const [at, n, len] of W2_MOTIF) box(48 + at, midi(n), len, 1);
+  tune(notes, 'pluck', 0.75, W2_MOTIF, 48, -2, 0, W2_SCALE);
+  for (const [at, n, len] of W2_ANSWER.slice(0, 6)) box(60 + at, midi(n), len, 0.85);
+  return { id: 'hut2', name: 'Word by word', bpm: 92, beats: 72, scale: W2_SCALE, notes, gain: 2.55 };
+}
+
+/**
+ * The circle — the Trial of Attention. 65 bpm, twelve bars (44 s), a
+ * ceremony: one deep drum, slow; a flute asks with the motif's first half and
+ * low strings answer with its second; then the choir stands up under the
+ * whole of it.
+ */
+function trial2(): Theme {
+  const { Em, A, D, G } = W2;
+  const bars: Chord[] = [Em, A, D, Em, Em, A, G, A, Em, A, D, Em];
+  const notes: Note[] = [];
+  bars.forEach((c, bar) => {
+    const at = bar * 4;
+    notes.push({ at, len: 0.5, midi: midi('E2'), inst: 'kick', vel: 0.85 }, { at: at + 2.5, len: 0.4, midi: midi('E2'), inst: 'kick', vel: 0.4 }, { at: at + 3, len: 0.4, midi: midi('B1'), inst: 'kick', vel: 0.55 });
+    if (bar % 4 === 3) notes.push({ at: at + 3.5, len: 0.3, midi: midi('B1'), inst: 'kick', vel: 0.4 });
+    notes.push({ at, len: 4, midi: midi(c.bass), inst: 'bass', vel: 0.6 }, { at, len: 4, midi: midi(c.bass) + 12, inst: 'strings', vel: 0.4 });
+    for (const t of c.tones) notes.push({ at, len: 4, midi: midi(t), inst: bar >= 4 ? 'choir' : 'pad', vel: bar >= 8 ? 0.6 : 0.45 });
+    // A bell over the stones on every other bar.
+    if (bar % 2 === 0) notes.push({ at: at + 3, len: 1, midi: midi(bar % 4 ? 'F#5' : 'B5'), inst: 'bell', vel: 0.3 });
+  });
+  const ask = W2_MOTIF.slice(0, 3);
+  tune(notes, 'flute', 0.9, ask, 0);
+  tune(notes, 'strings', 0.85, [[0, 'C#5', 1.5], [1.5, 'B4', 0.5], [2, 'A4', 2]], 4, 0, -1);
+  tune(notes, 'flute', 0.9, [[0, 'F#5', 1], [1, 'A5', 1], [2, 'D6', 2]], 8);
+  tune(notes, 'strings', 0.85, [[0, 'B4', 1.5], [1.5, 'G4', 0.5], [2, 'E4', 2]], 12, 0, -1);
+  tune(notes, 'flute', 0.9, ask, 16, 2, 0, W2_SCALE);
+  tune(notes, 'strings', 0.85, [[0, 'E5', 1.5], [1.5, 'C#5', 0.5], [2, 'A4', 2], [4, 'B4', 2], [6, 'D5', 1], [7, 'E5', 1], [8, 'C#5', 3]], 20, 0, -1);
+  tune(notes, 'flute', 0.85, W2_MOTIF, 32);
+  tune(notes, 'strings', 0.7, W2_MOTIF, 32, 0, -2);
+  tune(notes, 'flute', 0.6, [[0, 'B5', 1], [1, 'G5', 1], [2, 'E5', 2]], 44);
+  return { id: 'trial2', name: 'The circle', bpm: 65, beats: 48, scale: W2_SCALE, notes, gain: 1.6 };
+}
+
+/**
+ * Under the moon — the Moonwell. 59 bpm, twelve bars (49 s), almost still:
+ * the motif on bells at half speed, each note echoed as if from down a well,
+ * and under it, softer, the motif upside down: the moon in the water. A pad
+ * and a far choir; no pulse at all.
+ */
+function well2(): Theme {
+  const { Em, A, D, G, Bm } = W2;
+  const bars: Chord[] = [Em, Em, A, D, Em, Em, G, D, Em, Bm, A, A];
+  const notes: Note[] = [];
+  held(notes, bars, 'pad', 0.5);
+  bars.forEach((c, bar) => {
+    notes.push({ at: bar * 4, len: 4, midi: midi(c.bass), inst: 'bass', vel: 0.45 });
+    if (bar >= 4) notes.push({ at: bar * 4, len: 4, midi: midi(c.tones[2]!) + 12, inst: 'choir', vel: 0.5 }, { at: bar * 4, len: 4, midi: midi(c.tones[0]!) + 12, inst: 'choir', vel: 0.4 });
+  });
+  /** A bell, and what comes back up the shaft: twice, softer each time. */
+  const drop = (at: number, n: number, len: number, vel: number) => {
+    notes.push({ at, len, midi: n, inst: 'bell', vel });
+    for (const [k, v] of [[1, 0.42], [2, 0.2]] as const) if (at + k * 0.75 < 48) notes.push({ at: at + k * 0.75, len: 0.5, midi: n, inst: 'bell', vel: vel * v });
+  };
+  for (const [at, n, len] of W2_MOTIF) {
+    drop(at * 2, midi(n), len * 2, 0.8);
+    if (at < 10) notes.push({ at: at * 2 + 1, len: len * 2, midi: midi(W2_INVERTED[W2_MOTIF.findIndex((m) => m[0] === at)]![1]) - 12, inst: 'bell', vel: 0.34 });
+  }
+  for (const [at, n, len] of W2_ANSWER) drop(24 + at * 2, midi(n), len * 2, 0.7);
+  // Two single drops, high, where the tune rests.
+  for (const [at, n] of [[22.5, 'B6'], [23.25, 'F#6'], [46.5, 'E6'], [47, 'B6']] as const) notes.push({ at, len: 0.4, midi: midi(n), inst: 'bell', vel: 0.16 });
+  return { id: 'well2', name: 'Under the moon', bpm: 59, beats: 48, scale: W2_SCALE, notes, gain: 2.0 };
+}
+
+/**
+ * The sleeping Titan — its hollow. The fight's twenty-four bars and chords at
+ * the fight's own tempo, so one follows the other at the same point, but at
+ * half its pace and with no drums: a root of bass under long low strings, and
+ * the three heads asking in turn, the organ, the choir and the bells; then
+ * all of the motif, slowly, far down on the strings.
+ */
+function titan2(): Theme {
+  const notes: Note[] = [];
+  HYDRA_BARS.forEach((c, bar) => {
+    const at = bar * 4;
+    notes.push({ at, len: 3.6, midi: midi(c.bass), inst: 'bass', vel: 0.8 });
+    if (bar % 2) notes.push({ at: at + 2, len: 1.6, midi: midi(c.bass) + 12, inst: 'bass', vel: 0.35 });
+    for (const t of c.tones) notes.push({ at, len: 4, midi: midi(t), inst: 'strings', vel: 0.36 }, { at, len: 4, midi: midi(t), inst: 'pad', vel: 0.32 });
+    // Roots settling: a low string, plucked, now and then.
+    if (bar % 3 === 0) notes.push({ at: at + 1, len: 2, midi: midi(c.bass) + 12, inst: 'pluck', vel: 0.6 }, { at: at + 1.5, len: 2, midi: midi(c.tones[2]!), inst: 'pluck', vel: 0.4 });
+  });
+  const heads: readonly (readonly [Instrument, number, readonly (readonly [number, string, number])[], number])[] = [
+    ['organ', 0.75, [[0, 'E4', 2], [2, 'G4', 2], [4, 'B4', 4]], 16],
+    ['choir', 1, [[0, 'G4', 2], [2, 'B4', 2], [4, 'C#5', 4]], 24],
+    ['bell', 0.8, [[0, 'B4', 2], [2, 'D5', 2], [4, 'E5', 4]], 32],
+    ['organ', 0.7, [[0, 'B4', 2], [2, 'A4', 2], [4, 'F#4', 4]], 40],
+    ['choir', 1, [[0, 'D5', 2], [2, 'B4', 2], [4, 'C#5', 4]], 48],
+    ['bell', 0.8, [[0, 'B4', 2], [2, 'D5', 2], [4, 'C#5', 4]], 56],
+  ];
+  for (const [inst, vel, line, from] of heads) tune(notes, inst, vel, line, from);
+  for (const [at, n, len] of W2_MOTIF) notes.push({ at: 64 + at * 2, len: len * 2, midi: midi(n) - 24, inst: 'strings', vel: 0.85 }, { at: 64 + at * 2, len: len * 2, midi: midi(n) - 12, inst: 'choir', vel: 0.7 });
+  tune(notes, 'bell', 0.45, [[0, 'E5', 2], [2, 'C#5', 2], [4, 'B4', 3]], 88);
+  return { id: 'titan2', name: 'The sleeping Titan', bpm: 112, beats: 96, scale: W2_SCALE, notes, gain: 1.55 };
+}
+
 /**
  * The Titan — World 2's boss, many-headed. E dorian at 112 bpm, twenty-four
  * bars (51 s), drums throughout: a driving bass, string stabs; the heads
  * answer each other — the motif's opening on the organ, then the
  * harpsichord a third up, then the bells a fifth up — and join in unison;
- * then the flute takes the whole motif and its answer over them.
+ * then the flute takes the whole motif and its answer over them. It takes over
+ * from its room's theme at the same point of the loop.
  */
 function hydra2(): Theme {
-  const { Em, A, D, G, Bm, Fm } = W2;
-  const bars: Chord[] = [Em, Em, D, A, Em, Em, G, A, Bm, A, G, Fm, Bm, A, G, A, Em, D, G, A, Em, D, A, A];
+  const bars = HYDRA_BARS;
   const notes: Note[] = [];
   bars.forEach((c, bar) => {
     const at = bar * 4;
@@ -702,7 +831,7 @@ function hydra2(): Theme {
   tune(notes, 'flute', 0.85, W2_MOTIF, 64, 0, -1);
   tune(notes, 'flute', 0.85, W2_ANSWER, 76, 0, -1);
   tune(notes, 'organ', 0.6, [[0, 'E4', 1], [1, 'F#4', 1], [2, 'G4', 1], [3, 'A4', 1], [4, 'B4', 2], [6, 'C#5', 2]], 88);
-  return { id: 'hydra2', name: 'The Titan', bpm: 112, beats: 96, scale: W2_SCALE, notes, gain: 1.37 };
+  return { id: 'hydra2', name: 'The Titan', bpm: 112, beats: 96, scale: W2_SCALE, notes, gain: 1.37, versionOf: 'titan2' };
 }
 
 // World 3's gains put both themes near the maps' loudness (about −15 dB RMS).
@@ -1109,6 +1238,10 @@ export const THEMES = {
   camp2: camp2(),
   shrine2: shrine2(),
   tree2: tree2(),
+  hut2: hut2(),
+  trial2: trial2(),
+  well2: well2(),
+  titan2: titan2(),
   hydra2: hydra2(),
   world3: world3(),
   devourer3: devourer3(),

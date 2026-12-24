@@ -6,10 +6,13 @@ import { mulberry32 } from './stats';
  * room only parses an answer and compares it with the stored one, within the
  * problem's tolerance. Each problem also stores its classic slips — the
  * answers a known mistake gives — so a test can check that no slip passes.
+ *
+ * Each world's boss has its own kinds of problem: World 01's are below, and
+ * World 02's in transformerProblems.ts (ADR 0036). Drawing, parsing and
+ * marking are the same for all.
  */
 
 export const PROBLEM_KINDS = ['matmul', 'det', 'chain', 'gradient', 'descent', 'bayes', 'expectation', 'variance', 'likelihood', 'norm'] as const;
-export type ProblemKind = (typeof PROBLEM_KINDS)[number];
 
 export interface Slip {
   readonly value: number;
@@ -19,7 +22,7 @@ export interface Slip {
 
 export interface Problem {
   readonly id: string;
-  readonly kind: ProblemKind;
+  readonly kind: string;
   readonly text: string;
   readonly answer: number;
   /** 0 for an integer; otherwise the decimals asked for. */
@@ -58,37 +61,39 @@ export const slipOf = (p: Problem, v: number | null): Slip | null => (v === null
 
 // ─── Drawing the lists ─────────────────────────────────────────────────────
 
-type Rng = () => number;
-const int = (rng: Rng, lo: number, hi: number): number => lo + Math.floor(rng() * (hi - lo + 1));
-const pick = <T>(rng: Rng, xs: readonly T[]): T => xs[Math.floor(rng() * xs.length)]!;
-const nonzero = (rng: Rng, lo: number, hi: number): number => {
+export type Rng = () => number;
+export const int = (rng: Rng, lo: number, hi: number): number => lo + Math.floor(rng() * (hi - lo + 1));
+export const pick = <T>(rng: Rng, xs: readonly T[]): T => xs[Math.floor(rng() * xs.length)]!;
+export const nonzero = (rng: Rng, lo: number, hi: number): number => {
   for (;;) {
     const v = int(rng, lo, hi);
     if (v !== 0) return v;
   }
 };
 /** A number as the tablets print it: a true minus sign. */
-const n = (v: number): string => (v < 0 ? `−${-v}` : `${v}`);
-const mat = (m: readonly (readonly number[])[]): string => `[${m.map((r) => `[${r.map(n).join(', ')}]`).join(', ')}]`;
-const vec = (v: readonly number[]): string => `(${v.map(n).join(', ')})`;
-const round = (v: number, d: number): number => Math.round(v * 10 ** d) / 10 ** d;
+export const n = (v: number): string => (v < 0 ? `−${-v}` : `${v}`);
+export const mat = (m: readonly (readonly number[])[]): string => `[${m.map((r) => `[${r.map(n).join(', ')}]`).join(', ')}]`;
+export const vec = (v: readonly number[]): string => `(${v.map(n).join(', ')})`;
+export const round = (v: number, d: number): number => Math.round(v * 10 ** d) / 10 ** d;
 /** ax + b, written as a person would. */
 const lin = (a: number, b: number, x = 'x'): string => `${a === 1 ? '' : a === -1 ? '−' : n(a)}${x}${b === 0 ? '' : b > 0 ? ` + ${b}` : ` − ${-b}`}`;
 /** A leading coefficient: 1 and −1 are left as the sign alone. */
 const coef = (a: number): string => (a === 1 ? '' : a === -1 ? '−' : n(a));
-const ASK: Record<number, string> = { 0: '', 1: ' (one decimal)', 2: ' (two decimals)', 4: ' (four decimals)' };
+export const ASK: Record<number, string> = { 0: '', 1: ' (one decimal)', 2: ' (two decimals)', 3: ' (three decimals)', 4: ' (four decimals)' };
 
-type Draft = Omit<Problem, 'id' | 'kind'>;
-/** Draw until the problem is well posed: every slip lands outside the tolerance and the answer is finite. */
+export type Draft = Omit<Problem, 'id' | 'kind'>;
+/** The kinds of one world, in the order a list asks them, each with how it is drawn. */
+export type Makers = Readonly<Record<string, (rng: Rng, hard: boolean) => Draft | null>>;
+/** Draw until the problem is well posed: the answer is finite, and every slip lands outside its tolerance and away from the other slips. */
 function draw(rng: Rng, make: (rng: Rng) => Draft | null): Draft {
   for (let i = 0; i < 1000; i++) {
     const d = make(rng);
-    if (d && Number.isFinite(d.answer) && d.slips.every((s) => Number.isFinite(s.value) && Math.abs(s.value - d.answer) > 2 * tolerance(d))) return d;
+    if (d && Number.isFinite(d.answer) && d.slips.every((s) => Number.isFinite(s.value) && Math.abs(s.value - d.answer) > 2 * tolerance(d) && d.slips.every((o) => o === s || Math.abs(o.value - s.value) > 2 * tolerance(d)))) return d;
   }
   throw new Error('no well-posed problem in 1000 draws');
 }
 
-const MAKERS: Record<ProblemKind, (rng: Rng, hard: boolean) => Draft | null> = {
+const MATHS: Record<(typeof PROBLEM_KINDS)[number], Makers[string]> = {
   matmul(rng, hard) {
     const k = 3;
     const rows = hard ? 3 : 2;
@@ -252,12 +257,12 @@ export interface TabletsConfig {
   readonly lists: readonly { readonly id: string; readonly label: string; readonly hard: boolean }[];
 }
 
-/** Draw every list from one seed: each holds one problem of each kind, in the order of PROBLEM_KINDS. */
-export function generateTablets(c: TabletsConfig): TabletList[] {
+/** Draw every list from one seed: each holds one problem of each kind, in the makers' order. */
+export function generateTablets(c: TabletsConfig, makers: Makers = MATHS): TabletList[] {
   const rng = mulberry32(c.seed);
   return c.lists.map((l) => ({
     ...l,
-    problems: PROBLEM_KINDS.map((kind) => ({ id: `${l.id.toLowerCase()}-${kind}`, kind, ...draw(rng, (r) => MAKERS[kind](r, l.hard)) })),
+    problems: Object.entries(makers).map(([kind, make]) => ({ id: `${l.id}-${kind}`.toLowerCase(), kind, ...draw(rng, (r) => make(r, l.hard)) })),
   }));
 }
 
@@ -285,8 +290,8 @@ export function markList(list: TabletList, answers: Readonly<Record<string, stri
 export const minutesOf = (ms: number): number => Math.max(1, Math.ceil(ms / 60000));
 
 /** The line a learner copies as evidence: the list, the score, the time and what was missed. */
-export function evidenceLine(list: TabletList, m: Marked, ms: number, label: (k: ProblemKind) => string): string {
-  const head = `Reckoning Tablets, ${list.label}: ${m.right}/${m.total} in ${minutesOf(ms)} min`;
+export function evidenceLine(list: TabletList, m: Marked, ms: number, label: (kind: string) => string, title = 'Reckoning Tablets'): string {
+  const head = `${title}, ${list.label}: ${m.right}/${m.total} in ${minutesOf(ms)} min`;
   if (!m.missed.length) return `${head}; none missed.`;
   return `${head}; missed ${m.missed.map((x) => label(x.problem.kind)).join(', ')}; each redone on paper.`;
 }

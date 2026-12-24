@@ -134,6 +134,16 @@ describe('interiors', () => {
     // The basin closes the north of the glade; the trail from the door reaches it.
     expect(canStand(well, 160, 80)).toBe(false);
     for (let y = 118; y <= 188; y += 2) expect(canStand(well, 160, y), `glade at ${y}`).toBe(true);
+    const hollow = interiorOf('w2-hydra')!;
+    expect(hollow.name).toBe('The Hollow of Many Layers');
+    expect([hollow.width, hollow.height]).toEqual([352, 224]);
+    expect(hollow.points).toHaveLength(8);
+    expect(hollow.npcs.map((n) => n.id)).toEqual(['titan']);
+    expect(hollow.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'explorable', 'explorable', 'lesson', 'mentor', 'practice', 'resources']);
+    expect(hollow.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['duellingHeads', 'reckoningTablets']);
+    expect(hollow.route).toEqual(['shed-scales', 'duelling-heads', 'strata-shelf', 'questioning-stump', 'regrowth-bed', 'whispering-hollow', 'root-archive']);
+    // The middle of the cavern stays open, for the five root rings (ADR 0036).
+    for (let x = 110; x <= 242; x += 4) for (let y = 104; y <= 152; y += 4) expect(canStand(hollow, x, y), `rings at ${x},${y}`).toBe(true);
     // Three rows of four columns, one row per layer, either side of a clear aisle from the door to the altar.
     for (let y = 76; y <= 182; y += 2) expect(canStand(shrine, 160, y), `aisle at ${y}`).toBe(true);
   });
@@ -150,6 +160,20 @@ describe('interiors', () => {
     const npc = gate.npcs[0]!;
     expect(canStand(gate, npc.at.x, npc.at.y - 2)).toBe(false);
     expect(npc.at.y - frames[0]!.height + 1).toBeGreaterThanOrEqual(0);
+    expect(frames[0]!.data.join()).toBe(frames.at(-1)!.data.join());
+  });
+
+  it('every World 02 place has a room, the boss’s too, and the Titan is its own mentor (ADR 0036)', () => {
+    for (const n of JOURNEY.nodes.filter((x) => x.world === 'w2')) expect(interiorOf(n.id), n.id).toBeDefined();
+    const hollow = interiorOf('w2-hydra')!;
+    expect(JOURNEY.nodes.find((n) => n.id === hollow.place)!.kind).toBe('boss');
+    expect(hollow.points.find((p) => p.kind === 'mentor')!.npc).toBe('titan');
+    // Three heads on one sprite, larger than the Guardian, its coils on solid ground and drawn inside the room.
+    const frames = personFrames('titan');
+    for (const f of frames) expect([f.width, f.height]).toEqual([124, 88]);
+    const npc = hollow.npcs[0]!;
+    expect(canStand(hollow, npc.at.x, npc.at.y - 2)).toBe(false);
+    expect(npc.at.y - 88 + 1).toBeGreaterThanOrEqual(0);
     expect(frames[0]!.data.join()).toBe(frames.at(-1)!.data.join());
   });
 
@@ -182,8 +206,43 @@ describe('interiors', () => {
     expect(dark.props.filter((q) => (q.frames?.length ?? 0) > 1)).toHaveLength(2);
   });
 
+  it('draw the Hollow for its place’s state: the rings lit by the last fight; after the victory three heads at rest, day in the roof and the Attention Core (ADR 0036)', () => {
+    const hollow = interiorOf('w2-hydra')!;
+    const key = (f: { data: ArrayLike<number> }) => Array.from(f.data).join();
+    // Awake, each head speaking in turn and a blink before; at rest and a blink after.
+    const before = personFrames('titan');
+    const after = personFrames('titanResting');
+    expect(new Set(before.map(key)).size).toBe(5);
+    expect(new Set(after.map(key)).size).toBe(2);
+    expect(new Set([...before, ...after].map(key)).size).toBe(7);
+    expect(key(after[0]!)).toBe(key(after.at(-1)!));
+    for (const f of after) expect([f.width, f.height]).toEqual([124, 88]);
+    const dark = interiorArt(hollow, { done: false, glow: [0, 0, 0, 0, 0] });
+    // Each ring lights on its own, in two degrees, with a light of its own.
+    const seen = new Set([key(dark.base)]);
+    for (let k = 0; k < 5; k++)
+      for (const g of [1, 2] as const) {
+        const lit = interiorArt(hollow, { done: false, glow: [0, 1, 2, 3, 4].map((i) => (i === k ? g : 0)) as (0 | 1 | 2)[] });
+        seen.add(key(lit.base));
+        expect(lit.lights.length).toBe(dark.lights.length + 1);
+      }
+    expect(seen.size).toBe(11);
+    const all = interiorArt(hollow, { done: false, glow: [1, 1, 1, 1, 1] });
+    const won = interiorArt(hollow, { done: true, glow: [1, 1, 1, 1, 1] });
+    expect(dark.looks).toBeUndefined();
+    expect(won.looks).toEqual({ titan: 'titanResting' });
+    expect(key(won.base)).not.toBe(key(all.base));
+    expect(won.props.length).toBe(all.props.length + 1);
+    // The heads' spark, the lamp, the shoots, the echo and two lanterns move, each frame a different picture where it should be.
+    const moving = dark.props.filter((q) => (q.frames?.length ?? 0) > 1);
+    expect(moving).toHaveLength(6);
+    for (const q of moving) expect(new Set(q.frames!.map(key)).size).toBeGreaterThan(1);
+    // The furniture stands at its points' boxes.
+    for (const p of hollow.points.filter((x) => x.kind !== 'mentor')) expect(dark.props.some((q) => q.x === p.box.x && q.y === p.box.y && q.buf.width === p.box.w && q.buf.height === p.box.h), p.id).toBe(true);
+  });
+
   it('draw every other room the same whatever its place’s state', () => {
-    for (const d of INTERIORS.filter((x) => x.art !== 'guardian')) {
+    for (const d of INTERIORS.filter((x) => x.art !== 'guardian' && x.art !== 'hollow')) {
       const a = interiorArt(d);
       const b = interiorArt(d, { done: true, glow: [2, 2] });
       expect(Array.from(b.base.data).join(), d.place).toBe(Array.from(a.base.data).join());
@@ -204,7 +263,7 @@ describe('interiors', () => {
   });
 
   it('suggest a route through every point but the mentor, once each', () => {
-    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!, interiorOf('w1-stones')!, interiorOf('w1-guardian')!, interiorOf('w2-camp')!, interiorOf('w2-shrine')!, interiorOf('w2-tree')!, interiorOf('w2-hut')!, interiorOf('w2-trial')!, interiorOf('w2-well')!]) {
+    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!, interiorOf('w1-stones')!, interiorOf('w1-guardian')!, interiorOf('w2-camp')!, interiorOf('w2-shrine')!, interiorOf('w2-tree')!, interiorOf('w2-hut')!, interiorOf('w2-trial')!, interiorOf('w2-well')!, interiorOf('w2-hydra')!]) {
       const others = d.points.filter((p) => p.kind !== 'mentor').map((p) => p.id);
       expect([...d.route!].sort(), d.place).toEqual(others.sort());
     }

@@ -211,12 +211,12 @@ describe('the trial’s kit', () => {
 describe('Ready for the Titan?', () => {
   const map = kit.guardian!;
 
-  it('maps every criterion of the Titan’s rubric to World 02 checks, with no point in a room that does not exist yet', () => {
+  it('maps every criterion of the Titan’s rubric to World 02 checks, and is the Titan’s own map, each criterion prepared at a point of its hollow (ADR 0036)', () => {
     const hydra = J.nodes.find((n) => n.id === 'w2-hydra')!;
     expect(map.boss).toBe('w2-hydra');
     expect(map.title).toBe('Ready for the Titan?');
     expect(map.criteria.map((c) => c.id)).toEqual(hydra.rubric!.map((r) => r.id));
-    expect(map.criteria.every((c) => c.at === undefined)).toBe(true);
+    expect(map).toEqual(STUDY_KITS['w2-hydra']!.guardian);
     for (const c of map.criteria) for (const x of c.checks) expect(x.node.startsWith('w2-'), `${c.id} ${x.node}`).toBe(true);
     expect(map.note).toContain('no requirement and no XP');
   });

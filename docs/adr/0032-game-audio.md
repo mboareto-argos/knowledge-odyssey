@@ -196,8 +196,9 @@ In E dorian, each a variation of World 2's motif (the one its bells play in
 | Great Neuron Tree | "The great tree", 72 bpm, 47 s | strings, a plucked figure growing louder through the loop; the motif on bells, then upside down on the strings (the backward pass) |
 | The Titan's fight (w2-hydra) | "The Titan", 112 bpm, 51 s | drums throughout; the heads answer each other (organ, harpsichord a third up, bells a fifth up) and join in unison; the flute takes the whole motif |
 
-- The Titan has no room, so its fight has a theme of its own rather than a
-  version of a room's. World 2's places without a room play its map's theme.
+- The Titan had no room then, so its fight was written first. Its room's theme
+  came later as a version without the drums, with those of the hut, the trial
+  and the well (ADR 0036, stage 4).
 - `step` walks any scale (taken in ascending order from C), so a tune can be
   moved a third or a fifth up in E dorian as in World 1's pentatonic.
 - Gains put the map and the tree near −15 dB RMS; the camp, the shrine and the

@@ -1,6 +1,7 @@
 import { TRIAL_DATA } from '../trialData.data';
-import type { GuardianMap, PlaceKit, StudyKit } from './schema';
+import type { PlaceKit, StudyKit } from './schema';
 import { BP_SILVER, EMB_SILVER, hutCheck, LA_SILVER, libraryCheck, NN_SILVER, shrineCheck, treeCheck, yardCheck } from './shared';
+import { W2_TITAN } from './w2-hydra';
 
 /**
  * The Trial of Attention (ADR 0034, docs/proposals/w2-trial-adaptive.md):
@@ -22,31 +23,6 @@ import { BP_SILVER, EMB_SILVER, hutCheck, LA_SILVER, libraryCheck, NN_SILVER, sh
  * noun, (2, 0, 0, 0): its scores are (0, 4, 0, 0) and its weights
  * (0.096, 0.711, 0.096, 0.096), 0.948 on owl without the scale.
  */
-
-/** A check the Titan's list reads, by its World 02 room's short name. */
-const w2 = (room: 'shrine' | 'tree' | 'hut' | 'trial', check: string) => ({ node: `w2-${room}`, check });
-
-/**
- * “Ready for the Titan?” for World 02 (ADR 0034, docs/proposals/w2-trial-adaptive.md §13):
- * which checks across the world speak to each of the Transformer Titan's
- * criteria. Read only, shown by the Owl Arbiter, as the Yard Master shows the
- * Guardian's. The points that prepare each criterion in the Titan's own room
- * (`at`) come with that room, and the map
- * moves to the Titan's own kit then, as W1_GUARDIAN lives in the Guardian's.
- */
-export const W2_TITAN: GuardianMap = {
-  boss: 'w2-hydra',
-  title: 'Ready for the Titan?',
-  intro: 'What your checks across World 02 say about each of the Titan’s criteria.',
-  note: 'This list adds no requirement and no XP; the Titan is scored by its own rubric.',
-  criteria: [
-    { id: 'explain', checks: [w2('tree', 'explain'), w2('shrine', 'no-bend'), w2('hut', 'pipeline'), w2('trial', 'presentation')] },
-    { id: 'solve', checks: [w2('tree', 'by-hand'), w2('shrine', 'by-hand'), w2('trial', 'attention'), w2('trial', 'heads')] },
-    { id: 'implement', checks: [w2('tree', 'autograd'), w2('trial', 'attention'), w2('trial', 'heads'), w2('trial', 'block')] },
-    { id: 'analyse', checks: [w2('tree', 'optimisers'), w2('tree', 'init-norm'), w2('shrine', 'activations'), w2('trial', 'reading')] },
-    { id: 'justify', checks: [w2('trial', 'mini-gpt'), w2('tree', 'optimisers'), w2('trial', 'presentation')] },
-  ],
-};
 
 const CORPUS_URL = 'https://raw.githubusercontent.com/karpathy/ng-video-lecture/master/input.txt';
 
