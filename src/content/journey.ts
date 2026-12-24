@@ -122,6 +122,9 @@ const R = {
   d2lAttention: { title: 'Dive into Deep Learning — Attention', url: 'https://d2l.ai/chapter_attention-mechanisms-and-transformers/index.html', kind: 'book', note: "Read 'Queries, Keys, and Values', 'Attention Scoring and Masking', 'Self-Attention and Multiple Heads' and 'Positional Information', then 'The Transformer Block' in the next chapter." },
   illustrated: { title: 'The Illustrated Transformer (Jay Alammar)', url: 'https://jalammar.github.io/illustrated-transformer/', kind: 'site', note: 'Query, Key and Value, the scores, the softmax and the heads, drawn step by step: read it before the code, up to the residuals.' },
   attention: { title: 'Attention Is All You Need (Vaswani et al., 2017)', url: 'https://arxiv.org/abs/1706.03762' },
+  preLn: { title: 'On Layer Normalization in the Transformer Architecture (Xiong et al., 2020)', url: 'https://arxiv.org/abs/2002.04745', kind: 'paper', note: 'Post-LN against pre-LN: why the first needs a learning-rate warm-up, and what the second changes. Read the abstract and the introduction, then ask what the experiments cover.' },
+  d2lBlock: { title: 'Dive into Deep Learning — The Transformer Block', url: 'https://d2l.ai/chapter_attention-mechanisms-and-transformers/transformer.html', kind: 'book', note: 'The block piece by piece: the feed-forward network, the residual connections and the layer norms. For review, before you close everything and write yours.' },
+  annotated: { title: 'The Annotated Transformer (Harvard NLP)', url: 'https://nlp.seas.harvard.edu/annotated-transformer/', kind: 'code', note: 'The original paper beside working PyTorch. Open it only after your block passes its tests, and compare.' },
   hfLlm: { title: 'Hugging Face — LLM Course', url: 'https://huggingface.co/learn/llm-course' },
   hfTransfer: { title: 'Hugging Face LLM Course — How do Transformers work?', url: 'https://huggingface.co/learn/llm-course/chapter1/4', kind: 'course', note: "Read 'Transfer Learning' (pretraining, fine-tuning and why the second is cheaper) and 'Architectures vs. checkpoints'." },
   d2lFineTuning: { title: 'Dive into Deep Learning — Fine-Tuning', url: 'https://d2l.ai/chapter_computer-vision/fine-tuning.html', kind: 'book', note: "Read 'Steps'. Its example classifies images, but the idea is the same: copy the trained weights, then keep training on the small dataset." },
@@ -506,11 +509,16 @@ const PLANS: WorldPlan[] = [
       topics: ['Neural Networks', 'Backpropagation', 'Attention', 'Transformers'],
       objectives: ['Explain backpropagation and attention without notes', 'Derive gradients by hand', 'Implement a transformer block from memory', 'Critique architecture choices', 'Justify design decisions'],
       steps: {
-        bossPassed: ['Face the Titan', 'Prepare and run the assessment: an oral explanation in English of backpropagation and attention; gradients derived by hand for a small network; a transformer block written from memory and tested; and a critique of two architecture variants (for example post- vs pre-layer-norm, learned vs sinusoidal positions). Score yourself against the rubric.'],
+        bossPassed: ['Face the Titan', 'Prepare each criterion in the Hollow of Many Layers, then fight. Explain: a 20-minute oral explanation in English, without notes, of backpropagation, activations and attention (the Whispering Hollow). Solve: a timed set on the gradients of a small network, attention weights and the shapes of multi-head attention, with no references (the Shed Scales). Implement: a transformer block written from memory, checked against PyTorch’s own with the same weights, and trained briefly (the Regrowth Bed). Analyse: two architecture variants compared on the same budget, split and seeds, and what the result does not prove (the Duelling Heads). Justify: depth, width, optimiser and learning-rate schedule defended for a given budget (the Questioning Stump). Score yourself honestly against the rubric — or ask a colleague to.'],
       },
       completion: BOSS_COMPLETION,
       mastery: BOSS_MASTERY,
-      resources: [R.attention, R.d2l],
+      resources: [
+        { ...R.attention, kind: 'paper', note: "Read '3 Model Architecture' with pen and paper, then 'Table 3', the variations the authors tried: an ablation on one budget." },
+        R.preLn,
+        R.d2lBlock,
+        R.annotated,
+      ],
     },
     rubric: rubric(
       'Without notes, explain backpropagation, the role of activations, and how Query, Key and Value produce attention in a transformer block.',

@@ -6,6 +6,7 @@ import { buildGrove, lamplighterFrames } from './grove';
 import { buildGuardian, guardianBowedFrames, guardianFrames } from './guardian';
 import { buildLibrary, NO_STATE, scholarFrames, type InteriorArt, type RoomState } from './library';
 import { astronomerFrames, buildObservatory } from './observatory';
+import { buildHollow, titanFrames, titanRestingFrames } from './hollow';
 import { buildHut, wordWeaverFrames } from './hut';
 import { buildShrine, shrinekeeperFrames } from './shrine';
 import { buildTree, rootwardenFrames } from './tree';
@@ -15,8 +16,8 @@ import { buildWell, wellKeeperFrames } from './well';
 import { buildYard, yardMasterFrames } from './yard';
 
 /** Art for interiors and their people, by the keys interiors.ts uses. */
-const ROOMS: Readonly<Record<string, (d: Interior, s: RoomState) => InteriorArt>> = { library: buildLibrary, camp: buildCamp, observatory: buildObservatory, cottage: buildCottage, yard: buildYard, stones: buildStones, guardian: buildGuardian, grove: buildGrove, shrine: buildShrine, tree: buildTree, hut: buildHut, trial: buildTrial, well: buildWell };
-const PEOPLE: Readonly<Record<string, () => PixelBuffer[]>> = { scholar: scholarFrames, guide: guideFrames, astronomer: astronomerFrames, cartographer: cartographerFrames, yardMaster: yardMasterFrames, stoneReader: stoneReaderFrames, guardian: guardianFrames, guardianBowed: guardianBowedFrames, lamplighter: lamplighterFrames, shrinekeeper: shrinekeeperFrames, rootwarden: rootwardenFrames, wordWeaver: wordWeaverFrames, owlArbiter: owlArbiterFrames, wellKeeper: wellKeeperFrames };
+const ROOMS: Readonly<Record<string, (d: Interior, s: RoomState) => InteriorArt>> = { library: buildLibrary, camp: buildCamp, observatory: buildObservatory, cottage: buildCottage, yard: buildYard, stones: buildStones, guardian: buildGuardian, grove: buildGrove, shrine: buildShrine, tree: buildTree, hut: buildHut, trial: buildTrial, well: buildWell, hollow: buildHollow };
+const PEOPLE: Readonly<Record<string, () => PixelBuffer[]>> = { scholar: scholarFrames, guide: guideFrames, astronomer: astronomerFrames, cartographer: cartographerFrames, yardMaster: yardMasterFrames, stoneReader: stoneReaderFrames, guardian: guardianFrames, guardianBowed: guardianBowedFrames, lamplighter: lamplighterFrames, shrinekeeper: shrinekeeperFrames, rootwarden: rootwardenFrames, wordWeaver: wordWeaverFrames, owlArbiter: owlArbiterFrames, wellKeeper: wellKeeperFrames, titan: titanFrames, titanResting: titanRestingFrames };
 
 export const hasInteriorArt = (key: string) => key in ROOMS;
 export const hasPersonArt = (key: string) => key in PEOPLE;

@@ -34,6 +34,13 @@ describe('the score', () => {
   }
 });
 
+describe('the loops', () => {
+  it('last a time of their own, unless one theme is a version of the other: the smoke tests know them by it', () => {
+    const all = Object.values(THEMES);
+    for (const a of all) for (const b of all) if (a !== b && a.versionOf !== b.id && b.versionOf !== a.id) expect(loopSeconds(a), `${a.id} and ${b.id}`).not.toBe(loopSeconds(b));
+  });
+});
+
 describe('the synthesizer', () => {
   it('plucks a string in tune, dying away, the same every time', () => {
     const rate = 22050;
@@ -269,6 +276,9 @@ describe('the music player', () => {
     const p = new MusicPlayer(() => ctx as unknown as AudioContext);
     const buffers = (p as unknown as { buffers: Map<string, unknown> }).buffers;
     expect(family('guardianFight1')).toBe('guardian1');
+    expect(family('hydra2')).toBe('titan2');
+    // One follows the other at the same point only if their loops are the same length.
+    for (const t of Object.values(THEMES)) if (t.versionOf) expect(loopSeconds(t), t.id).toBe(loopSeconds(THEMES[t.versionOf as keyof typeof THEMES]));
     expect(family('overworld:12')).toBe('overworld');
     p.unlock();
     ctx.currentTime = 0;

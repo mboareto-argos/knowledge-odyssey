@@ -1,4 +1,5 @@
-import type { Answer, Os, SetupPath } from '../../content/studyKits';
+import type { Answer, Os, SetupPath, Verdict } from '../../content/studyKits';
+import type { Outcome } from '../../domain/duels';
 import type { Mark } from '../../domain/ledger';
 import type { Bend } from '../../domain/activations';
 import type { Gate as BlameGate, Optimiser } from '../../domain/backprop';
@@ -136,6 +137,8 @@ export interface Visit {
    * not yet), and the share of old text mixed in (by index).
    */
   readonly cup: { readonly station: string; readonly poured: number; readonly size: number; readonly guess: 'fresh' | 'old' | 'neither' | null; readonly share: number };
+  /** The Duelling Heads: the duel shown (null: the first), and per duel the guess (absent: its results stay hidden), the round shown and the claims judged. */
+  readonly duels: { readonly duel: string | null; readonly guess: Readonly<Record<string, Outcome>>; readonly round: Readonly<Record<string, number>>; readonly judged: Readonly<Record<string, Readonly<Record<number, Verdict>>>> };
 }
 
 export interface Choice {
@@ -185,6 +188,7 @@ export const newVisit = (): Visit => ({
   totems: { station: 'heads', token: 3, guess: null, positions: false, config: 0, shapes: 1 },
   pool: { station: 'next', letter: 0, guess: null, well: null },
   cup: { station: 'pour', poured: 1, size: 0, guess: null, share: 0 },
+  duels: { duel: null, guess: {}, round: {}, judged: {} },
 });
 
 export function visitReducer(s: Visit, a: VisitAction): Visit {

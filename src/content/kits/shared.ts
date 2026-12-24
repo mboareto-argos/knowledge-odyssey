@@ -24,8 +24,12 @@ export const shrineCheck = (check: string): Source => ({ kind: 'check', node: 'w
 export const treeCheck = (check: string): Source => ({ kind: 'check', node: 'w2-tree', check });
 export const hutCheck = (check: string): Source => ({ kind: 'check', node: 'w2-hut', check });
 export const trialCheck = (check: string): Source => ({ kind: 'check', node: 'w2-trial', check });
+/** Evidence from a World 02 place, by its room's short name. */
+export const w2Evidence = (room: 'shrine' | 'tree' | 'hut' | 'trial', activity: ActivityKind): Source => ({ kind: 'evidence', node: `w2-${room}`, activity });
 /** The Guardian defeated: World 01 is behind the learner (ADR 0027). */
 export const guardianDefeated: Source = { kind: 'evidence', node: 'w1-guardian', activity: 'bossPassed' };
+/** A check the Titan's list reads, by its room's short name. */
+export const w2At = (room: 'shrine' | 'tree' | 'hut' | 'trial', check: string) => ({ node: `w2-${room}`, check });
 /** A check the Guardian's list reads, by its room's short name. */
 export const at = (room: 'library' | 'observatory' | 'cottage' | 'yard', check: string) => ({ node: `w1-${room}`, check });
 

@@ -17,12 +17,12 @@ import { z } from 'zod';
  *   explorable→ one interactive explanation, named by `widget`
  *
  * Coordinates are in the interior's art pixels; points stand where the
- * explorer's feet go to use them. Every World 01 place has one: the library, camp, observatory, cottage, yard, standing stones and the Guardian's gate. World 02 begins with the Lantern Grove (ADR 0027), the Perceptron Shrine (ADR 0028), the Great Neuron Tree (ADR 0029), the Hermit's Toadstool (ADR 0033), the Trial of Attention (ADR 0034) and the Moonwell (ADR 0035).
+ * explorer's feet go to use them. Every World 01 place has one: the library, camp, observatory, cottage, yard, standing stones and the Guardian's gate. World 02 begins with the Lantern Grove (ADR 0027), the Perceptron Shrine (ADR 0028), the Great Neuron Tree (ADR 0029), the Hermit's Toadstool (ADR 0033), the Trial of Attention (ADR 0034) and the Moonwell (ADR 0035), and ends in the Titan's Hollow of Many Layers (ADR 0036).
  */
 export const POINT_KINDS = ['mentor', 'resources', 'lesson', 'practice', 'archive', 'english', 'kit', 'explorable'] as const;
 export type PointKind = (typeof POINT_KINDS)[number];
 /** The interactive explanations that exist; one is added when a place needs it. */
-export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate', 'sortingRing', 'lensStone', 'reckoningTablets', 'flawedLedger', 'firstLantern', 'twinLanterns', 'emberReview', 'foldingGlass', 'fourFlames', 'rootsOfBlame', 'threeWinds', 'mergeLoom', 'sporeField', 'gazingCircle', 'fourTotems', 'moonPool', 'silverCup'] as const;
+export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate', 'sortingRing', 'lensStone', 'reckoningTablets', 'flawedLedger', 'firstLantern', 'twinLanterns', 'emberReview', 'foldingGlass', 'fourFlames', 'rootsOfBlame', 'threeWinds', 'mergeLoom', 'sporeField', 'gazingCircle', 'fourTotems', 'moonPool', 'silverCup', 'duellingHeads'] as const;
 export type Widget = (typeof WIDGETS)[number];
 
 const Pt = z.object({ x: z.number(), y: z.number() });
@@ -876,6 +876,65 @@ const WELL: Interior = {
   route: ['moon-pool', 'silver-cup', 'bucket-winch', 'tide-shelf', 'rope-desk', 'mooring-slab', 'echo-stone', 'drift-bottles'],
 };
 
-export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD, STONES, GUARDIAN, GROVE, SHRINE, TREE, HUT, TRIAL, WELL].map((d) => InteriorSchema.parse(d));
+/**
+ * The Hollow of Many Layers (w2-hydra, ADR 0036): a cavern under the forest,
+ * where the roots of every tree meet. The Transformer Titan, World 02's boss
+ * and its own mentor, rises from the north wall on three necks; five root
+ * rings lie in the open middle, and the cave mouth opens south between its
+ * fangs. Each criterion of the rubric has one point to prepare it.
+ */
+const HOLLOW: Interior = {
+  place: 'w2-hydra',
+  name: 'The Hollow of Many Layers',
+  art: 'hollow',
+  width: 352,
+  height: 224,
+  spawn: { x: 176, y: 204 },
+  exit: { x: 160, y: 213, w: 32, h: 11 },
+  solid: [
+    // The earth to the north, the side walls, and the south wall on each side of the mouth.
+    { x: 0, y: 0, w: 352, h: 60 },
+    { x: 0, y: 0, w: 10, h: 224 },
+    { x: 342, y: 0, w: 10, h: 224 },
+    { x: 0, y: 212, w: 160, h: 12 },
+    { x: 192, y: 212, w: 160, h: 12 },
+    // The Titan's coils, where its three necks leave the wall.
+    { x: 124, y: 60, w: 104, h: 28 },
+    // Furniture.
+    { x: 14, y: 108, w: 48, h: 24 }, // the Shed Scales
+    { x: 290, y: 114, w: 48, h: 24 }, // the Duelling Heads
+    { x: 156, y: 160, w: 40, h: 12 }, // the Regrowth Bed
+    { x: 38, y: 172, w: 52, h: 16 }, // the Questioning Stump
+    { x: 258, y: 176, w: 56, h: 16 }, // the Whispering Hollow
+    { x: 92, y: 107, w: 8, h: 4 }, // the lanterns' posts
+    { x: 252, y: 107, w: 8, h: 4 },
+  ],
+  npcs: [
+    {
+      id: 'titan',
+      name: 'The Transformer Titan',
+      look: 'titan',
+      at: { x: 176, y: 88 },
+      greeting: [
+        'One head asks. One head answers. One head remembers what was said.',
+        'You have built me once, with the lesson open. Close it, and build me again.',
+        'Fall, and you may return. What is cut here grows back.',
+      ],
+    },
+  ],
+  points: [
+    { id: 'titan', kind: 'mentor', label: 'The Transformer Titan', hint: 'The Titan: your readiness, a route to review, and the fight.', box: { x: 120, y: 10, w: 112, h: 78 }, stand: { x: 176, y: 106 }, npc: 'titan' },
+    { id: 'shed-scales', kind: 'explorable', widget: 'reckoningTablets', label: 'Shed Scales', hint: 'Gradients, attention and shapes by hand, against the clock.', box: { x: 14, y: 90, w: 48, h: 42 }, stand: { x: 78, y: 124 } },
+    { id: 'duelling-heads', kind: 'explorable', widget: 'duellingHeads', label: 'Duelling Heads', hint: 'Two architectures, one budget: predict, compare, and judge what it proves.', box: { x: 290, y: 96, w: 48, h: 42 }, stand: { x: 274, y: 130 } },
+    { id: 'strata-shelf', kind: 'resources', label: 'Strata Shelf', hint: 'Study materials for this place.', box: { x: 278, y: 10, w: 52, h: 50 }, stand: { x: 304, y: 76 } },
+    { id: 'questioning-stump', kind: 'lesson', label: 'Questioning Stump', hint: 'Defend your choices to an AI examiner.', box: { x: 38, y: 156, w: 52, h: 32 }, stand: { x: 64, y: 201 } },
+    { id: 'regrowth-bed', kind: 'practice', label: 'Regrowth Bed', hint: 'The trial’s task, and the block you grow back from memory.', box: { x: 156, y: 146, w: 40, h: 26 }, stand: { x: 176, y: 184 } },
+    { id: 'whispering-hollow', kind: 'english', label: 'Whispering Hollow', hint: 'Prepare the twenty minutes you will say without notes.', box: { x: 258, y: 156, w: 56, h: 36 }, stand: { x: 286, y: 204 } },
+    { id: 'root-archive', kind: 'archive', label: 'Root Archive', hint: 'Every fight you have fought, and what it said.', box: { x: 22, y: 10, w: 52, h: 50 }, stand: { x: 48, y: 76 } },
+  ],
+  route: ['shed-scales', 'duelling-heads', 'strata-shelf', 'questioning-stump', 'regrowth-bed', 'whispering-hollow', 'root-archive'],
+};
+
+export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD, STONES, GUARDIAN, GROVE, SHRINE, TREE, HUT, TRIAL, WELL, HOLLOW].map((d) => InteriorSchema.parse(d));
 
 export const interiorOf = (place: string): Interior | undefined => INTERIORS.find((d) => d.place === place);

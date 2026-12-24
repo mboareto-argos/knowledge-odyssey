@@ -53,6 +53,7 @@ describe('the sounds of the game’s changes', () => {
 
   it('walks on earth on the map and on each room’s floor', () => {
     expect([floorOf(null), floorOf('w1-library'), floorOf('w1-guardian'), floorOf('w1-camp'), floorOf('w9-new')]).toEqual(['dirt', 'wood', 'stone', 'dirt', 'stone']);
+    expect(['w2-hut', 'w2-trial', 'w2-well', 'w2-hydra'].map(floorOf)).toEqual(['dirt', 'stone', 'dirt', 'dirt']);
   });
 });
 
@@ -95,19 +96,18 @@ describe('the music', () => {
     expect(musicTrack(s())).toBe('guardianFight1');
     useApp.setState({ interior: null });
     expect(musicTrack(s())).toBe('guardianFight1');
-    // World 2: its map, its three rooms, the Titan's fight.
+    // World 2: its map, its seven rooms, the Titan's fight, over its room or on the map.
     useApp.setState({ bossFight: null, interior: null, view: 'w2' });
     expect(musicTrack(s())).toBe('world2');
-    for (const [room, theme] of Object.entries({ 'w2-camp': 'camp2', 'w2-shrine': 'shrine2', 'w2-tree': 'tree2' })) {
+    for (const [room, theme] of Object.entries({ 'w2-camp': 'camp2', 'w2-shrine': 'shrine2', 'w2-tree': 'tree2', 'w2-hut': 'hut2', 'w2-trial': 'trial2', 'w2-well': 'well2', 'w2-hydra': 'titan2' })) {
       useApp.setState({ interior: room });
       expect(musicTrack(s())).toBe(theme);
     }
-    useApp.setState({ interior: null, bossFight: 'w2-hydra' });
+    useApp.setState({ bossFight: 'w2-hydra' });
     expect(musicTrack(s())).toBe('hydra2');
-    // A room with no variation yet plays its world's theme.
-    useApp.setState({ bossFight: null, interior: 'w2-hut' });
-    expect(musicTrack(s())).toBe('world2');
     useApp.setState({ interior: null });
+    expect(musicTrack(s())).toBe('hydra2');
+    useApp.setState({ bossFight: null });
     // World 3: its map and its places (none has a room yet), and the Devourer's fight.
     useApp.setState({ view: 'w3' });
     expect(musicTrack(s())).toBe('world3');
@@ -170,8 +170,9 @@ describe('the music', () => {
     expect(afterOpening(s())).toBeNull();
   });
 
-  it('renders a guardian’s fight ahead while its room plays, so the drums come in at once', () => {
+  it('renders a boss’s fight ahead while its room plays, so the drums come in at once', () => {
     expect(NEXT_TRACK.guardian1).toBe('guardianFight1');
+    expect(NEXT_TRACK.titan2).toBe('hydra2');
     expect(NEXT_TRACK.world1).toBeUndefined();
   });
 });

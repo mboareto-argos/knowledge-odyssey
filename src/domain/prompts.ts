@@ -384,7 +384,7 @@ export function silverCupPrompt(): string {
 }
 
 /** A block of a boss's oral, at its English point: three follow-up questions, as an examiner asks them (ADR 0022). */
-export function mockOralPrompt(node: QuestNode, block: { readonly title: string; readonly covers: readonly string[] }, minutes: number): string {
+export function mockOralPrompt(node: QuestNode, block: { readonly title: string; readonly covers: readonly string[] }, minutes: number, whole = 'how a model learns'): string {
   return [
     ...ENGLISH_COACH,
     '',
@@ -393,7 +393,7 @@ export function mockOralPrompt(node: QuestNode, block: { readonly title: string;
     `This part is "${block.title}". It must cover:`,
     list(block.covers),
     '',
-    'Let me explain this part aloud for about five minutes without interrupting. Then ask me three follow-up questions, one at a time, as a demanding examiner would: one that checks I understand it rather than recite it, one that asks for a small worked example, and one that connects it to another part of how a model learns. I answer without notes.',
+    `Let me explain this part aloud for about five minutes without interrupting. Then ask me three follow-up questions, one at a time, as a demanding examiner would: one that checks I understand it rather than recite it, one that asks for a small worked example, and one that connects it to another part of ${whole}. I answer without notes.`,
     'After each answer, say whether it would meet the bar and what was missing, then correct my English.',
     '',
     'Start by asking me to begin.',
@@ -401,7 +401,9 @@ export function mockOralPrompt(node: QuestNode, block: { readonly title: string;
 }
 
 /** At a boss's lesson point: a sceptical examiner questions each technical choice (ADR 0022). */
-export function examinerPrompt(node: QuestNode, rules: readonly string[] = []): string {
+const DEFEND_PROJECT =
+  'I will describe the project I am defending: the problem, the data, the model, the features, the learning rate, the regularisation, the threshold and the metric. Question each choice in turn: what I chose, the number that supports it, what I would have chosen otherwise, and what would change my mind.';
+export function examinerPrompt(node: QuestNode, rules: readonly string[] = [], defend = DEFEND_PROJECT): string {
   const justify = node.rubric?.find((c) => c.id === 'justify');
   return [
     'You are a sceptical examiner for a machine-learning assessment.',
@@ -409,22 +411,25 @@ export function examinerPrompt(node: QuestNode, rules: readonly string[] = []): 
     `The assessment is "${node.title}": ${node.objective}`,
     ...(justify ? [`The criterion you examine: ${justify.label} — ${justify.description}`] : []),
     '',
-    'I will describe the project I am defending: the problem, the data, the model, the features, the learning rate, the regularisation, the threshold and the metric. Question each choice in turn: what I chose, the number that supports it, what I would have chosen otherwise, and what would change my mind.',
+    defend,
     ...(rules.length ? ['', 'Rules:', list(rules)] : []),
     '',
-    'Ask me to describe my project first.',
+    defend === DEFEND_PROJECT ? 'Ask me to describe my project first.' : 'Start by giving me the budget.',
   ].join('\n');
 }
 
 /** For a boss's analyse criterion: the learner pastes an evaluation and finds its flaws (ADR 0022). */
 /** After the Reckoning Tablets: fresh problems of the kinds missed, one at a time, never the answer. */
-export function tabletsPrompt(missed: readonly string[]): string {
+/** `about` is another world's subject and its kinds of problem; without it, World 01's (ADR 0036). */
+export function tabletsPrompt(missed: readonly string[], about?: { readonly subject: string; readonly kinds: readonly string[] }): string {
   return [
-    'You are my tutor for the mathematics behind machine learning.',
+    `You are my tutor for ${about?.subject ?? 'the mathematics behind machine learning'}.`,
     LEARNER.profile,
     missed.length
       ? `Against the clock, I just missed these kinds of problem: ${missed.join('; ')}.`
-      : 'Against the clock, I just solved ten problems: a matrix product, a determinant, the chain rule, a gradient, a descent step, Bayes with a base rate, an expectation, a variance, a likelihood and a norm.',
+      : about
+        ? `Against the clock, I just solved ten problems: ${about.kinds.slice(0, -1).join(', ')} and ${about.kinds.at(-1)}.`
+        : 'Against the clock, I just solved ten problems: a matrix product, a determinant, the chain rule, a gradient, a descent step, Bayes with a base rate, an expectation, a variance, a likelihood and a norm.',
     '',
     `Set me one fresh problem of ${missed.length ? 'each of those kinds' : 'each kind'}, one at a time, with numbers that work out by hand. Wait for my answer and my working. Never give me the answer: when I am wrong, ask a question that points at the step where it went wrong.`,
     'When I have them all right, set me one harder problem that combines two of them.',
@@ -441,6 +446,20 @@ export function ledgerPrompt(): string {
     'Then wait while I name each flaw, the line it is in, what it does to the reported score, and how to fix it. Do not hint. When I am done, tell me which flaws I found, which I missed, and whether I named any that are not flaws.',
     '',
     'Then offer me another report, a little harder.',
+  ].join('\n');
+}
+
+/** For the Titan's analyse criterion: the learner designs a comparison of two architectures, and the reviewer looks for what it does not control (ADR 0036). */
+export function duelPrompt(): string {
+  return [
+    'You are my reviewer for deep-learning experiments.',
+    LEARNER.profile,
+    'I am practising comparing two transformer variants fairly: normalisation placement, positional encodings, the number of heads, depth against width.',
+    '',
+    'First ask me which two variants I want to compare and why. Then ask me to describe the comparison: what changes and what stays the same, the budget in parameters and steps, the split, the seeds, the learning rate of each side, and the measure. Look for what I did not control — a different parameter count, a learning rate tuned for one side only, a single seed, a different scale at the start — and show me each one with a question, never by naming it.',
+    'When the design holds, give me an invented table of results for three seeds, and say that it is invented. Make me say what it supports, what it does not support, and what I would run next. Refuse any claim wider than the experiment.',
+    '',
+    'Start with your first question.',
   ].join('\n');
 }
 

@@ -8,11 +8,12 @@ import { MASTERY } from '../../content/skills';
 import { studyKit, type StudyKit } from '../../content/studyKits';
 import { nodeById } from '../../domain/progress';
 import { GUARDIAN_LABEL, guardianReadiness, lessonContext, weakestCriterion } from '../../domain/readiness';
-import { currentStep, englishPrompt, examinerPrompt, ledgerPrompt, lessonPrompt, mockOralPrompt, panelPrompt, partReviewPrompt, vocabularyPrompt } from '../../domain/prompts';
+import { currentStep, duelPrompt, englishPrompt, examinerPrompt, ledgerPrompt, lessonPrompt, mockOralPrompt, panelPrompt, partReviewPrompt, vocabularyPrompt } from '../../domain/prompts';
 import { Activity } from '../Panel';
 import { Medal } from '../SkillTree';
 import { useApp } from '../store';
 import { formatDay, nodePanel, placeSkills, type NodePanel } from '../viewModel';
+import { BlockProof } from './BlockProof';
 import { Checks, MarkedChecks } from './Checks';
 import { LearningRoute, StepAdvice, Warmup, warmupPassed } from './Route';
 import { AssistantPicker, assistantOf, PromptBox, ResourceCard } from './shared';
@@ -273,8 +274,9 @@ export function Lesson({ place, p, warmup = false }: { place: string; p: NodePan
   const review = useMemo(() => (part ? partReviewPrompt(node, part, kit?.tutor) : null), [node, part, kit]);
   // A boss's lesson point also holds its examiner and a flawed evaluation to critique (ADR 0022).
   const boss = node.kind === 'boss';
-  const examiner = useMemo(() => (boss ? examinerPrompt(node, kit?.tutor) : null), [boss, node, kit]);
-  const critique = useMemo(() => (boss ? ledgerPrompt() : null), [boss]);
+  const examiner = useMemo(() => (boss ? examinerPrompt(node, kit?.tutor, kit?.examiner?.defend) : null), [boss, node, kit]);
+  const comparison = kit?.examiner?.critique === 'comparison';
+  const critique = useMemo(() => (boss ? (comparison ? duelPrompt() : ledgerPrompt()) : null), [boss, comparison]);
   return (
     <>
       <h2 id="ipanel-title">A lesson with an AI tutor</h2>
@@ -304,14 +306,14 @@ export function Lesson({ place, p, warmup = false }: { place: string; p: NodePan
       {examiner && (
         <>
           <h3>Face the examiner</h3>
-          <p className="muted small">For the justify criterion: describe your project and defend each choice, with a number for each.</p>
+          <p className="muted small">{kit?.examiner?.hint ?? 'For the justify criterion: describe your project and defend each choice, with a number for each.'}</p>
           <PromptBox prompt={examiner} assistant={assistant} rows={6} title={<>Examiner prompt for {assistant.name}</>} />
         </>
       )}
       {critique && (
         <>
-          <h3>Critique an evaluation</h3>
-          <p className="muted small">For the analyse criterion: the tutor writes a report with hidden flaws, and you find them.</p>
+          <h3>{comparison ? 'Design a fair comparison' : 'Critique an evaluation'}</h3>
+          <p className="muted small">For the analyse criterion: {comparison ? 'you design a duel of two variants, and the tutor looks for what it does not control.' : 'the tutor writes a report with hidden flaws, and you find them.'}</p>
           <PromptBox prompt={critique} assistant={assistant} rows={6} title={<>Critique prompt for {assistant.name}</>} />
         </>
       )}
@@ -356,6 +358,7 @@ export function Practice({ p }: { p: NodePanel }) {
   const locked = p.state === 'locked';
   const rows = p.activities.filter((a) => !isEnglish(a.kind));
   const data = studyKit(p.id)?.datasets;
+  const proof = studyKit(p.id)?.proof;
   if (p.nodeKind === 'boss') {
     const step = rows[0]?.step;
     return (
@@ -384,6 +387,7 @@ export function Practice({ p }: { p: NodePanel }) {
           </>
         )}
         {data && <DatasetList data={data} />}
+        {proof && <BlockProof proof={proof} />}
         <FaceBoss p={p} />
         <p className="muted small">The fight records your evidence, one criterion at a time; nothing is recorded here.</p>
       </>
@@ -615,7 +619,7 @@ export function OralPrep({ place, oral }: { place: string; oral: OralKit }) {
   const [blockId, setBlockId] = useState(oral.blocks[0]!.id);
   const block = oral.blocks.find((b) => b.id === blockId) ?? oral.blocks[0]!;
   const assistant = assistantOf(ai);
-  const prompt = useMemo(() => mockOralPrompt(node, block, oral.minutes), [node, block, oral.minutes]);
+  const prompt = useMemo(() => mockOralPrompt(node, block, oral.minutes, oral.whole), [node, block, oral.minutes, oral.whole]);
   const explain = node.rubric?.find((c) => c.id === 'explain');
   return (
     <>
