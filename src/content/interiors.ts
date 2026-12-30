@@ -17,12 +17,12 @@ import { z } from 'zod';
  *   explorable→ one interactive explanation, named by `widget`
  *
  * Coordinates are in the interior's art pixels; points stand where the
- * explorer's feet go to use them. Every World 01 place has one: the library, camp, observatory, cottage, yard, standing stones and the Guardian's gate. World 02 begins with the Lantern Grove (ADR 0027), the Perceptron Shrine (ADR 0028), the Great Neuron Tree (ADR 0029), the Hermit's Toadstool (ADR 0033), the Trial of Attention (ADR 0034) and the Moonwell (ADR 0035), and ends in the Titan's Hollow of Many Layers (ADR 0036). World 03 begins with the Caravan Rest (ADR 0037).
+ * explorer's feet go to use them. Every World 01 place has one: the library, camp, observatory, cottage, yard, standing stones and the Guardian's gate. World 02 begins with the Lantern Grove (ADR 0027), the Perceptron Shrine (ADR 0028), the Great Neuron Tree (ADR 0029), the Hermit's Toadstool (ADR 0033), the Trial of Attention (ADR 0034) and the Moonwell (ADR 0035), and ends in the Titan's Hollow of Many Layers (ADR 0036). World 03 begins with the Caravan Rest (ADR 0037) and the Scriptorium (ADR 0038).
  */
 export const POINT_KINDS = ['mentor', 'resources', 'lesson', 'practice', 'archive', 'english', 'kit', 'explorable'] as const;
 export type PointKind = (typeof POINT_KINDS)[number];
 /** The interactive explanations that exist; one is added when a place needs it. */
-export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate', 'sortingRing', 'lensStone', 'reckoningTablets', 'flawedLedger', 'firstLantern', 'twinLanterns', 'emberReview', 'foldingGlass', 'fourFlames', 'rootsOfBlame', 'threeWinds', 'mergeLoom', 'sporeField', 'gazingCircle', 'fourTotems', 'moonPool', 'silverCup', 'duellingHeads', 'loadedDice', 'tollScale'] as const;
+export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate', 'sortingRing', 'lensStone', 'reckoningTablets', 'flawedLedger', 'firstLantern', 'twinLanterns', 'emberReview', 'foldingGlass', 'fourFlames', 'rootsOfBlame', 'threeWinds', 'mergeLoom', 'sporeField', 'gazingCircle', 'fourTotems', 'moonPool', 'silverCup', 'duellingHeads', 'loadedDice', 'tollScale', 'proofDesk', 'stencilPress', 'courierWindow'] as const;
 export type Widget = (typeof WIDGETS)[number];
 
 const Pt = z.object({ x: z.number(), y: z.number() });
@@ -995,6 +995,71 @@ const CARAVAN: Interior = {
   route: ['embers', 'supply-chest', 'saddlebags', 'toll-scale', 'dice-rug', 'story-rug', 'letter-desk', 'listening-well', 'road-banner'],
 };
 
-export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD, STONES, GUARDIAN, GROVE, SHRINE, TREE, HUT, TRIAL, WELL, HOLLOW, CARAVAN].map((d) => InteriorSchema.parse(d));
+/**
+ * The Scriptorium (World 03, ADR 0038): the hall inside the domed building.
+ * Three arches open the north to the golden sky, the dome drops a circle of
+ * light before the door, and a rill of blue water crosses the floor in two
+ * arms. The scribe never leaves the hall: what it needs from outside it asks
+ * for in writing, at the Courier's Window, and you decide who is sent.
+ */
+const SCRIPTORIUM: Interior = {
+  place: 'w3-scriptorium',
+  name: 'The Scriptorium',
+  art: 'scriptorium',
+  width: 384,
+  height: 224,
+  spawn: { x: 192, y: 204 },
+  exit: { x: 176, y: 212, w: 32, h: 12 },
+  solid: [
+    // The wall with the arches, the side walls, and the front wall on each side of the door.
+    { x: 0, y: 0, w: 384, h: 58 },
+    { x: 0, y: 0, w: 12, h: 224 },
+    { x: 372, y: 0, w: 12, h: 224 },
+    { x: 0, y: 212, w: 176, h: 12 },
+    { x: 208, y: 212, w: 176, h: 12 },
+    // The rill's two arms.
+    { x: 60, y: 124, w: 88, h: 8 },
+    { x: 236, y: 124, w: 88, h: 8 },
+    // Furniture.
+    { x: 182, y: 78, w: 20, h: 8 }, // where the Master Scribe stands
+    { x: 120, y: 88, w: 24, h: 12 }, // the Lectern
+    { x: 236, y: 86, w: 34, h: 14 }, // the Great Ledger
+    { x: 14, y: 104, w: 34, h: 16 }, // the Ink Cabinet
+    { x: 334, y: 106, w: 38, h: 16 }, // the Speaking Niche
+    { x: 34, y: 168, w: 58, h: 18 }, // the Proof Desk
+    { x: 105, y: 170, w: 42, h: 18 }, // the Stencil Press
+    { x: 296, y: 168, w: 60, h: 18 }, // the Copying Bench
+    { x: 286, y: 102, w: 28, h: 12 }, // a scribe at work, by the window
+    { x: 248, y: 164, w: 28, h: 12 }, // a scribe at work, by the light
+  ],
+  npcs: [
+    {
+      id: 'master-scribe',
+      name: 'The Master Scribe',
+      look: 'masterScribe',
+      at: { x: 192, y: 84 },
+      greeting: [
+        'Wipe your feet, explorer. The ink here is still wet.',
+        'The scribe only writes. What leaves this hall is your decision.',
+        'And a perfect form can hold a perfect lie. Check the value, not only the box.',
+      ],
+    },
+  ],
+  points: [
+    { id: 'master-scribe', kind: 'mentor', label: 'The Master Scribe', hint: 'Your guide here: the steps, your route and a warm-up.', box: { x: 183, y: 56, w: 18, h: 28 }, stand: { x: 192, y: 104 }, npc: 'master-scribe' },
+    { id: 'ink-cabinet', kind: 'kit', label: 'Ink Cabinet', hint: 'Prepare a validator, a sealed test set and a log of versions.', box: { x: 14, y: 85, w: 34, h: 35 }, stand: { x: 32, y: 136 } },
+    { id: 'scroll-wall', kind: 'resources', label: 'Scroll Wall', hint: 'Study materials for this place.', box: { x: 34, y: 20, w: 56, h: 36 }, stand: { x: 62, y: 74 } },
+    { id: 'lectern', kind: 'lesson', label: 'Lectern', hint: 'Start a lesson with an AI tutor.', box: { x: 118, y: 62, w: 28, h: 38 }, stand: { x: 132, y: 114 } },
+    { id: 'proof-desk', kind: 'explorable', widget: 'proofDesk', label: 'The Proof Desk', hint: 'Compare versions of a prompt: better, or lucky?', box: { x: 34, y: 150, w: 58, h: 36 }, stand: { x: 63, y: 200 } },
+    { id: 'stencil-press', kind: 'explorable', widget: 'stencilPress', label: 'The Stencil Press', hint: 'See what a schema guarantees, and what it cannot.', box: { x: 104, y: 146, w: 44, h: 42 }, stand: { x: 126, y: 202 } },
+    { id: 'courier-window', kind: 'explorable', widget: 'courierWindow', label: 'The Courier’s Window', hint: 'Decide what happens to each request a model makes.', box: { x: 300, y: 18, w: 52, h: 38 }, stand: { x: 326, y: 74 } },
+    { id: 'copying-bench', kind: 'practice', label: 'Copying Bench', hint: 'The exercises of this place, and your evidence.', box: { x: 296, y: 150, w: 60, h: 36 }, stand: { x: 326, y: 200 } },
+    { id: 'speaking-niche', kind: 'english', label: 'Speaking Niche', hint: 'Defend your prompt aloud, in English.', box: { x: 334, y: 82, w: 38, h: 40 }, stand: { x: 353, y: 138 } },
+    { id: 'great-ledger', kind: 'archive', label: 'Great Ledger', hint: 'What you have recorded here, and your skills.', box: { x: 235, y: 60, w: 36, h: 40 }, stand: { x: 253, y: 114 } },
+  ],
+  route: ['ink-cabinet', 'scroll-wall', 'lectern', 'proof-desk', 'stencil-press', 'courier-window', 'copying-bench', 'speaking-niche', 'great-ledger'],
+};
+
+export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD, STONES, GUARDIAN, GROVE, SHRINE, TREE, HUT, TRIAL, WELL, HOLLOW, CARAVAN, SCRIPTORIUM].map((d) => InteriorSchema.parse(d));
 
 export const interiorOf = (place: string): Interior | undefined => INTERIORS.find((d) => d.place === place);

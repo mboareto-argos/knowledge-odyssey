@@ -35,6 +35,9 @@ import { LoadedDice } from './LoadedDice';
 import { MoonPool } from './MoonPool';
 import { DuellingHeads } from './DuellingHeads';
 import { SilverCup } from './SilverCup';
+import { CourierWindow } from './CourierWindow';
+import { ProofDesk } from './ProofDesk';
+import { StencilPress } from './StencilPress';
 import { TollScale } from './TollScale';
 import { MergeLoom } from './MergeLoom';
 import { RootsOfBlame } from './RootsOfBlame';
@@ -332,6 +335,9 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       duels: ((next) => dispatch({ type: 'duels', next })) as Update<'duels'>,
       dice: ((next) => dispatch({ type: 'dice', next })) as Update<'dice'>,
       toll: ((next) => dispatch({ type: 'toll', next })) as Update<'toll'>,
+      drafts: ((next) => dispatch({ type: 'drafts', next })) as Update<'drafts'>,
+      stencil: ((next) => dispatch({ type: 'stencil', next })) as Update<'stencil'>,
+      courier: ((next) => dispatch({ type: 'courier', next })) as Update<'courier'>,
     }),
     [dispatch],
   );
@@ -383,6 +389,9 @@ function PointPanel({ def, point, p, greeted, onGreeted, visit, dispatch, onGo }
       if (point.widget === 'silverCup' && kit?.cup) return <SilverCup cup={kit.cup} s={visit.cup} update={up.cup} journal={journal} />;
       if (point.widget === 'loadedDice' && kit?.dice) return <LoadedDice dice={kit.dice} s={visit.dice} update={up.dice} journal={journal} />;
       if (point.widget === 'tollScale' && kit?.toll) return <TollScale toll={kit.toll} s={visit.toll} update={up.toll} journal={journal} />;
+      if (point.widget === 'proofDesk' && kit?.drafts) return <ProofDesk drafts={kit.drafts} s={visit.drafts} update={up.drafts} journal={journal} />;
+      if (point.widget === 'stencilPress' && kit?.stencil) return <StencilPress stencil={kit.stencil} s={visit.stencil} update={up.stencil} journal={journal} />;
+      if (point.widget === 'courierWindow' && kit?.courier) return <CourierWindow courier={kit.courier} s={visit.courier} update={up.courier} journal={journal} />;
       return <Missing point={point} />;
   }
 }

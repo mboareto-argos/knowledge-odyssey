@@ -7,6 +7,7 @@ import type { WellData } from '../../domain/bigram';
 import type { HutData } from '../../domain/tokens';
 import { GATES, type GroveData } from '../../domain/perceptron';
 import type { DuelData } from '../../domain/duels';
+import type { StencilData } from '../../domain/prompting';
 import type { DiceData } from '../../domain/sampling';
 import { ACTIVITY_XP, type ActivityKind } from '../balance';
 import { ResourceSchema } from '../schema';
@@ -671,6 +672,65 @@ const Toll = z.object({
   reference: Link,
 });
 
+/** A question asked before its numbers show: exactly one option is right. */
+const Asked = z
+  .object({ q: z.string().min(1), options: z.array(z.object({ id: slugLike(), label: z.string().min(1), right: z.boolean().optional() })).min(2), because: z.string().min(1) })
+  .refine((x) => x.options.filter((o) => o.right).length === 1, 'a question has one right option');
+export type Asked = z.infer<typeof Asked>;
+
+/** The Proof Desk (ADR 0038): two versions on the same examples, the best of many, and which score may be published. */
+const Drafts = z
+  .object({
+    /** One character for each example, 1 when the version got it right. */
+    a: z.string().regex(/^[01]+$/),
+    b: z.string().regex(/^[01]+$/),
+    better: Asked,
+    splits: z.array(z.object({ fixed: z.number().int().min(0), broke: z.number().int().min(0) })).min(2),
+    rate: z.number().gt(0).lt(1),
+    versions: z.array(z.number().int().positive()).min(2),
+    examples: z.array(z.number().int().positive()).min(2),
+    best: Asked,
+    reports: z.array(z.object({ id: slugLike(), name: z.string().min(1), text: z.string().min(1), why: z.string().min(1), publish: z.boolean().optional() })).min(2),
+    stations: z.array(Station).min(1),
+    text: z.object({ splits: z.string().min(1), best: z.string().min(1), seal: z.string().min(1) }),
+    reference: Link,
+  })
+  .refine((d) => d.a.length === d.b.length, 'drafts: both versions answer the same examples')
+  .refine((d) => d.reports.filter((r) => r.publish).length === 1, 'drafts: one report may be published');
+
+/** The Stencil Press (ADR 0038): a schema as a mask over a real model's chances, and what catches each kind of wrong answer. */
+export const NETS = ['none', 'parser', 'schema', 'rule', 'test'] as const;
+export type Net = (typeof NETS)[number];
+const Stencil = z.object({
+  data: z.custom<StencilData>((v) => (v as StencilData)?.letters?.length > 1, { message: 'stencil: at least two letters' }),
+  /** The model's stations: the letter read, and the options the form allows. */
+  forms: z.array(z.object({ station: z.string(), letter: z.string(), allowed: z.array(z.string()).min(2), ask: Asked, closing: z.string().min(1) })).min(1),
+  letter: z.string().min(1),
+  form: z.string().min(1),
+  answers: z.array(z.object({ id: slugLike(), note: z.string().min(1).optional(), json: z.string().min(1), net: z.enum(NETS), why: z.string().min(1) })).min(2),
+  stations: z.array(Station).min(1),
+  text: z.object({ model: z.string().min(1), nets: z.string().min(1), caught: z.string().min(1) }),
+  reference: Link,
+});
+
+/** The Courier's Window (ADR 0038): what happens to each call a model proposes, what retries leave, and what a long errand costs. */
+export const RULINGS = ['run', 'error', 'ask', 'refuse'] as const;
+export type Ruling = (typeof RULINGS)[number];
+const Courier = z.object({
+  setting: z.string().min(1),
+  errands: z.array(z.object({ id: slugLike(), call: z.string().min(1), note: z.string().min(1), ruling: z.enum(RULINGS), why: z.string().min(1) })).min(2),
+  failure: z.number().gt(0).lt(1),
+  tries: z.array(z.number().int().positive()).min(2),
+  left: Asked,
+  again: Asked,
+  step: z.number().gt(0).lt(1),
+  steps: z.array(z.number().int().positive()).min(2),
+  whole: Asked,
+  stations: z.array(Station).min(1),
+  text: z.object({ rulings: z.string().min(1), tries: z.string().min(1), steps: z.string().min(1) }),
+  reference: Link,
+});
+
 /**
  * The Duelling Heads (ADR 0036): pairs of architectures trained offline by
  * scripts/titan_duels.py. A duel has one round or more (the same pair under
@@ -785,6 +845,9 @@ export const StudyKitSchema = z
     duels: Duels.optional(),
     dice: Dice.optional(),
     toll: Toll.optional(),
+    drafts: Drafts.optional(),
+    stencil: Stencil.optional(),
+    courier: Courier.optional(),
     embers: Embers.optional(),
     /** Extra rules for this place's lesson prompts (none: the prompts are the shared ones). */
     tutor: z.array(z.string().min(1)).min(1).optional(),

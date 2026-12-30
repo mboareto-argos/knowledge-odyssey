@@ -24,6 +24,7 @@ export const shrineCheck = (check: string): Source => ({ kind: 'check', node: 'w
 export const treeCheck = (check: string): Source => ({ kind: 'check', node: 'w2-tree', check });
 export const hutCheck = (check: string): Source => ({ kind: 'check', node: 'w2-hut', check });
 export const trialCheck = (check: string): Source => ({ kind: 'check', node: 'w2-trial', check });
+export const caravanCheck = (check: string): Source => ({ kind: 'check', node: 'w3-camp', check });
 /** Evidence from a World 02 place, by its room's short name. */
 export const w2Evidence = (room: 'shrine' | 'tree' | 'hut' | 'trial', activity: ActivityKind): Source => ({ kind: 'evidence', node: `w2-${room}`, activity });
 /** The Guardian defeated: World 01 is behind the learner (ADR 0027). */
@@ -48,6 +49,7 @@ export const PROB_SILVER = { skill: 'probability', level: 'silver' } as const;
 export const PROB_GOLD = { skill: 'probability', level: 'gold' } as const;
 export const ML_BRONZE = { skill: 'machine-learning', level: 'bronze' } as const;
 export const ML_SILVER = { skill: 'machine-learning', level: 'silver' } as const;
+export const ML_GOLD = { skill: 'machine-learning', level: 'gold' } as const;
 export const SPEAKING_BRONZE = { skill: 'speaking', level: 'bronze' } as const;
 export const NN_BRONZE = { skill: 'neural-networks', level: 'bronze' } as const;
 export const NN_SILVER = { skill: 'neural-networks', level: 'silver' } as const;
