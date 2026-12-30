@@ -17,12 +17,12 @@ import { z } from 'zod';
  *   explorable→ one interactive explanation, named by `widget`
  *
  * Coordinates are in the interior's art pixels; points stand where the
- * explorer's feet go to use them. Every World 01 place has one: the library, camp, observatory, cottage, yard, standing stones and the Guardian's gate. World 02 begins with the Lantern Grove (ADR 0027), the Perceptron Shrine (ADR 0028), the Great Neuron Tree (ADR 0029), the Hermit's Toadstool (ADR 0033), the Trial of Attention (ADR 0034) and the Moonwell (ADR 0035), and ends in the Titan's Hollow of Many Layers (ADR 0036).
+ * explorer's feet go to use them. Every World 01 place has one: the library, camp, observatory, cottage, yard, standing stones and the Guardian's gate. World 02 begins with the Lantern Grove (ADR 0027), the Perceptron Shrine (ADR 0028), the Great Neuron Tree (ADR 0029), the Hermit's Toadstool (ADR 0033), the Trial of Attention (ADR 0034) and the Moonwell (ADR 0035), and ends in the Titan's Hollow of Many Layers (ADR 0036). World 03 begins with the Caravan Rest (ADR 0037).
  */
 export const POINT_KINDS = ['mentor', 'resources', 'lesson', 'practice', 'archive', 'english', 'kit', 'explorable'] as const;
 export type PointKind = (typeof POINT_KINDS)[number];
 /** The interactive explanations that exist; one is added when a place needs it. */
-export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate', 'sortingRing', 'lensStone', 'reckoningTablets', 'flawedLedger', 'firstLantern', 'twinLanterns', 'emberReview', 'foldingGlass', 'fourFlames', 'rootsOfBlame', 'threeWinds', 'mergeLoom', 'sporeField', 'gazingCircle', 'fourTotems', 'moonPool', 'silverCup', 'duellingHeads'] as const;
+export const WIDGETS = ['learningLoop', 'labelSorter', 'slopeScope', 'contourTable', 'tallyBoard', 'parcelMap', 'curveBench', 'thresholdGate', 'sortingRing', 'lensStone', 'reckoningTablets', 'flawedLedger', 'firstLantern', 'twinLanterns', 'emberReview', 'foldingGlass', 'fourFlames', 'rootsOfBlame', 'threeWinds', 'mergeLoom', 'sporeField', 'gazingCircle', 'fourTotems', 'moonPool', 'silverCup', 'duellingHeads', 'loadedDice', 'tollScale'] as const;
 export type Widget = (typeof WIDGETS)[number];
 
 const Pt = z.object({ x: z.number(), y: z.number() });
@@ -935,6 +935,66 @@ const HOLLOW: Interior = {
   route: ['shed-scales', 'duelling-heads', 'strata-shelf', 'questioning-stump', 'regrowth-bed', 'whispering-hollow', 'root-archive'],
 };
 
-export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD, STONES, GUARDIAN, GROVE, SHRINE, TREE, HUT, TRIAL, WELL, HOLLOW].map((d) => InteriorSchema.parse(d));
+/**
+ * The Caravan Rest (w3-camp, ADR 0037): the first place of World 03, a
+ * caravan's camp on the sand at golden hour. The great striped tent closes the
+ * north with the Caravan Master before it, the fire burns in the middle, and
+ * the trail arrives from the south. The oracles live far away and answer only
+ * by letter: every message is weighed, and paid for both ways.
+ */
+const CARAVAN: Interior = {
+  place: 'w3-camp',
+  name: 'The Caravan Rest',
+  art: 'caravan',
+  width: 384,
+  height: 224,
+  spawn: { x: 192, y: 204 },
+  exit: { x: 176, y: 212, w: 32, h: 12 },
+  solid: [
+    // The horizon and the tent to the north, the dunes on each side, and the dunes on each side of the trail.
+    { x: 0, y: 0, w: 384, h: 58 },
+    { x: 0, y: 0, w: 12, h: 224 },
+    { x: 372, y: 0, w: 12, h: 224 },
+    { x: 0, y: 212, w: 176, h: 12 },
+    { x: 208, y: 212, w: 176, h: 12 },
+    // Furniture.
+    { x: 182, y: 76, w: 20, h: 8 }, // where the Caravan Master stands
+    { x: 170, y: 130, w: 44, h: 16 }, // the Embers, a ring of stones round the fire
+    { x: 26, y: 92, w: 40, h: 20 }, // the Listening Well
+    { x: 304, y: 90, w: 54, h: 18 }, // the camel with the Saddlebags
+    { x: 34, y: 162, w: 44, h: 18 }, // the Dice Rug's table
+    { x: 108, y: 166, w: 36, h: 16 }, // the Story Rug's table
+    { x: 310, y: 166, w: 40, h: 16 }, // the Toll Scale
+    { x: 242, y: 182, w: 16, h: 10 }, // the foot of the Road Banner
+  ],
+  npcs: [
+    {
+      id: 'caravan-master',
+      name: 'The Caravan Master',
+      look: 'caravanMaster',
+      at: { x: 192, y: 82 },
+      greeting: [
+        'Welcome to the LLM Frontier, explorer. The oracles live far from here, and they answer only by letter.',
+        'The oracle remembers nothing. You carry the whole conversation, and you pay for its weight.',
+        'Every oracle answers with confidence. Count how often it is right.',
+      ],
+    },
+  ],
+  points: [
+    { id: 'caravan-master', kind: 'mentor', label: 'The Caravan Master', hint: 'Your guide here: the steps, your route and a warm-up.', box: { x: 183, y: 54, w: 18, h: 28 }, stand: { x: 192, y: 102 }, npc: 'caravan-master' },
+    { id: 'embers', kind: 'explorable', widget: 'emberReview', label: 'The Embers', hint: 'Recall World 2 from memory, the weakest first.', box: { x: 168, y: 112, w: 48, h: 36 }, stand: { x: 192, y: 162 } },
+    { id: 'supply-chest', kind: 'kit', label: 'Supply Chest', hint: 'Prepare your access to a model: the key, the limit and the test.', box: { x: 122, y: 28, w: 40, h: 30 }, stand: { x: 142, y: 74 } },
+    { id: 'saddlebags', kind: 'resources', label: 'Saddlebags', hint: 'Study materials for this place.', box: { x: 302, y: 68, w: 58, h: 40 }, stand: { x: 330, y: 122 } },
+    { id: 'toll-scale', kind: 'explorable', widget: 'tollScale', label: 'The Toll Scale', hint: 'Weigh a conversation: what it costs, what fits, and what a test proves.', box: { x: 308, y: 140, w: 44, h: 42 }, stand: { x: 330, y: 196 } },
+    { id: 'dice-rug', kind: 'explorable', widget: 'loadedDice', label: 'The Dice Rug', hint: 'Load the dice that choose the next token: temperature and top-p.', box: { x: 28, y: 148, w: 56, h: 32 }, stand: { x: 56, y: 194 } },
+    { id: 'story-rug', kind: 'lesson', label: 'Story Rug', hint: 'Start a lesson with an AI tutor.', box: { x: 102, y: 152, w: 48, h: 30 }, stand: { x: 126, y: 196 } },
+    { id: 'letter-desk', kind: 'practice', label: 'Letter Desk', hint: 'The exercises of this place, and your evidence.', box: { x: 222, y: 28, w: 44, h: 30 }, stand: { x: 244, y: 74 } },
+    { id: 'listening-well', kind: 'english', label: 'Listening Well', hint: 'Record your review of World 2 in English.', box: { x: 24, y: 68, w: 44, h: 44 }, stand: { x: 46, y: 126 } },
+    { id: 'road-banner', kind: 'archive', label: 'Road Banner', hint: 'What you have recorded here, and your skills.', box: { x: 236, y: 144, w: 28, h: 48 }, stand: { x: 250, y: 206 } },
+  ],
+  route: ['embers', 'supply-chest', 'saddlebags', 'toll-scale', 'dice-rug', 'story-rug', 'letter-desk', 'listening-well', 'road-banner'],
+};
+
+export const INTERIORS: readonly Interior[] = [LIBRARY, CAMP, OBSERVATORY, COTTAGE, YARD, STONES, GUARDIAN, GROVE, SHRINE, TREE, HUT, TRIAL, WELL, HOLLOW, CARAVAN].map((d) => InteriorSchema.parse(d));
 
 export const interiorOf = (place: string): Interior | undefined => INTERIORS.find((d) => d.place === place);

@@ -21,7 +21,7 @@ function whereTaught(c: ReviewCard): string {
 }
 
 /**
- * The Embers (ADR 0027, proposal §8.3): World 1 from memory, one card at a
+ * The Embers (ADR 0027, proposal §8.3): the world before, from memory, one card at a
  * time, starting from the checks the learner marked weakest. Answer on
  * paper, turn the card over, say honestly whether you had it; a miss shows
  * where it was taught. The order is read from the journal; the answers are
@@ -35,7 +35,7 @@ export function EmberReview({ embers, s, update, journal }: { embers: Embers; s:
   const card = order[at];
   const missed = order.filter((c) => s.got[c.card.id] === false);
   const got = order.filter((c) => s.got[c.card.id] === true).length;
-  const prompt = useMemo(() => emberReviewPrompt(missed.map((c) => c.card.q)), [missed]);
+  const prompt = useMemo(() => emberReviewPrompt(missed.map((c) => c.card.q), embers.subject), [missed, embers.subject]);
   const answer = (had: boolean) => update((v) => ({ at: at + 1, turned: false, got: { ...v.got, [card!.card.id]: had } }));
   return (
     <>

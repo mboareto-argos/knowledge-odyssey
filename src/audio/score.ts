@@ -56,6 +56,7 @@ export type ThemeName =
   | 'titan2'
   | 'hydra2'
   | 'world3'
+  | 'camp3'
   | 'devourer3'
   | 'world4'
   | 'overlord4'
@@ -883,6 +884,38 @@ function world3(): Theme {
 }
 
 /**
+ * The oracles' road — the Caravan Rest. G mixolydian at 74 bpm, sixteen bars
+ * (52 s): the last hour of sun, by the fire. A plucked string alone, then a
+ * soft hand drum under it; the flute sings World 3's motif at half its pace,
+ * the string answers with a turn on its long notes, and the flute goes home by
+ * the flat seventh, left open for the loop to begin again.
+ */
+function camp3(): Theme {
+  const { G, F, C, Am, Dm } = W3;
+  const bars: Chord[] = [G, F, G, Am, F, Dm, C, G, C, F, Am, G, F, C, Dm, F];
+  const notes: Note[] = [];
+  bars.forEach((c, bar) => {
+    const at = bar * 4;
+    notes.push(...picked(c, at, 12, bar < 2 ? 0.95 : 0.7), { at, len: 4, midi: midi(c.bass), inst: 'bass', vel: 0.55 });
+    if (bar >= 2) for (const t of c.tones) notes.push({ at, len: 4, midi: midi(t), inst: 'strings', vel: 0.2 });
+    // The hand drum: low, then fingertips on the rim, resting in one bar of four.
+    if (bar >= 2 && bar < 15) {
+      for (const [b, v] of [[0, 0.42], [2, 0.3]] as const) notes.push({ at: at + b, len: 0.3, midi: midi('G1'), inst: 'kick', vel: v });
+      if (bar % 4 !== 1) for (const [b, v] of [[0.5, 0.2], [1.5, 0.3], [3, 0.26], [3.5, 0.14]] as const) notes.push({ at: at + b, len: 0.2, midi: midi('D4'), inst: 'knock', vel: v });
+    }
+  });
+  for (const [at, n, len] of W3_MOTIF) notes.push({ at: 8 + at * 2, len: len * 2, midi: midi(n), inst: 'flute', vel: 0.72 });
+  tune(notes, 'pluck', 0.95, [
+    [0, 'E5', 1], [1, 'G5', 0.5], [1.5, 'F5', 0.25], [1.75, 'E5', 0.25], [2, 'D5', 1], [3, 'C5', 1],
+    [4, 'A4', 1], [5, 'C5', 0.5], [5.5, 'D5', 0.25], [5.75, 'C5', 0.25], [6, 'A4', 2],
+    [8, 'C5', 1], [9, 'E5', 0.5], [9.5, 'D5', 0.25], [9.75, 'C5', 0.25], [10, 'B4', 1], [11, 'A4', 1],
+    [12, 'B4', 1.5], [13.5, 'A4', 0.5], [14, 'G4', 2],
+  ], 32);
+  tune(notes, 'flute', 0.62, [[0, 'A4', 1.5], [1.5, 'C5', 0.5], [2, 'F5', 2], [4, 'E5', 1.5], [5.5, 'D5', 0.5], [6, 'C5', 2], [8, 'D5', 1.5], [9.5, 'C5', 0.5], [10, 'A4', 2], [12, 'C5', 2], [14, 'A4', 2]], 48);
+  return { id: 'camp3', name: 'The oracles’ road', bpm: 74, beats: 64, scale: W3_SCALE, notes, gain: 2.3 };
+}
+
+/**
  * The Knowledge Devourer — World 3's boss. The same seven notes heard from E
  * (phrygian, darker), 108 bpm, twenty-four bars (53 s), drums throughout: a
  * bass that sinks, a low choir, string stabs; the motif swallowed — two steps
@@ -1244,6 +1277,7 @@ export const THEMES = {
   titan2: titan2(),
   hydra2: hydra2(),
   world3: world3(),
+  camp3: camp3(),
   devourer3: devourer3(),
   world4: world4(),
   overlord4: overlord4(),

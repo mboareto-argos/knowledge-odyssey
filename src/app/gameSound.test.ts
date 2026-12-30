@@ -108,9 +108,12 @@ describe('the music', () => {
     useApp.setState({ interior: null });
     expect(musicTrack(s())).toBe('hydra2');
     useApp.setState({ bossFight: null });
-    // World 3: its map and its places (none has a room yet), and the Devourer's fight.
+    // World 3: its map, its first room, a place with no room yet, and the Devourer's fight.
     useApp.setState({ view: 'w3' });
     expect(musicTrack(s())).toBe('world3');
+    useApp.setState({ interior: 'w3-camp' });
+    expect(musicTrack(s())).toBe('camp3');
+    expect(floorOf('w3-camp')).toBe('dirt');
     useApp.setState({ interior: 'w3-spire' });
     expect(musicTrack(s())).toBe('world3');
     useApp.setState({ interior: null, bossFight: 'w3-spire' });

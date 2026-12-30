@@ -1,3 +1,5 @@
+import type { Band } from '../../domain/sampling';
+import type { Way } from '../../domain/toll';
 import type { Answer, Os, SetupPath, Verdict } from '../../content/studyKits';
 import type { Outcome } from '../../domain/duels';
 import type { Mark } from '../../domain/ledger';
@@ -139,6 +141,10 @@ export interface Visit {
   readonly cup: { readonly station: string; readonly poured: number; readonly size: number; readonly guess: 'fresh' | 'old' | 'neither' | null; readonly share: number };
   /** The Duelling Heads: the duel shown (null: the first), and per duel the guess (absent: its results stay hidden), the round shown and the claims judged. */
   readonly duels: { readonly duel: string | null; readonly guess: Readonly<Record<string, Outcome>>; readonly round: Readonly<Record<string, number>>; readonly judged: Readonly<Record<string, Readonly<Record<number, Verdict>>>> };
+  /** The Dice Rug: station, the sentence (by index in the data), the guess per station and sentence (absent: its answer stays hidden), the temperature and the top-p. */
+  readonly dice: { readonly station: string; readonly sentence: number; readonly guess: Readonly<Record<string, Band>>; readonly temperature: number; readonly topP: number };
+  /** The Toll Scale: station, the three guesses (null: not yet, and the sums stay hidden), and what is left behind when the window is full. */
+  readonly toll: { readonly station: string; readonly sent: number | null; readonly last: number | null; readonly way: Way | null; readonly proof: string | null };
 }
 
 export interface Choice {
@@ -189,6 +195,8 @@ export const newVisit = (): Visit => ({
   pool: { station: 'next', letter: 0, guess: null, well: null },
   cup: { station: 'pour', poured: 1, size: 0, guess: null, share: 0 },
   duels: { duel: null, guess: {}, round: {}, judged: {} },
+  dice: { station: 'heat', sentence: 0, guess: {}, temperature: 1, topP: 0.9 },
+  toll: { station: 'receipt', sent: null, last: null, way: null, proof: null },
 });
 
 export function visitReducer(s: Visit, a: VisitAction): Visit {

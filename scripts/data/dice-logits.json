@@ -1,0 +1,1324 @@
+{
+ "about": {
+  "model": "GPT-2 small",
+  "revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+  "vocabulary": 50257,
+  "seed": 3
+ },
+ "prompts": [
+  {
+   "id": "certain",
+   "text": "The United States of",
+   "top": [
+    {
+     "token": " America",
+     "score": -49.8636
+    },
+    {
+     "token": " the",
+     "score": -55.5853
+    },
+    {
+     "token": " Europe",
+     "score": -55.7704
+    },
+    {
+     "token": " A",
+     "score": -56.5352
+    },
+    {
+     "token": " American",
+     "score": -56.7582
+    },
+    {
+     "token": " Great",
+     "score": -56.9279
+    },
+    {
+     "token": " Korea",
+     "score": -57.2996
+    },
+    {
+     "token": " AMERICA",
+     "score": -57.3489
+    },
+    {
+     "token": " Africa",
+     "score": -57.6711
+    },
+    {
+     "token": " Canada",
+     "score": -57.7675
+    },
+    {
+     "token": " God",
+     "score": -57.909
+    },
+    {
+     "token": " a",
+     "score": -57.9226
+    },
+    {
+     "token": " China",
+     "score": -58.0112
+    },
+    {
+     "token": " Asia",
+     "score": -58.0321
+    },
+    {
+     "token": " North",
+     "score": -58.059
+    },
+    {
+     "token": " President",
+     "score": -58.0867
+    },
+    {
+     "token": " Australia",
+     "score": -58.185
+    },
+    {
+     "token": " Israel",
+     "score": -58.2439
+    },
+    {
+     "token": " History",
+     "score": -58.2629
+    },
+    {
+     "token": " Americans",
+     "score": -58.2649
+    },
+    {
+     "token": " Tara",
+     "score": -58.4284
+    },
+    {
+     "token": " Mexico",
+     "score": -58.4311
+    },
+    {
+     "token": " South",
+     "score": -58.4818
+    },
+    {
+     "token": " Japan",
+     "score": -58.5783
+    },
+    {
+     "token": " T",
+     "score": -58.5796
+    },
+    {
+     "token": " Washington",
+     "score": -58.5982
+    },
+    {
+     "token": " Ireland",
+     "score": -58.6367
+    },
+    {
+     "token": " Central",
+     "score": -58.723
+    },
+    {
+     "token": " Empire",
+     "score": -58.7417
+    },
+    {
+     "token": " Amer",
+     "score": -58.7503
+    },
+    {
+     "token": " americ",
+     "score": -58.7996
+    },
+    {
+     "token": " The",
+     "score": -58.8734
+    },
+    {
+     "token": " India",
+     "score": -58.8805
+    },
+    {
+     "token": " USA",
+     "score": -58.9249
+    },
+    {
+     "token": " Americ",
+     "score": -58.9311
+    },
+    {
+     "token": " Nations",
+     "score": -58.9353
+    },
+    {
+     "token": " East",
+     "score": -58.9393
+    },
+    {
+     "token": " Georgia",
+     "score": -58.9524
+    },
+    {
+     "token": " our",
+     "score": -58.9779
+    },
+    {
+     "token": " course",
+     "score": -59.0198
+    }
+   ],
+   "settings": [
+    {
+     "temperature": 0.5,
+     "rest": 0,
+     "cups": [
+      {
+       "topP": 0.5,
+       "size": 1,
+       "rolls": [
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America"
+       ]
+      },
+      {
+       "topP": 0.9,
+       "size": 1,
+       "rolls": [
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America"
+       ]
+      },
+      {
+       "topP": 1,
+       "size": 50257,
+       "rolls": [
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America"
+       ]
+      }
+     ]
+    },
+    {
+     "temperature": 0.7,
+     "rest": 0.000145,
+     "cups": [
+      {
+       "topP": 0.5,
+       "size": 1,
+       "rolls": [
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America"
+       ]
+      },
+      {
+       "topP": 0.9,
+       "size": 1,
+       "rolls": [
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America"
+       ]
+      },
+      {
+       "topP": 1,
+       "size": 50257,
+       "rolls": [
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America"
+       ]
+      }
+     ]
+    },
+    {
+     "temperature": 1,
+     "rest": 0.018102,
+     "cups": [
+      {
+       "topP": 0.5,
+       "size": 1,
+       "rolls": [
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America"
+       ]
+      },
+      {
+       "topP": 0.9,
+       "size": 1,
+       "rolls": [
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America"
+       ]
+      },
+      {
+       "topP": 1,
+       "size": 50257,
+       "rolls": [
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America"
+       ]
+      }
+     ]
+    },
+    {
+     "temperature": 1.5,
+     "rest": 0.525281,
+     "cups": [
+      {
+       "topP": 0.5,
+       "size": 78,
+       "rolls": [
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America",
+        " America"
+       ]
+      },
+      {
+       "topP": 0.9,
+       "size": 9491,
+       "rolls": [
+        " Federation",
+        " America",
+        " Europe",
+        " America",
+        " Glenn",
+        " Africa",
+        " God",
+        " America",
+        " America",
+        " Western"
+       ]
+      },
+      {
+       "topP": 1,
+       "size": 50257,
+       "rolls": [
+        " Growth",
+        " America",
+        " South",
+        " America",
+        " Timothy",
+        " Origin",
+        " Mind",
+        " America",
+        " America",
+        " Arts"
+       ]
+      }
+     ]
+    },
+    {
+     "temperature": 2,
+     "rest": 0.891482,
+     "cups": [
+      {
+       "topP": 0.5,
+       "size": 3560,
+       "rolls": [
+        " Aging",
+        " America",
+        " Fed",
+        " America",
+        " Elliott",
+        " 7",
+        " Hope",
+        " Africa",
+        " Democracy",
+        " cause"
+       ]
+      },
+      {
+       "topP": 0.9,
+       "size": 22577,
+       "rolls": [
+        " Honest",
+        " America",
+        " player",
+        " the",
+        "ma",
+        " Mail",
+        " Season",
+        " people",
+        " Revolution",
+        " Consent"
+       ]
+      },
+      {
+       "topP": 1,
+       "size": 50257,
+       "rolls": [
+        " possible",
+        " America",
+        " Taste",
+        " American",
+        " limbo",
+        " Comedy",
+        " 65",
+        " any",
+        " as",
+        " Israeli"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "favourite",
+   "text": "The traveller opened the",
+   "top": [
+    {
+     "token": " door",
+     "score": -81.3905
+    },
+    {
+     "token": " gate",
+     "score": -83.8343
+    },
+    {
+     "token": " box",
+     "score": -84.3125
+    },
+    {
+     "token": " book",
+     "score": -84.4319
+    },
+    {
+     "token": " package",
+     "score": -84.7251
+    },
+    {
+     "token": " bag",
+     "score": -84.7951
+    },
+    {
+     "token": " doors",
+     "score": -84.8024
+    },
+    {
+     "token": " car",
+     "score": -84.9041
+    },
+    {
+     "token": " front",
+     "score": -84.9523
+    },
+    {
+     "token": " window",
+     "score": -85.1789
+    },
+    {
+     "token": " back",
+     "score": -85.2847
+    },
+    {
+     "token": " gates",
+     "score": -85.6714
+    },
+    {
+     "token": " portal",
+     "score": -85.713
+    },
+    {
+     "token": " mail",
+     "score": -85.8945
+    },
+    {
+     "token": " case",
+     "score": -85.9783
+    },
+    {
+     "token": " lid",
+     "score": -86.0715
+    },
+    {
+     "token": " container",
+     "score": -86.078
+    },
+    {
+     "token": " bottle",
+     "score": -86.285
+    },
+    {
+     "token": " suitcase",
+     "score": -86.3608
+    },
+    {
+     "token": " check",
+     "score": -86.4213
+    },
+    {
+     "token": " vehicle",
+     "score": -86.5492
+    },
+    {
+     "token": " main",
+     "score": -86.5619
+    },
+    {
+     "token": " first",
+     "score": -86.5814
+    },
+    {
+     "token": " letter",
+     "score": -86.5919
+    },
+    {
+     "token": " air",
+     "score": -86.6791
+    },
+    {
+     "token": " hatch",
+     "score": -86.6935
+    },
+    {
+     "token": " trunk",
+     "score": -86.6959
+    },
+    {
+     "token": " fridge",
+     "score": -86.7392
+    },
+    {
+     "token": " passenger",
+     "score": -86.7493
+    },
+    {
+     "token": " shop",
+     "score": -86.7782
+    },
+    {
+     "token": " can",
+     "score": -86.8073
+    },
+    {
+     "token": " envelope",
+     "score": -86.8339
+    },
+    {
+     "token": " backpack",
+     "score": -86.8438
+    },
+    {
+     "token": " way",
+     "score": -86.8464
+    },
+    {
+     "token": " small",
+     "score": -86.8705
+    },
+    {
+     "token": " ticket",
+     "score": -86.9154
+    },
+    {
+     "token": " luggage",
+     "score": -86.9725
+    },
+    {
+     "token": " mailbox",
+     "score": -86.9931
+    },
+    {
+     "token": " paper",
+     "score": -87.004
+    },
+    {
+     "token": " menu",
+     "score": -87.0087
+    }
+   ],
+   "settings": [
+    {
+     "temperature": 0.5,
+     "rest": 0.000551,
+     "cups": [
+      {
+       "topP": 0.5,
+       "size": 1,
+       "rolls": [
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door"
+       ]
+      },
+      {
+       "topP": 0.9,
+       "size": 1,
+       "rolls": [
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door"
+       ]
+      },
+      {
+       "topP": 1,
+       "size": 50257,
+       "rolls": [
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door"
+       ]
+      }
+     ]
+    },
+    {
+     "temperature": 0.7,
+     "rest": 0.022903,
+     "cups": [
+      {
+       "topP": 0.5,
+       "size": 1,
+       "rolls": [
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door"
+       ]
+      },
+      {
+       "topP": 0.9,
+       "size": 3,
+       "rolls": [
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door"
+       ]
+      },
+      {
+       "topP": 1,
+       "size": 50257,
+       "rolls": [
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door"
+       ]
+      }
+     ]
+    },
+    {
+     "temperature": 1,
+     "rest": 0.301553,
+     "cups": [
+      {
+       "topP": 0.5,
+       "size": 3,
+       "rolls": [
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door",
+        " door"
+       ]
+      },
+      {
+       "topP": 0.9,
+       "size": 845,
+       "rolls": [
+        " container",
+        " door",
+        " door",
+        " door",
+        " way",
+        " door",
+        " door",
+        " door",
+        " door",
+        " box"
+       ]
+      },
+      {
+       "topP": 1,
+       "size": 50257,
+       "rolls": [
+        " lock",
+        " door",
+        " gate",
+        " door",
+        " plastic",
+        " gate",
+        " box",
+        " door",
+        " door",
+        " bag"
+       ]
+      }
+     ]
+    },
+    {
+     "temperature": 1.5,
+     "rest": 0.813007,
+     "cups": [
+      {
+       "topP": 0.5,
+       "size": 897,
+       "rolls": [
+        " fl",
+        " door",
+        " baggage",
+        " door",
+        "\n",
+        " black",
+        " long",
+        " box",
+        " gates",
+        " same"
+       ]
+      },
+      {
+       "topP": 0.9,
+       "size": 11483,
+       "rolls": [
+        " interest",
+        " door",
+        " one",
+        " gate",
+        " Pearl",
+        " do",
+        " Library",
+        " container",
+        " watch",
+        " pilot"
+       ]
+      },
+      {
+       "topP": 1,
+       "size": 50257,
+       "rolls": [
+        " lam",
+        " door",
+        " sa",
+        " box",
+        " sandbox",
+        " lever",
+        " iPhone",
+        " air",
+        " register",
+        " woman"
+       ]
+      }
+     ]
+    },
+    {
+     "temperature": 2,
+     "rest": 0.935929,
+     "cups": [
+      {
+       "topP": 0.5,
+       "size": 3253,
+       "rolls": [
+        " attachment",
+        " book",
+        " so",
+        " gates",
+        " submarine",
+        " carry",
+        " down",
+        " cabin",
+        " gap",
+        " bubble"
+       ]
+      },
+      {
+       "topP": 0.9,
+       "size": 19599,
+       "rolls": [
+        " logo",
+        " back",
+        " int",
+        " drawer",
+        " Echo",
+        " Nokia",
+        " Le",
+        " bin",
+        " ground",
+        " pic"
+       ]
+      },
+      {
+       "topP": 1,
+       "size": 50257,
+       "rolls": [
+        " Maze",
+        " portal",
+        " walls",
+        " lock",
+        " cryptocurrency",
+        " palace",
+        " slider",
+        " B",
+        " meat",
+        " 49"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "open",
+   "text": "At night the desert is",
+   "top": [
+    {
+     "token": " full",
+     "score": -106.659
+    },
+    {
+     "token": " a",
+     "score": -106.736
+    },
+    {
+     "token": " filled",
+     "score": -106.9213
+    },
+    {
+     "token": " covered",
+     "score": -107.7275
+    },
+    {
+     "token": " the",
+     "score": -107.7797
+    },
+    {
+     "token": " dark",
+     "score": -108.2423
+    },
+    {
+     "token": " so",
+     "score": -108.3419
+    },
+    {
+     "token": " littered",
+     "score": -108.4595
+    },
+    {
+     "token": " still",
+     "score": -108.5196
+    },
+    {
+     "token": " not",
+     "score": -108.6171
+    },
+    {
+     "token": " dotted",
+     "score": -108.634
+    },
+    {
+     "token": " quiet",
+     "score": -108.7069
+    },
+    {
+     "token": " always",
+     "score": -108.9204
+    },
+    {
+     "token": " cold",
+     "score": -108.9241
+    },
+    {
+     "token": " beautiful",
+     "score": -108.932
+    },
+    {
+     "token": " like",
+     "score": -108.9634
+    },
+    {
+     "token": " lit",
+     "score": -109.0101
+    },
+    {
+     "token": " an",
+     "score": -109.0294
+    },
+    {
+     "token": " hot",
+     "score": -109.1803
+    },
+    {
+     "token": " clear",
+     "score": -109.1999
+    },
+    {
+     "token": " very",
+     "score": -109.2146
+    },
+    {
+     "token": " packed",
+     "score": -109.236
+    },
+    {
+     "token": " thick",
+     "score": -109.267
+    },
+    {
+     "token": " crowded",
+     "score": -109.346
+    },
+    {
+     "token": " silent",
+     "score": -109.355
+    },
+    {
+     "token": " bright",
+     "score": -109.3573
+    },
+    {
+     "token": " as",
+     "score": -109.3708
+    },
+    {
+     "token": " just",
+     "score": -109.3719
+    },
+    {
+     "token": " in",
+     "score": -109.3861
+    },
+    {
+     "token": " often",
+     "score": -109.412
+    },
+    {
+     "token": " barren",
+     "score": -109.4625
+    },
+    {
+     "token": " green",
+     "score": -109.4974
+    },
+    {
+     "token": " deserted",
+     "score": -109.5117
+    },
+    {
+     "token": " rich",
+     "score": -109.5234
+    },
+    {
+     "token": " warm",
+     "score": -109.5283
+    },
+    {
+     "token": " more",
+     "score": -109.5297
+    },
+    {
+     "token": " lush",
+     "score": -109.549
+    },
+    {
+     "token": " almost",
+     "score": -109.603
+    },
+    {
+     "token": " stre",
+     "score": -109.6992
+    },
+    {
+     "token": " flooded",
+     "score": -109.7099
+    }
+   ],
+   "settings": [
+    {
+     "temperature": 0.5,
+     "rest": 0.028358,
+     "cups": [
+      {
+       "topP": 0.5,
+       "size": 2,
+       "rolls": [
+        " a",
+        " full",
+        " full",
+        " full",
+        " a",
+        " full",
+        " full",
+        " full",
+        " full",
+        " a"
+       ]
+      },
+      {
+       "topP": 0.9,
+       "size": 9,
+       "rolls": [
+        " filled",
+        " full",
+        " a",
+        " full",
+        " filled",
+        " a",
+        " a",
+        " full",
+        " full",
+        " a"
+       ]
+      },
+      {
+       "topP": 1,
+       "size": 50257,
+       "rolls": [
+        " filled",
+        " full",
+        " a",
+        " full",
+        " filled",
+        " a",
+        " a",
+        " full",
+        " full",
+        " a"
+       ]
+      }
+     ]
+    },
+    {
+     "temperature": 0.7,
+     "rest": 0.177095,
+     "cups": [
+      {
+       "topP": 0.5,
+       "size": 3,
+       "rolls": [
+        " a",
+        " full",
+        " a",
+        " full",
+        " filled",
+        " a",
+        " a",
+        " full",
+        " full",
+        " a"
+       ]
+      },
+      {
+       "topP": 0.9,
+       "size": 95,
+       "rolls": [
+        " still",
+        " full",
+        " filled",
+        " full",
+        " quiet",
+        " filled",
+        " filled",
+        " full",
+        " a",
+        " filled"
+       ]
+      },
+      {
+       "topP": 1,
+       "size": 50257,
+       "rolls": [
+        " like",
+        " full",
+        " filled",
+        " full",
+        " crowded",
+        " filled",
+        " filled",
+        " full",
+        " a",
+        " the"
+       ]
+      }
+     ]
+    },
+    {
+     "temperature": 1,
+     "rest": 0.512034,
+     "cups": [
+      {
+       "topP": 0.5,
+       "size": 44,
+       "rolls": [
+        " like",
+        " full",
+        " the",
+        " full",
+        " hot",
+        " the",
+        " the",
+        " a",
+        " a",
+        " so"
+       ]
+      },
+      {
+       "topP": 0.9,
+       "size": 850,
+       "rolls": [
+        " dense",
+        " full",
+        " thick",
+        " full",
+        " low",
+        " just",
+        " in",
+        " filled",
+        " the",
+        " surrounded"
+       ]
+      },
+      {
+       "topP": 1,
+       "size": 50257,
+       "rolls": [
+        " here",
+        " full",
+        " deserted",
+        " full",
+        " s",
+        " stre",
+        " flooded",
+        " filled",
+        " dark",
+        " under"
+       ]
+      }
+     ]
+    },
+    {
+     "temperature": 1.5,
+     "rest": 0.819194,
+     "cups": [
+      {
+       "topP": 0.5,
+       "size": 428,
+       "rolls": [
+        " literally",
+        " a",
+        " red",
+        " filled",
+        " laid",
+        " r",
+        " no",
+        " still",
+        " packed",
+        " called"
+       ]
+      },
+      {
+       "topP": 0.9,
+       "size": 4654,
+       "rolls": [
+        " lo",
+        " filled",
+        " bleak",
+        " dark",
+        " day",
+        " l",
+        " rather",
+        " as",
+        " on",
+        " stunning"
+       ]
+      },
+      {
+       "topP": 1,
+       "size": 50257,
+       "rolls": [
+        " wider",
+        " filled",
+        " fog",
+        " so",
+        " boarded",
+        " brutal",
+        " brilliant",
+        " deserted",
+        " divided",
+        " carved"
+       ]
+      }
+     ]
+    },
+    {
+     "temperature": 2,
+     "rest": 0.9197,
+     "cups": [
+      {
+       "topP": 0.5,
+       "size": 1319,
+       "rolls": [
+        " n",
+        " covered",
+        " back",
+        " quiet",
+        " simple",
+        " ripe",
+        " warmer",
+        " hard",
+        " sometimes",
+        " desert"
+       ]
+      },
+      {
+       "topP": 0.9,
+       "size": 10678,
+       "rolls": [
+        " rewarded",
+        " dotted",
+        " forced",
+        " barren",
+        " guaranteed",
+        " delicious",
+        " ancient",
+        " grey",
+        " s",
+        " covering"
+       ]
+      },
+      {
+       "topP": 1,
+       "size": 50257,
+       "rolls": [
+        " satur",
+        " always",
+        " pitted",
+        " more",
+        " div",
+        " conquered",
+        " cho",
+        " cr",
+        " said",
+        " bold"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

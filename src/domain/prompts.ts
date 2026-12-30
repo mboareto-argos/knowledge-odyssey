@@ -225,14 +225,14 @@ export function twinLanternsPrompt(): string {
   ].join('\n');
 }
 
-/** After the Embers: the World 1 questions the learner missed, asked again (ADR 0027). */
-export function emberReviewPrompt(missed: readonly string[]): string {
+/** After the Embers: the questions the learner missed about the world before, asked again (ADR 0027, ADR 0037). */
+export function emberReviewPrompt(missed: readonly string[], subject: { readonly world: string; readonly topics: string }): string {
   return [
-    'You are my tutor, reviewing World 1 of my Machine Learning journey with me: the learning loop, linear algebra, gradients and descent, probability, and honest evaluation.',
+    `You are my tutor, reviewing ${subject.world} of my Machine Learning journey with me: ${subject.topics}.`,
     LEARNER.profile,
     missed.length
       ? `From memory, I just missed these questions:\n${missed.map((q) => `- ${q}`).join('\n')}`
-      : 'From memory, I just answered twelve questions on World 1 and had them all.',
+      : `From memory, I just answered a round of questions on ${subject.world} and had them all.`,
     '',
     missed.length
       ? 'Ask me each one again, in your own words, one at a time. Wait for my attempt before you explain anything, and then explain only what my answer was missing. When I get one right, ask me a follow-up that uses it in a new situation.'
@@ -378,6 +378,34 @@ export function silverCupPrompt(): string {
     '',
     'Quiz me, one question at a time. Describe a case: how much text the base was trained on, how much new text there is and how far it is from the old. Ask me to predict both validation losses, on the new text and on the old, as fine-tuning goes on, and where I would stop. Then change one thing (the learning rate, the number of steps, or some old text mixed back in) and ask me what moves. Then ask me for a case where training from scratch would be better.',
     'Accept no claim that fine-tuning helped without a comparison with a fresh start, and always ask me about both texts. Never give me the answer before I have tried, and never give me code to copy.',
+    '',
+    'Start with the first question.',
+  ].join('\n');
+}
+
+/** After the Dice Rug: temperature, top-p and the draw (ADR 0037). */
+export function diceRugPrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I have just watched temperature and top-p reshape the next-token chances of a small language model, and rolled the same dice ten times.',
+    '',
+    'Quiz me, one question at a time. Give me three or four small whole-number scores and ask me for the chances at temperature 1, then what a lower and a higher temperature do to them, then which tokens a top-p of 0.9 keeps and their chances once shared again. Then describe a task (extracting a date, naming a product) and ask me which setting I would try, and how I would test it.',
+    'Accept no number without its working. If I say that a hosted model accepts these parameters, ask me for the page of its documentation that says so. Never give me the answer before I have tried, and never give me code to copy.',
+    '',
+    'Start with the first question.',
+  ].join('\n');
+}
+
+/** After the Toll Scale: the cost of a conversation, its window, and what a test proves (ADR 0037). */
+export function tollScalePrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I have just weighed a conversation with a language model: every turn sends the whole history again, the window must hold the answer too, and a few right answers prove little.',
+    '',
+    'Quiz me, one question at a time. Invent the lengths of the instructions, the questions and the answers, and prices in made-up coins, and ask me for the tokens sent on one turn, then over the whole conversation, then the bill. Then give me a window and ask which turn no longer fits, and what I would leave behind. Then give me a count of right answers and ask what it lets me claim.',
+    'Accept no total without its sum, and no claim about accuracy without the number of trials. Do not quote a real price or a real window from memory. Never give me the answer before I have tried, and never give me code to copy.',
     '',
     'Start with the first question.',
   ].join('\n');

@@ -130,6 +130,7 @@ const GROVE: StudyKit = {
     reference: { title: 'Dive into Deep Learning — Multilayer Perceptrons', url: 'https://d2l.ai/chapter_multilayer-perceptrons/mlp.html', kind: 'book', note: "Read 'Limits of Linear Models: The XOR Problem' and 'Hidden Layers', down to 'Solving XOR with Two ReLU Units'." },
   },
   embers: {
+    subject: { world: 'World 1', topics: 'the learning loop, linear algebra, gradients and descent, probability, and honest evaluation' },
     intro: 'Questions from World 1, one at a time, starting from the checks you marked weakest. Answer each on paper first, then turn it over and say honestly whether you had it. What you miss shows where it was taught.',
     cards: [
       { id: 'loop', node: 'w1-camp', check: 'loop', point: 'journey-map', q: 'Name the four parts of the learning loop, and what each one does.', a: 'Data (the examples), a model (a function with parameters), a loss (how wrong its predictions are) and an optimiser (which changes the parameters to lower the loss); then round again.' },

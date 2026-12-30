@@ -144,6 +144,17 @@ describe('interiors', () => {
     expect(hollow.route).toEqual(['shed-scales', 'duelling-heads', 'strata-shelf', 'questioning-stump', 'regrowth-bed', 'whispering-hollow', 'root-archive']);
     // The middle of the cavern stays open, for the five root rings (ADR 0036).
     for (let x = 110; x <= 242; x += 4) for (let y = 104; y <= 152; y += 4) expect(canStand(hollow, x, y), `rings at ${x},${y}`).toBe(true);
+    const caravan = interiorOf('w3-camp')!;
+    expect(caravan.name).toBe('The Caravan Rest');
+    expect([caravan.width, caravan.height]).toEqual([384, 224]);
+    expect(caravan.points).toHaveLength(10);
+    expect(caravan.npcs.map((n) => n.id)).toEqual(['caravan-master']);
+    expect(caravan.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'explorable', 'explorable', 'explorable', 'kit', 'lesson', 'mentor', 'practice', 'resources']);
+    expect(caravan.points.filter((p) => p.kind === 'explorable').map((p) => p.widget).sort()).toEqual(['emberReview', 'loadedDice', 'tollScale']);
+    expect(caravan.route).toEqual(['embers', 'supply-chest', 'saddlebags', 'toll-scale', 'dice-rug', 'story-rug', 'letter-desk', 'listening-well', 'road-banner']);
+    // The caravan opens World 03: a checkpoint, so it starts with the fire; its kit (a key and a spending limit) comes before any call (ADR 0037).
+    expect(JOURNEY.nodes.find((n) => n.id === 'w3-camp')!.kind).toBe('checkpoint');
+    for (let y = 160; y <= 206; y += 2) expect(canStand(caravan, 192, y), `trail at ${y}`).toBe(true);
     // Three rows of four columns, one row per layer, either side of a clear aisle from the door to the altar.
     for (let y = 76; y <= 182; y += 2) expect(canStand(shrine, 160, y), `aisle at ${y}`).toBe(true);
   });
@@ -263,7 +274,7 @@ describe('interiors', () => {
   });
 
   it('suggest a route through every point but the mentor, once each', () => {
-    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!, interiorOf('w1-stones')!, interiorOf('w1-guardian')!, interiorOf('w2-camp')!, interiorOf('w2-shrine')!, interiorOf('w2-tree')!, interiorOf('w2-hut')!, interiorOf('w2-trial')!, interiorOf('w2-well')!, interiorOf('w2-hydra')!]) {
+    for (const d of [interiorOf('w1-camp')!, interiorOf('w1-observatory')!, interiorOf('w1-cottage')!, interiorOf('w1-yard')!, interiorOf('w1-stones')!, interiorOf('w1-guardian')!, interiorOf('w2-camp')!, interiorOf('w2-shrine')!, interiorOf('w2-tree')!, interiorOf('w2-hut')!, interiorOf('w2-trial')!, interiorOf('w2-well')!, interiorOf('w2-hydra')!, interiorOf('w3-camp')!]) {
       const others = d.points.filter((p) => p.kind !== 'mentor').map((p) => p.id);
       expect([...d.route!].sort(), d.place).toEqual(others.sort());
     }
@@ -438,6 +449,30 @@ describe('interiors', () => {
     for (const f of frames) expect([f.width, f.height]).toEqual([18, 28]);
     // Standing, breathing, blinking and raising the pole to a lantern: four different pictures, standing first and last.
     expect(new Set(frames.map((f) => f.data.join())).size).toBe(4);
+    expect(frames[0]!.data.join()).toBe(frames[frames.length - 1]!.data.join());
+  });
+
+  it('the Caravan Rest moves: the fire, two lanterns, the scale, the banner, the well and the camel, and the Caravan Master has five poses (ADR 0037)', () => {
+    const d = interiorOf('w3-camp')!;
+    const art = interiorArt(d);
+    const box = (id: string) => d.points.find((p) => p.id === id)!.box;
+    const moving = art.props.filter((q) => q.frames);
+    expect(moving).toHaveLength(7);
+    for (const q of moving) expect(new Set(q.frames!.map((f) => f.data.join())).size, `prop at ${q.x},${q.y}`).toBeGreaterThan(2);
+    // Each sits at its point's box, its foot on the box's: the fire and the scale only rise above theirs.
+    for (const id of ['embers', 'toll-scale', 'road-banner', 'listening-well', 'saddlebags']) {
+      const r = box(id);
+      expect(moving.some((q) => q.x === r.x && q.buf.width === r.w && q.y + q.buf.height === r.y + r.h && q.y <= r.y), id).toBe(true);
+    }
+    // The lanterns hang in the tent, behind the Caravan Master.
+    for (const q of moving.filter((m) => m.buf.width === 9)) expect(q.baseY).toBeLessThan(d.npcs[0]!.at.y);
+    // The last hour of sun: the fire flickers, the room keeps its daylight.
+    expect(art.flicker).toHaveLength(1);
+    expect(art.grade.ambient).toBe(0);
+    const frames = personFrames('caravanMaster');
+    for (const f of frames) expect([f.width, f.height]).toEqual([18, 28]);
+    // Standing, breathing, blinking and two strokes of the pen in the account book, standing first and last.
+    expect(new Set(frames.map((f) => f.data.join())).size).toBe(5);
     expect(frames[0]!.data.join()).toBe(frames[frames.length - 1]!.data.join());
   });
 
