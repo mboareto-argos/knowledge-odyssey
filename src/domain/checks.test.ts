@@ -122,7 +122,16 @@ describe('check content', () => {
       ['two-phases', 'explainWithoutNotes'],
       ['paper', 'englishPractice'],
     ]);
-    expect(J.nodes.filter((n) => n.checks?.length).map((n) => n.id)).toEqual(['w1-camp', 'w1-library', 'w1-observatory', 'w1-cottage', 'w1-stones', 'w1-yard', 'w2-camp', 'w2-shrine', 'w2-tree', 'w2-hut', 'w2-well', 'w2-trial']);
+    // World 03 starts with the Caravan Rest (ADR 0037).
+    expect(node('w3-camp').checks!.map((c) => [c.id, c.activity])).toEqual([
+      ['recall-w2', 'activeReview'],
+      ['client', 'activeReview'],
+      ['dice', 'activeReview'],
+      ['haystack', 'activeReview'],
+      ['limits', 'explainWithoutNotes'],
+      ['review-talk', 'englishPractice'],
+    ]);
+    expect(J.nodes.filter((n) => n.checks?.length).map((n) => n.id)).toEqual(['w1-camp', 'w1-library', 'w1-observatory', 'w1-cottage', 'w1-stones', 'w1-yard', 'w2-camp', 'w2-shrine', 'w2-tree', 'w2-hut', 'w2-well', 'w2-trial', 'w3-camp']);
   });
 
   it('refuses a check on an activity the place does not have, or the same id twice', () => {

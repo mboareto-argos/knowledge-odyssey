@@ -12,6 +12,7 @@ type Setup = NonNullable<StudyKit['setup']>;
 export function Kit({ setup, s, update, journal }: { setup: Setup; s: Visit['kit']; update: Update<'kit'>; journal?: { label: string; go(): void } }) {
   const [ai, setAi] = useState<AssistantId>('chatgpt');
   const steps = setup[s.path];
+  const labels = setup.paths ?? SETUP_PATH_LABEL;
   const done = steps.filter((_, i) => s.checked[`${s.path}:${i}`]).length;
   const prompt = useMemo(() => setupHelpPrompt(s.os, s.path, setup.check.code, setup.goal), [s.os, s.path, setup.check.code, setup.goal]);
   return (
@@ -21,7 +22,7 @@ export function Kit({ setup, s, update, journal }: { setup: Setup; s: Visit['kit
       <div className="kit-tabs" role="tablist" aria-label="Your situation">
         {SETUP_PATHS.map((p) => (
           <button key={p} type="button" role="tab" aria-selected={s.path === p} className={s.path === p ? 'on' : ''} onClick={() => update((k) => ({ ...k, path: p }))}>
-            {SETUP_PATH_LABEL[p]}
+            {labels[p]}
           </button>
         ))}
       </div>
@@ -30,7 +31,7 @@ export function Kit({ setup, s, update, journal }: { setup: Setup; s: Visit['kit
       <h3>
         Steps · {done}/{steps.length}
       </h3>
-      <ol className="kit-steps" role="tabpanel" aria-label={SETUP_PATH_LABEL[s.path]}>
+      <ol className="kit-steps" role="tabpanel" aria-label={labels[s.path]}>
         {steps.map((st, i) => {
           const key = `${s.path}:${i}`;
           const cmd = commandFor(st, s.os);

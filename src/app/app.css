@@ -899,6 +899,11 @@ canvas.pixel { image-rendering: pixelated; image-rendering: crisp-edges; display
 .stones-plot .g6 { fill: #ff9f45; }
 .stones-plot .g7 { fill: #e8e4f2; }
 .loop-table tr.on th { color: var(--gold); }
+.dice-chances .bar { display: block; width: auto; min-width: 40px; max-width: none; height: 8px; border-width: 1px; }
+.dice-chances td:last-child { width: 40%; }
+.loop-table.toll-bills { font-size: 12px; }
+.loop-table.toll-bills th, .loop-table.toll-bills td { padding-inline: 3px; }
+.dice-rolls { margin: 0 0 8px; padding-left: 26px; font-size: 13px; }
 .loop-plot .off-chart { fill: var(--rose); font-size: 11px; }
 .key { font-size: 10px; }
 .train-key { color: var(--neon); }

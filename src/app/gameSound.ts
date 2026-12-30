@@ -43,6 +43,7 @@ const ROOM_THEME: Readonly<Record<string, TrackId>> = {
   'w2-trial': 'trial2',
   'w2-well': 'well2',
   'w2-hydra': 'titan2',
+  'w3-camp': 'camp3',
 };
 /** A boss's fight, wherever it is opened: its room's theme with drums (the guardian's, the Titan's), or its own (a boss with no room yet). */
 const FIGHT_THEME: Readonly<Record<string, TrackId>> = { 'w1-guardian': 'guardianFight1', 'w2-hydra': 'hydra2', 'w3-spire': 'devourer3', 'w4-kraken': 'overlord4', 'w5-colossus': 'colossus5', 'w6-singularity': 'singularity6' };
@@ -89,6 +90,7 @@ const ROOM_FLOOR: Readonly<Record<string, Surface>> = {
   'w2-trial': 'stone',
   'w2-well': 'dirt',
   'w2-hydra': 'dirt',
+  'w3-camp': 'dirt',
 };
 export const floorOf = (room: string | null): Surface => (room ? (ROOM_FLOOR[room] ?? 'stone') : 'dirt');
 

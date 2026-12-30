@@ -131,7 +131,7 @@ describe('the grove’s prompts', () => {
 
   it('the widgets’ three prompts carry the learner’s profile, never hand over code or answers, and end on what to do first', () => {
     const [first, twins] = [firstLanternPrompt(), twinLanternsPrompt()];
-    for (const t of [first, twins, emberReviewPrompt([])]) expect(t).toContain(LEARNER.profile);
+    for (const t of [first, twins, emberReviewPrompt([], kit.embers!.subject)]) expect(t).toContain(LEARNER.profile);
     expect(first).toContain('whether the weights will change');
     expect(first).toContain('Never give me code to copy');
     expect(first.endsWith('Start with the first problem.')).toBe(true);
@@ -141,11 +141,11 @@ describe('the grove’s prompts', () => {
 
   it('the Embers’ prompt asks again only what was missed, and never answers before an attempt', () => {
     const missed = kit.embers!.cards.slice(0, 2).map((c) => c.q);
-    const t = emberReviewPrompt(missed);
+    const t = emberReviewPrompt(missed, kit.embers!.subject);
     for (const q of missed) expect(t).toContain(`- ${q}`);
     expect(t).toContain('Never give me the answer before I have tried.');
     expect(t.endsWith('Ask me the first question.')).toBe(true);
-    expect(emberReviewPrompt([])).toContain('had them all');
+    expect(emberReviewPrompt([], kit.embers!.subject)).toContain('had them all');
   });
 });
 

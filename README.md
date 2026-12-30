@@ -137,7 +137,8 @@ Universe* in E dorian (a breathing pad, a heartbeat, fireflies), a variation for
 its many-headed boss, which wakes the theme of its room (`npx tsx scripts/world2-preview.ts` and
 `scripts/world2-rooms-preview.ts <out.wav>`). World 3 has *The
 LLM Frontier* in G mixolydian (a harpsichord copying out, strings, a choir) and *The Knowledge Devourer*, who swallows
-its motif and spits it out backwards (`npx tsx scripts/world3-preview.ts <out.wav>`). World 4 has *Agentic Realms* in
+its motif and spits it out backwards; its first room, the caravan's camp, has *The oracles' road*, a plucked string,
+a hand drum and a flute (`npx tsx scripts/world3-preview.ts <out.wav>`). World 4 has *Agentic Realms* in
 A minor (an organ sea, rowing, a flute) and *The Autonomous Overlord*, whose arms each loop on their own count
 (`npx tsx scripts/world4-preview.ts <out.wav>`). World 5 has *The Production Empire* in C minor (a pulsing bass,
 machinery, hammers) and *The Production Colossus*, whose power fails for two bars and comes back at full load
@@ -428,6 +429,16 @@ Stage 4 is in: the final art and the music. The Titan's three heads speak in tur
 last fight's ratings; after the victory the heads rest, the roof opens to World 02's first daylight and the *Attention Core*
 hangs over the rings. The hut, the trial, the well and the hollow each have their own music, and the fight takes over from the
 hollow's at the same point.
+
+**The Caravan Rest** (ADR 0037), World 03's checkpoint and its first room, was built in four stages
+(`docs/proposals/w3-camp-adaptive.md`): it reviews World 02 and teaches the use of hosted models (tokens, cost, sampling and context).
+Stage 1 is in: a caravan's camp at golden hour, as a blockout, with the Caravan Master and ten points.
+Stage 2 is in: the review in four parts with six checks, seven units, the Supply Chest (a key kept out of the code, a spending limit, or a local
+model with neither) and the Embers again, with twelve cards on World 02.
+Stage 3 is in: the Dice Rug, where temperature and top-p load the next-token chances GPT-2 small gave three sentences (recorded offline by
+`scripts/dice-logits.ts`), and the Toll Scale, with the receipt of a conversation, the window it must fit in and what a count of hits proves.
+Stage 4 is in: the final art, the last hour of sun over a striped tent, a burning fire, a chewing camel and the city of scribes on the
+horizon, and the room's own music.
 
 The room shows at whole-number scales, never below 2×; when it does not fit, the camera follows the explorer.
 

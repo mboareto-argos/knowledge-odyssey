@@ -28,6 +28,8 @@ export const trialCheck = (check: string): Source => ({ kind: 'check', node: 'w2
 export const w2Evidence = (room: 'shrine' | 'tree' | 'hut' | 'trial', activity: ActivityKind): Source => ({ kind: 'evidence', node: `w2-${room}`, activity });
 /** The Guardian defeated: World 01 is behind the learner (ADR 0027). */
 export const guardianDefeated: Source = { kind: 'evidence', node: 'w1-guardian', activity: 'bossPassed' };
+/** The Titan defeated: World 02 is behind the learner (ADR 0037). */
+export const titanDefeated: Source = { kind: 'evidence', node: 'w2-hydra', activity: 'bossPassed' };
 /** A check the Titan's list reads, by its room's short name. */
 export const w2At = (room: 'shrine' | 'tree' | 'hut' | 'trial', check: string) => ({ node: `w2-${room}`, check });
 /** A check the Guardian's list reads, by its room's short name. */
@@ -43,6 +45,7 @@ export const CALC_SILVER = { skill: 'calculus', level: 'silver' } as const;
 export const CALC_GOLD = { skill: 'calculus', level: 'gold' } as const;
 export const PROB_BRONZE = { skill: 'probability', level: 'bronze' } as const;
 export const PROB_SILVER = { skill: 'probability', level: 'silver' } as const;
+export const PROB_GOLD = { skill: 'probability', level: 'gold' } as const;
 export const ML_BRONZE = { skill: 'machine-learning', level: 'bronze' } as const;
 export const ML_SILVER = { skill: 'machine-learning', level: 'silver' } as const;
 export const SPEAKING_BRONZE = { skill: 'speaking', level: 'bronze' } as const;

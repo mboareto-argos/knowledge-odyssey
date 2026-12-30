@@ -7,6 +7,7 @@ import type { WellData } from '../../domain/bigram';
 import type { HutData } from '../../domain/tokens';
 import { GATES, type GroveData } from '../../domain/perceptron';
 import type { DuelData } from '../../domain/duels';
+import type { DiceData } from '../../domain/sampling';
 import { ACTIVITY_XP, type ActivityKind } from '../balance';
 import { ResourceSchema } from '../schema';
 import { SKILL_LEVELS } from '../skills';
@@ -50,6 +51,8 @@ const SetupKit = z.object({
   intro: z.string().min(1),
   /** What the environment should hold, for the setup-help prompt (the camp's NumPy kit when left out). */
   goal: z.string().min(1).optional(),
+  /** What the two paths are called here (New setup / I already have Python when left out). */
+  paths: z.object({ fresh: z.string().min(1), existing: z.string().min(1) }).optional(),
   fresh: z.array(SetupStep).min(1),
   existing: z.array(SetupStep).min(1),
   /** The cell that proves the kit works, and what it should print. */
@@ -630,6 +633,45 @@ const Cup = z.object({
 });
 
 /**
+ * The Dice Rug (ADR 0037): a real model's next token under a temperature and a
+ * top-p, recorded offline by scripts/dice-logits.ts. Each station has an
+ * answer for every sentence, shown after the guess, and a closing line.
+ */
+const Dice = z
+  .object({
+    data: z.custom<DiceData>((v) => (v as DiceData)?.sentences?.length > 1 && (v as DiceData).sentences.every((x) => x.settings.length > 1 && x.settings.every((y) => y.chances.length === x.tokens.length)), { message: 'dice: at least two sentences, each at several temperatures' }),
+    stations: z.array(Station).min(1),
+    answers: z.record(z.string(), z.record(z.string(), z.string().min(1))),
+    closing: z.record(z.string(), z.string().min(1)),
+    text: z.object({ model: z.string().min(1), rolls: z.string().min(1) }),
+    reference: Link,
+  })
+  .superRefine((d, ctx) => {
+    for (const st of d.stations) {
+      if (!d.closing[st.id]) ctx.addIssue({ code: 'custom', message: `dice: ${st.id} has no closing line` });
+      for (const x of d.data.sentences) if (!d.answers[st.id]?.[x.id]) ctx.addIssue({ code: 'custom', message: `dice: ${st.id} has no answer for ${x.id}` });
+    }
+  });
+
+/** The Toll Scale (ADR 0037): a conversation's receipt, the window it must fit in, and what a count of hits proves. */
+const Positive = z.number().positive();
+const Leave = z.object({ label: z.string().min(1), lost: z.string().min(1) });
+const Toll = z.object({
+  talk: z.object({ instructions: Positive, question: Positive, answer: Positive, priceIn: Positive, priceOut: Positive, cacheRead: Positive, cacheWrite: Positive }),
+  bills: z.array(z.number().int().min(4)).min(1),
+  window: Positive,
+  /** The length of the summary, and how many turns are kept whole beside it. */
+  summary: Positive,
+  keep: z.number().int().positive(),
+  ways: z.object({ cut: Leave, summary: Leave, restart: Leave }),
+  trials: z.array(z.object({ hits: z.number().int().min(1), tries: z.number().int().positive() })).min(2),
+  claim: z.number().gt(0).lt(1),
+  stations: z.array(Station).min(1),
+  text: z.object({ sent: z.string().min(1), parts: z.string().min(1), bill: z.string().min(1), cache: z.string().min(1), load: z.string().min(1), proof: z.string().min(1), trials: z.string().min(1) }),
+  reference: Link,
+});
+
+/**
  * The Duelling Heads (ADR 0036): pairs of architectures trained offline by
  * scripts/titan_duels.py. A duel has one round or more (the same pair under
  * another condition), and claims to judge from its results alone.
@@ -683,6 +725,8 @@ const Flames = z.object({
  * miss back to its room. Nothing a learner does with the cards is saved.
  */
 const Embers = z.object({
+  /** What is reviewed, for the tutor's prompt: the world's name, and its topics in a phrase. */
+  subject: z.object({ world: z.string().min(1), topics: z.string().min(1) }),
   intro: z.string().min(1),
   cards: z
     .array(
@@ -739,6 +783,8 @@ export const StudyKitSchema = z
     pool: Pool.optional(),
     cup: Cup.optional(),
     duels: Duels.optional(),
+    dice: Dice.optional(),
+    toll: Toll.optional(),
     embers: Embers.optional(),
     /** Extra rules for this place's lesson prompts (none: the prompts are the shared ones). */
     tutor: z.array(z.string().min(1)).min(1).optional(),
