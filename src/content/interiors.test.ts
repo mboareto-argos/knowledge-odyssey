@@ -155,6 +155,19 @@ describe('interiors', () => {
     // The caravan opens World 03: a checkpoint, so it starts with the fire; its kit (a key and a spending limit) comes before any call (ADR 0037).
     expect(JOURNEY.nodes.find((n) => n.id === 'w3-camp')!.kind).toBe('checkpoint');
     for (let y = 160; y <= 206; y += 2) expect(canStand(caravan, 192, y), `trail at ${y}`).toBe(true);
+    const hall = interiorOf('w3-scriptorium')!;
+    expect(hall.name).toBe('The Scriptorium');
+    expect([hall.width, hall.height]).toEqual([384, 224]);
+    expect(hall.points).toHaveLength(10);
+    expect(hall.npcs.map((n) => n.id)).toEqual(['master-scribe']);
+    expect(hall.points.map((p) => p.kind).sort()).toEqual(['archive', 'english', 'explorable', 'explorable', 'explorable', 'kit', 'lesson', 'mentor', 'practice', 'resources']);
+    // One widget for each subject of the place: prompts, schemas, tools (ADR 0038).
+    expect(hall.points.filter((p) => p.kind === 'explorable').map((p) => p.widget)).toEqual(['proofDesk', 'stencilPress', 'courierWindow']);
+    expect(hall.route).toEqual(['ink-cabinet', 'scroll-wall', 'lectern', 'proof-desk', 'stencil-press', 'courier-window', 'copying-bench', 'speaking-niche', 'great-ledger']);
+    expect(JOURNEY.nodes.find((n) => n.id === 'w3-scriptorium')!.kind).toBe('main');
+    // From the door, through the dome's light and between the rill's two arms, to the Master Scribe.
+    for (let y = 104; y <= 206; y += 2) expect(canStand(hall, 192, y), `hall at ${y}`).toBe(true);
+    for (const x of [80, 300]) expect(canStand(hall, x, 128), `rill at ${x}`).toBe(false);
     // Three rows of four columns, one row per layer, either side of a clear aisle from the door to the altar.
     for (let y = 76; y <= 182; y += 2) expect(canStand(shrine, 160, y), `aisle at ${y}`).toBe(true);
   });
@@ -473,6 +486,28 @@ describe('interiors', () => {
     for (const f of frames) expect([f.width, f.height]).toEqual([18, 28]);
     // Standing, breathing, blinking and two strokes of the pen in the account book, standing first and last.
     expect(new Set(frames.map((f) => f.data.join())).size).toBe(5);
+    expect(frames[0]!.data.join()).toBe(frames[frames.length - 1]!.data.join());
+  });
+
+  it('the Scriptorium moves: the press, the pigeon, two scribes, a scroll, the water and the dust, and the Master Scribe has six poses (ADR 0038)', () => {
+    const d = interiorOf('w3-scriptorium')!;
+    const art = interiorArt(d);
+    const moving = art.props.filter((q) => q.frames);
+    expect(moving).toHaveLength(8);
+    for (const q of moving) expect(new Set(q.frames!.map((f) => f.data.join())).size, `prop at ${q.x},${q.y}`).toBeGreaterThan(2);
+    // Every point but the Master Scribe has its furniture, exactly on its box.
+    for (const p of d.points.filter((q) => q.kind !== 'mentor')) {
+      const r = p.box;
+      expect(art.props.some((q) => q.x === r.x && q.y === r.y && q.buf.width === r.w && q.buf.height === r.h && q.baseY === r.y + r.h), p.id).toBe(true);
+    }
+    for (const id of ['stencil-press', 'courier-window']) expect(moving.some((q) => q.x === d.points.find((p) => p.id === id)!.box.x), id).toBe(true);
+    // Late afternoon: the room keeps its daylight, and nothing flickers.
+    expect(art.flicker).toBeUndefined();
+    expect(art.grade.ambient).toBe(0);
+    const frames = personFrames('masterScribe');
+    for (const f of frames) expect([f.width, f.height]).toEqual([18, 28]);
+    // Standing, breathing, blinking, and the seal raised, pressed and lifted from its mark, standing first and last.
+    expect(new Set(frames.map((f) => f.data.join())).size).toBe(6);
     expect(frames[0]!.data.join()).toBe(frames[frames.length - 1]!.data.join());
   });
 

@@ -114,6 +114,9 @@ describe('the music', () => {
     useApp.setState({ interior: 'w3-camp' });
     expect(musicTrack(s())).toBe('camp3');
     expect(floorOf('w3-camp')).toBe('dirt');
+    useApp.setState({ interior: 'w3-scriptorium' });
+    expect(musicTrack(s())).toBe('scriptorium3');
+    expect(floorOf('w3-scriptorium')).toBe('stone');
     useApp.setState({ interior: 'w3-spire' });
     expect(musicTrack(s())).toBe('world3');
     useApp.setState({ interior: null, bossFight: 'w3-spire' });

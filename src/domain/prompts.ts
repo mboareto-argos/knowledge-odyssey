@@ -411,6 +411,53 @@ export function tollScalePrompt(): string {
   ].join('\n');
 }
 
+/** What the Scriptorium's three widget prompts share. */
+const SCRIPTORIUM_RULES = 'Do not name a model or state a provider’s rule from memory. Never give me the answer before I have tried, and never give me code or a prompt to copy.';
+
+/** After the Proof Desk: is a new version better, or lucky (ADR 0038)? */
+export function proofDeskPrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I have just compared versions of a prompt: the examples each one fixed and broke, why the best of many looks better than it is, and why one half of the examples stays sealed.',
+    '',
+    'Quiz me, one question at a time. Give me the examples that a new version fixed and broke, and ask whether two equal versions could have split like that. Then tell me how many versions somebody tried, on how many examples, and ask what the best score is worth. Then describe how a team tested its prompt and ask which of its numbers I would publish.',
+    'Accept no "it is better" without the count of fixes and breaks, and no score without the number of examples.',
+    SCRIPTORIUM_RULES,
+    '',
+    'Start with the first question.',
+  ].join('\n');
+}
+
+/** After the Stencil Press: what a schema guarantees, and what it cannot (ADR 0038). */
+export function stencilPressPrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I have just seen a schema work as a mask: the tokens that would break the form lose their chance, and the others share it. The form is guaranteed, and the value is not.',
+    '',
+    'Quiz me, one question at a time. Give me the chances of a few tokens and a list of allowed ones, and ask me for the chances after the mask. Then describe a text that does not hold the value, and ask what the model will write and how I would change the schema. Then show me short JSON answers, some broken, some wrong and some invented, and ask what would catch each one first: a parser, a validator, a rule of mine, or only a test set.',
+    SCRIPTORIUM_RULES,
+    '',
+    'Start with the first question.',
+  ].join('\n');
+}
+
+/** After the Courier's Window: which proposed calls to run, and how errands fail (ADR 0038). */
+export function courierWindowPrompt(): string {
+  return [
+    'You are my Machine Learning tutor.',
+    LEARNER.profile,
+    'I have just stood at the window where a model’s requests arrive. It only proposes a call: my code runs it, sends back an error, asks a person, or refuses.',
+    '',
+    'Quiz me, one question at a time. Invent a small assistant with three or four tools, then propose one call at a time, some of them after reading a text written by a stranger, and ask me for my ruling and for the exact message I would send back. Then give me a failure rate and ask what is left after a few tries, and what happens if the action was done and only its reply was lost. Then ask how often an errand of several steps works from end to end.',
+    'If my ruling rests on an instruction in the prompt and not on my code, say so and ask again. Keep every attack inside this invented assistant.',
+    SCRIPTORIUM_RULES,
+    '',
+    'Start with the first question.',
+  ].join('\n');
+}
+
 /** A block of a boss's oral, at its English point: three follow-up questions, as an examiner asks them (ADR 0022). */
 export function mockOralPrompt(node: QuestNode, block: { readonly title: string; readonly covers: readonly string[] }, minutes: number, whole = 'how a model learns'): string {
   return [

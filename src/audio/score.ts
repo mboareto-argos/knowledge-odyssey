@@ -57,6 +57,7 @@ export type ThemeName =
   | 'hydra2'
   | 'world3'
   | 'camp3'
+  | 'scriptorium3'
   | 'devourer3'
   | 'world4'
   | 'overlord4'
@@ -916,6 +917,36 @@ function camp3(): Theme {
 }
 
 /**
+ * The copyists' canon — the Scriptorium. G mixolydian at 78 bpm, sixteen bars
+ * (49 s): quiet eighths on the harpsichord are the pens, low strings the hall.
+ * One hand writes World 3's motif; a plucked string copies it a bar later, ten
+ * steps lower, twice, the second time from C. A flute sings between them, and
+ * a dull knock seals the sheet at the end of every fourth bar.
+ */
+function scriptorium3(): Theme {
+  const { G, F, C, Am, Dm } = W3;
+  const bars: Chord[] = [G, F, G, Dm, C, G, F, G, C, G, F, C, Am, Dm, F, G];
+  const notes: Note[] = [];
+  held(notes, bars, 'strings', 0.34);
+  bars.forEach((c, bar) => {
+    const at = bar * 4;
+    const canon = (bar >= 2 && bar < 6) || (bar >= 8 && bar < 12);
+    notes.push({ at, len: 3.6, midi: midi(c.bass), inst: 'bass', vel: 0.55 });
+    // The pens: seven strokes, then the hand lifts. Softer under the canon.
+    const up = [...c.tones.map(midi), midi(c.tones[0]!) + 12];
+    [0, 1, 2, 3, 2, 1, 2].forEach((i, e) => notes.push({ at: at + e * 0.5, len: 0.4, midi: up[i]! + 12, inst: 'harpsichord', vel: (canon ? 0.17 : 0.32) * (e % 2 ? 0.8 : 1) }));
+    if (bar % 4 === 3) notes.push({ at: at + 3, len: 0.3, midi: midi('G1'), inst: 'kick', vel: 0.28 }, { at: at + 3, len: 0.1, midi: midi('D4'), inst: 'knock', vel: 0.3 });
+  });
+  for (const [from, k] of [[8, 0], [32, 3]] as const) {
+    tune(notes, 'harpsichord', 0.72, W3_MOTIF, from, k, 0, W3_SCALE);
+    tune(notes, 'pluck', 0.85, W3_MOTIF, from + 4, k - 10, 0, W3_SCALE);
+  }
+  tune(notes, 'flute', 0.42, [[0, 'A4', 2], [2, 'C5', 2], [4, 'B4', 3]], 24);
+  tune(notes, 'flute', 0.5, [[0, 'E5', 2], [2, 'C5', 2], [4, 'D5', 1.5], [5.5, 'F5', 0.5], [6, 'A4', 2], [8, 'C5', 2], [10, 'A4', 2], [12, 'B4', 3]], 48);
+  return { id: 'scriptorium3', name: 'The copyists’ canon', bpm: 78, beats: 64, scale: W3_SCALE, notes, gain: 2.4 };
+}
+
+/**
  * The Knowledge Devourer — World 3's boss. The same seven notes heard from E
  * (phrygian, darker), 108 bpm, twenty-four bars (53 s), drums throughout: a
  * bass that sinks, a low choir, string stabs; the motif swallowed — two steps
@@ -1278,6 +1309,7 @@ export const THEMES = {
   hydra2: hydra2(),
   world3: world3(),
   camp3: camp3(),
+  scriptorium3: scriptorium3(),
   devourer3: devourer3(),
   world4: world4(),
   overlord4: overlord4(),

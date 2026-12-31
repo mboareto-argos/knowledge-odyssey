@@ -14,6 +14,7 @@ import { PLACE_KIT as trial } from './kits/w2-trial';
 import { PLACE_KIT as well } from './kits/w2-well';
 import { PLACE_KIT as titan } from './kits/w2-hydra';
 import { PLACE_KIT as caravan } from './kits/w3-camp';
+import { PLACE_KIT as scriptorium } from './kits/w3-scriptorium';
 
 /**
  * The study material of every place with an interior (ADR 0014). The schema
@@ -24,7 +25,7 @@ import { PLACE_KIT as caravan } from './kits/w3-camp';
 export * from './kits/schema';
 
 /** Every place's kit, in journey order. */
-export const PLACE_KITS: readonly PlaceKit[] = [camp, library, observatory, cottage, yard, stones, guardian, grove, shrine, tree, hut, trial, well, titan, caravan];
+export const PLACE_KITS: readonly PlaceKit[] = [camp, library, observatory, cottage, yard, stones, guardian, grove, shrine, tree, hut, trial, well, titan, caravan, scriptorium];
 
 /** Study material by place id, each kit checked against the schema. Only places with an interior that uses it have entries. */
 export const STUDY_KITS: Readonly<Record<string, StudyKit>> = Object.fromEntries(PLACE_KITS.map((p) => [p.place, StudyKitSchema.parse(p.kit)]));

@@ -138,7 +138,8 @@ its many-headed boss, which wakes the theme of its room (`npx tsx scripts/world2
 `scripts/world2-rooms-preview.ts <out.wav>`). World 3 has *The
 LLM Frontier* in G mixolydian (a harpsichord copying out, strings, a choir) and *The Knowledge Devourer*, who swallows
 its motif and spits it out backwards; its first room, the caravan's camp, has *The oracles' road*, a plucked string,
-a hand drum and a flute (`npx tsx scripts/world3-preview.ts <out.wav>`). World 4 has *Agentic Realms* in
+a hand drum and a flute, and the Scriptorium has *The copyists' canon*, whose motif is copied out by a second voice
+(`npx tsx scripts/world3-preview.ts <out.wav>`). World 4 has *Agentic Realms* in
 A minor (an organ sea, rowing, a flute) and *The Autonomous Overlord*, whose arms each loop on their own count
 (`npx tsx scripts/world4-preview.ts <out.wav>`). World 5 has *The Production Empire* in C minor (a pulsing bass,
 machinery, hammers) and *The Production Colossus*, whose power fails for two bars and comes back at full load
@@ -439,6 +440,13 @@ Stage 3 is in: the Dice Rug, where temperature and top-p load the next-token cha
 `scripts/dice-logits.ts`), and the Toll Scale, with the receipt of a conversation, the window it must fit in and what a count of hits proves.
 Stage 4 is in: the final art, the last hour of sun over a striped tent, a burning fire, a chewing camel and the city of scribes on the
 horizon, and the room's own music.
+
+**The Scriptorium** (ADR 0038), World 03's first main place, *Prompts, Schemas and Tools*, was built in four stages
+(`docs/proposals/w3-scriptorium-adaptive.md`): a sandstone hall with three arches open to the golden city and a star of tiles in the light of its dome, with the
+Master Scribe and ten points; and the content: 40 examples with a sealed half, a prompt log, a validated form, a tool loop written by hand with
+three traces, and the Ink Cabinet. Three widgets: the Proof Desk (better, or lucky?), the Stencil Press (a schema as a mask over GPT-2's recorded
+chances, `scripts/stencil-logits.ts`) and the Courier's Window (eight calls to run, correct, escalate or refuse).
+Two scribes write, the press prints and the Master Scribe seals what may leave, to the room's own music.
 
 The room shows at whole-number scales, never below 2×; when it does not fit, the camera follows the explorer.
 

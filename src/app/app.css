@@ -903,6 +903,13 @@ canvas.pixel { image-rendering: pixelated; image-rendering: crisp-edges; display
 .dice-chances td:last-child { width: 40%; }
 .loop-table.toll-bills { font-size: 12px; }
 .loop-table.toll-bills th, .loop-table.toll-bills td { padding-inline: 3px; }
+.proof-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; margin: 0 0 6px; padding: 0; list-style: none; }
+.proof-grid li { padding: 3px 0; text-align: center; border: 1px solid var(--dusk); }
+.proof-grid li.fixed { border-color: var(--moss); color: var(--moss); font-weight: 700; }
+.proof-grid li.broke { border-color: var(--rose); color: var(--rose); font-weight: 700; }
+.proof-grid li.neither { color: #9a95a8; }
+.ledger-lines .answer { display: block; margin: 0 0 4px; font-size: 12px; overflow-wrap: anywhere; }
+.captioned caption { padding-bottom: 4px; text-align: left; }
 .dice-rolls { margin: 0 0 8px; padding-left: 26px; font-size: 13px; }
 .loop-plot .off-chart { fill: var(--rose); font-size: 11px; }
 .key { font-size: 10px; }

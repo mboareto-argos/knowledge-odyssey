@@ -1,6 +1,6 @@
 import type { Band } from '../../domain/sampling';
 import type { Way } from '../../domain/toll';
-import type { Answer, Os, SetupPath, Verdict } from '../../content/studyKits';
+import type { Answer, Net, Os, Ruling, SetupPath, Verdict } from '../../content/studyKits';
 import type { Outcome } from '../../domain/duels';
 import type { Mark } from '../../domain/ledger';
 import type { Bend } from '../../domain/activations';
@@ -145,6 +145,12 @@ export interface Visit {
   readonly dice: { readonly station: string; readonly sentence: number; readonly guess: Readonly<Record<string, Band>>; readonly temperature: number; readonly topP: number };
   /** The Toll Scale: station, the three guesses (null: not yet, and the sums stay hidden), and what is left behind when the window is full. */
   readonly toll: { readonly station: string; readonly sent: number | null; readonly last: number | null; readonly way: Way | null; readonly proof: string | null };
+  /** The Proof Desk: station, and the option chosen for each question (absent: its numbers stay hidden). */
+  readonly drafts: { readonly station: string; readonly chose: Readonly<Record<string, string>> };
+  /** The Stencil Press: station, the option chosen per station, and the net chosen for each answer. */
+  readonly stencil: { readonly station: string; readonly chose: Readonly<Record<string, string>>; readonly nets: Readonly<Record<string, Net>> };
+  /** The Courier's Window: station, the option chosen per question, and the ruling on each errand. */
+  readonly courier: { readonly station: string; readonly chose: Readonly<Record<string, string>>; readonly rulings: Readonly<Record<string, Ruling>> };
 }
 
 export interface Choice {
@@ -197,6 +203,9 @@ export const newVisit = (): Visit => ({
   duels: { duel: null, guess: {}, round: {}, judged: {} },
   dice: { station: 'heat', sentence: 0, guess: {}, temperature: 1, topP: 0.9 },
   toll: { station: 'receipt', sent: null, last: null, way: null, proof: null },
+  drafts: { station: 'versions', chose: {} },
+  stencil: { station: 'mask', chose: {}, nets: {} },
+  courier: { station: 'errands', chose: {}, rulings: {} },
 });
 
 export function visitReducer(s: Visit, a: VisitAction): Visit {

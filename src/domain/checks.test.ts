@@ -131,7 +131,16 @@ describe('check content', () => {
       ['limits', 'explainWithoutNotes'],
       ['review-talk', 'englishPractice'],
     ]);
-    expect(J.nodes.filter((n) => n.checks?.length).map((n) => n.id)).toEqual(['w1-camp', 'w1-library', 'w1-observatory', 'w1-cottage', 'w1-stones', 'w1-yard', 'w2-camp', 'w2-shrine', 'w2-tree', 'w2-hut', 'w2-well', 'w2-trial', 'w3-camp']);
+    // Then the Scriptorium (ADR 0038).
+    expect(node('w3-scriptorium').checks!.map((c) => [c.id, c.activity])).toEqual([
+      ['test-set', 'guidedExercise'],
+      ['prompt-log', 'guidedExercise'],
+      ['form', 'independentExercise'],
+      ['errands', 'independentExercise'],
+      ['it-only-asks', 'explainWithoutNotes'],
+      ['defence', 'englishPractice'],
+    ]);
+    expect(J.nodes.filter((n) => n.checks?.length).map((n) => n.id)).toEqual(['w1-camp', 'w1-library', 'w1-observatory', 'w1-cottage', 'w1-stones', 'w1-yard', 'w2-camp', 'w2-shrine', 'w2-tree', 'w2-hut', 'w2-well', 'w2-trial', 'w3-camp', 'w3-scriptorium']);
   });
 
   it('refuses a check on an activity the place does not have, or the same id twice', () => {

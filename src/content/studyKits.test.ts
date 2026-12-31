@@ -19,6 +19,9 @@ describe('study kits', () => {
       for (const p of room.points) {
         if (p.widget === 'loadedDice') expect(kit?.dice, `${room.place}/${p.id}`).toBeDefined();
         if (p.widget === 'tollScale') expect(kit?.toll, `${room.place}/${p.id}`).toBeDefined();
+        if (p.widget === 'proofDesk') expect(kit?.drafts, `${room.place}/${p.id}`).toBeDefined();
+        if (p.widget === 'stencilPress') expect(kit?.stencil, `${room.place}/${p.id}`).toBeDefined();
+        if (p.widget === 'courierWindow') expect(kit?.courier, `${room.place}/${p.id}`).toBeDefined();
         if (p.kind === 'kit') expect(kit?.setup, `${room.place}/${p.id}`).toBeDefined();
         if (p.widget === 'learningLoop') expect(kit?.loop, `${room.place}/${p.id}`).toBeDefined();
         if (p.widget === 'labelSorter') expect(kit?.sorter, `${room.place}/${p.id}`).toBeDefined();
@@ -123,7 +126,7 @@ describe('the observatory kit and node (ADR 0017)', () => {
   });
 
   it('a warm-up speaks for one skill, except the yard’s, whose questions cover both of its skills (ADR 0020), and the stones’, whose bronze warm-up skims only the unit on scale (ADR 0021); the Guardian’s skims only how it judges (ADR 0022); the Lantern Grove’s Gold warm-up skims only one line that decides (ADR 0027), the shrine’s only the unit on batches (ADR 0028), the tree’s only the unit on gates (ADR 0029), the hut’s only the unit on near and far (ADR 0033), the trial’s only the unit on tokens in (ADR 0034), the well’s only where the labels come from (ADR 0035), and the Titan’s only how it judges (ADR 0036)', () => {
-    const SKILLS: Record<string, string[]> = { 'w1-library': ['linear-algebra'], 'w1-observatory': ['calculus'], 'w1-cottage': ['probability'], 'w1-yard': ['linear-algebra', 'calculus'], 'w1-stones': ['linear-algebra', 'probability'], 'w1-guardian': ['machine-learning'], 'w2-camp': ['linear-algebra'], 'w2-shrine': ['linear-algebra'], 'w2-tree': ['calculus'], 'w2-hut': ['linear-algebra'], 'w2-trial': ['embeddings'], 'w2-well': ['transformers'], 'w2-hydra': ['transformers'], 'w3-camp': ['probability'] };
+    const SKILLS: Record<string, string[]> = { 'w1-library': ['linear-algebra'], 'w1-observatory': ['calculus'], 'w1-cottage': ['probability'], 'w1-yard': ['linear-algebra', 'calculus'], 'w1-stones': ['linear-algebra', 'probability'], 'w1-guardian': ['machine-learning'], 'w2-camp': ['linear-algebra'], 'w2-shrine': ['linear-algebra'], 'w2-tree': ['calculus'], 'w2-hut': ['linear-algebra'], 'w2-trial': ['embeddings'], 'w2-well': ['transformers'], 'w2-hydra': ['transformers'], 'w3-camp': ['probability'], 'w3-scriptorium': ['machine-learning'] };
     for (const [id, kit] of Object.entries(STUDY_KITS)) {
       if (!kit.warmup) continue;
       const skills = [...new Set(kit.units!.flatMap((u) => (u.skimWith ? [u.skimWith.skill] : [])))];
